@@ -14,7 +14,9 @@ import {
   QueueError,
   acquireLock,
   lockHolder,
+  parseLock,
   queuePaths,
+  readLock,
   updateQueue,
 } from './queue-store.mjs';
 
@@ -65,13 +67,13 @@ export function statuslineWarning(ctx, usage) {
 export const stopFile = (dir) => join(dir, 'runner.stop');
 export const runnerOutput = (dir) => join(dir, 'runner.out.log');
 
-/** The process id in a lock file, or null. It asks the system nothing. */
+/**
+ * The process id in a lock file; null if there is no lock; undefined if the lock
+ * cannot be read now. It asks the system nothing.
+ */
 function lockPid(path) {
-  try {
-    return JSON.parse(readFileSync(path, 'utf8')).pid ?? null;
-  } catch {
-    return null;
-  }
+  const text = readLock(path);
+  return text === null ? null : parseLock(text)?.pid;
 }
 
 /**
@@ -118,7 +120,17 @@ export async function runRunner(
   process.on('SIGINT', interrupt);
   process.on('SIGTERM', interrupt);
   const { runnerLock } = queuePaths(ctx.dir);
-  ctx.shouldStop = () => interrupted || asksStop(ctx.dir) || lockPid(runnerLock) !== process.pid;
+  // Why the runner must end, or null. A lock that cannot be read now ends nothing.
+  const stopReason = () => {
+    if (interrupted) return 'a signal';
+    if (asksStop(ctx.dir)) return 'the stop command';
+    const holder = lockPid(runnerLock);
+    if (holder === undefined || holder === process.pid) return null;
+    return 'the runner lock is gone or names another process';
+  };
+  let why = null;
+  // The first reason stays, so that the log says why the runner stopped.
+  ctx.shouldStop = () => (why ??= stopReason()) !== null;
   try {
     const doctor = doctorReason(ctx);
     if (doctor) {
@@ -151,7 +163,7 @@ export async function runRunner(
         await sleep(Math.min(TICK_MS, intervalMs - waited));
       }
     }
-    ctx.log({ action: 'runner', signal: `process ${process.pid}`, result: 'stopped' });
+    ctx.log({ action: 'runner', signal: `process ${process.pid}, ${why}`, result: 'stopped' });
     return 0;
   } catch (error) {
     ctx.log({ action: 'runner', result: `ended with an error: ${error.message}` });
@@ -222,7 +234,8 @@ export async function stopRunner(dir, { processStart, waitMs = STOP_WAIT_MS } = 
   writeFileSync(stopFile(dir), `${holder.pid}\n`);
   const end = Date.now() + waitMs;
   while (Date.now() < end) {
-    if (lockPid(runnerLock) !== holder.pid) return { pid: holder.pid, ended: true };
+    const now = lockPid(runnerLock);
+    if (now !== undefined && now !== holder.pid) return { pid: holder.pid, ended: true };
     await new Promise((done) => setTimeout(done, 200));
   }
   return { pid: holder.pid, ended: false };

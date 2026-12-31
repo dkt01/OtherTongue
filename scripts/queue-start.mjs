@@ -1,24 +1,16 @@
 // The start checks and the launch of a session (docs/factory-queue.md section 5,
 // "Start checks" and "Start of a session").
 
-import { SAFETY_LINE, launchArgs } from './claude-launch.mjs';
+import { ANSWERED_SAFETY_LINE, SAFETY_LINE, launchArgs } from './claude-launch.mjs';
 import { removalReason } from './dispatch-candidates.mjs';
-import {
-  dispatchedSession,
-  liveSessions,
-  readSessions,
-  readSources,
-  shortId,
-} from './queue-sources.mjs';
+import { dispatchedSession, liveSessions, readSessions, readSources } from './queue-sources.mjs';
 import { confirmStart, listedSession, writeNotes } from './queue-sessions.mjs';
-import { NO_AREAS, isStacked, oneLine } from './queue-store.mjs';
+import { BLOCKING, NO_AREAS, isStacked, oneLine, shortId } from './queue-store.mjs';
 import { localDate } from './tool-debt.mjs';
 
 export const QUEUE_LINE = 'The factory queue started this session. Do not open a question dialog.';
 /** A reading of the usage that is older than this is unknown, unless it is at the limit. */
 export const READING_MAX_AGE_SECONDS = 30 * 60;
-
-const BLOCKING = new Set(['blocks', 'conditional-blocks', 'waits-for']);
 
 export const openBlockers = (bead, beads) =>
   (bead.dependencies ?? [])
@@ -75,6 +67,7 @@ function areaReason(entry, queue, sources, live) {
     if (pr.bead === entry.bead) continue;
     const area = hit(pr.areas);
     if (area) return `area ${area} is changed by open PR #${pr.number}`;
+    if (pr.unread) return `the files of open PR #${pr.number} cannot be read`;
   }
   return null;
 }
@@ -112,7 +105,9 @@ export function startReason(entry, queue, sources, launched = new Set()) {
     (e) => (e.state === 'starting' || launched.has(e.bead)) && !counted.has(e.bead),
   );
   const codex = new Set(sources.codex.map((c) => c.bead).filter(Boolean));
-  const count = live.length + codex.size + pending.length;
+  // A Codex process with no bead id can be any bead session, so each one counts.
+  const unknown = sources.codex.filter((c) => !c.bead).length;
+  const count = live.length + codex.size + unknown + pending.length;
   if (count >= queue.settings.max) {
     return `${count} bead sessions are live, and the maximum is ${queue.settings.max}`;
   }
@@ -153,7 +148,7 @@ export function buildPrompt(entry, queue) {
       entry.answer.text,
     );
   }
-  lines.push(SAFETY_LINE);
+  lines.push(entry.answer ? ANSWERED_SAFETY_LINE : SAFETY_LINE);
   return lines.join('\n');
 }
 
@@ -175,14 +170,14 @@ export const printedId = (output) =>
   output.replace(/\x1b\[[0-9;]*m/g, '').match(/\b[0-9a-f]{8}\b/)?.[0] ?? null;
 
 /** Saves `starting`, runs the launch command and confirms the session. */
-function start(ctx, bead, sources) {
+function start(ctx, bead, sources, launched) {
   let prompt;
   let name;
   ctx.update((queue) => {
     const entry = queue.entries.find((e) => e.bead === bead);
     // Another command can have changed the queue since the checks.
     if (entry?.state !== 'queued' || queue.settings.paused) return;
-    if (startReason(entry, queue, sources, ctx.launched)) return;
+    if (startReason(entry, queue, sources, launched)) return;
     name = sessionName(sources.beads.get(bead), sources.sessions, ctx.now());
     prompt = buildPrompt(entry, queue);
     Object.assign(entry, {
@@ -192,7 +187,7 @@ function start(ctx, bead, sources) {
     });
   });
   if (!name) return 'skipped';
-  ctx.launched.add(bead);
+  launched.add(bead);
   ctx.log({ bead, action: 'start', session: name, result: 'starting' });
 
   const result = ctx.exec('claude', launchArgs(name, prompt), {
@@ -220,7 +215,7 @@ function start(ctx, bead, sources) {
     const entry = queue.entries.find((e) => e.bead === bead);
     if (entry?.state !== 'starting' || entry.session?.name !== name) return;
     entry.session.id = id;
-    const listed = listedSession(sessions, entry.session) ?? sessions.find((s) => s.name === name);
+    const listed = listedSession(sessions, entry.session);
     if (listed) confirmStart(entry, listed);
   });
   writeNotes(ctx);
@@ -240,7 +235,7 @@ function saveReasons(ctx, reasons) {
 
 /** The last step of a pass: start each queued entry that passes all checks. */
 export function startEntries(ctx, memory, sources) {
-  ctx.launched = new Set();
+  const launched = new Set();
   const reasons = new Map();
   const queued = ctx.queue().entries.filter((e) => e.state === 'queued');
   let current = sources;
@@ -253,18 +248,20 @@ export function startEntries(ctx, memory, sources) {
       reasons.set(bead, entry.areas.length ? 'the queue is paused' : NO_AREAS);
       continue;
     }
-    let reason = startReason(entry, queue, current, ctx.launched);
+    let reason = startReason(entry, queue, current, launched);
     if (!reason) {
       // Check again immediately before the start.
       current = readSources(ctx);
-      reason = startReason(entry, queue, current, ctx.launched);
+      reason = startReason(entry, queue, current, launched);
     }
     if (reason) {
       reasons.set(bead, reason);
       continue;
     }
+    // The reads take time, and a stop can arrive during them.
+    if (ctx.shouldStop()) break;
     // A launch that failed is likely to fail for the next entry also.
-    if (start(ctx, bead, current) === 'failed') break;
+    if (start(ctx, bead, current, launched) === 'failed') break;
   }
   saveReasons(ctx, reasons);
 }

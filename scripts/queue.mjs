@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { removalReason } from './dispatch-candidates.mjs';
 import { BEAD_PREFIX, beadIdForPr } from './factory-status.mjs';
-import { USAGE_MAX_AGE_MINUTES, guarded, runProgram } from './queue-exec.mjs';
+import { guarded, runProgram } from './queue-exec.mjs';
 import {
   doctorReason,
   runRunner,
@@ -17,9 +17,10 @@ import {
   statuslineWarning,
   stopRunner,
 } from './queue-runner.mjs';
-import { SourceError, liveSessions, readSources } from './queue-sources.mjs';
+import { SourceError, liveSessions, readSources, readUsage } from './queue-sources.mjs';
 import { localDate } from './tool-debt.mjs';
 import {
+  BLOCKING,
   DEFAULT_SETTINGS,
   NO_AREAS,
   QueueError,
@@ -34,6 +35,7 @@ import {
   newEntry,
   oneLine,
   processStartTime,
+  shortId,
   queueDirFor,
   queuePaths,
   readQueue,
@@ -104,13 +106,10 @@ const ARGUMENTS = {
   run: 0,
 };
 
-const BLOCKING = new Set(['blocks', 'conditional-blocks', 'waits-for']);
 // bd show takes about 0.2 s for each bead, so one call must not name many.
 const SHOW_BATCH = 20;
 // A longer text does not fit in one command line on Windows.
 const MAX_ANSWER = 20_000;
-
-const shortId = (id) => id.replace(BEAD_PREFIX, '');
 
 export function fullId(text) {
   const short = text.startsWith(BEAD_PREFIX) ? text.slice(BEAD_PREFIX.length) : text;
@@ -442,7 +441,10 @@ function listOutside(ctx, queue) {
   }
   const warning = statuslineWarning(ctx, sources.usage);
   if (warning) ctx.err(`warning: ${warning}`);
-  const own = new Set(queue.entries.flatMap((e) => [e.session?.id, e.session?.name]));
+  // An entry with no session must not hide a session that has no id or no name.
+  const own = new Set(
+    queue.entries.flatMap((e) => [e.session?.id, e.session?.name]).filter(Boolean),
+  );
   const lines = [
     ...liveSessions(sources, queue)
       .filter(({ session }) => !own.has(session.id) && !own.has(session.name))
@@ -450,7 +452,9 @@ function listOutside(ctx, queue) {
         ({ session, beads }) =>
           `claude ${session.id ?? session.sessionId}: ${[...beads].map(shortId).join(', ')} (${session.name ?? 'no name'})`,
       ),
-    ...sources.codex.filter((c) => c.bead).map((c) => `codex process ${c.pid}: ${shortId(c.bead)}`),
+    ...sources.codex.map(
+      (c) => `codex process ${c.pid}: ${c.bead ? shortId(c.bead) : 'bead unknown'}`,
+    ),
   ];
   if (!lines.length) return;
   ctx.out('Sessions from outside the queue (the queue cannot see their areas with no PR):');
@@ -465,18 +469,11 @@ async function start(ctx) {
   }
   const doctor = doctorReason(ctx);
   if (doctor) throw new QueueError(`${doctor}. The runner is not started.`);
-  const usage = ctx.exec(
-    'node',
-    ['scripts/usage-limits.mjs', '--max-age', String(USAGE_MAX_AGE_MINUTES)],
-    {
-      cwd: ctx.primary,
-    },
-  );
   let windows;
   try {
-    windows = JSON.parse(usage.stdout).claude;
-  } catch {
-    windows = undefined;
+    windows = readUsage(ctx);
+  } catch (error) {
+    if (!(error instanceof SourceError)) throw error;
   }
   const warning = statuslineWarning(ctx, windows);
   if (warning) ctx.err(`warning: ${warning}`);
@@ -502,7 +499,7 @@ function answer(ctx, bead, file) {
   const log = (result, saved) =>
     ctx.log({ bead, action: 'answer', session: caller, result }, saved);
   const refuseQueueSession = (queue) => {
-    if (queue.entries.some((e) => e.session?.sessionId === caller)) {
+    if (queue.entries.some((e) => [e.session?.sessionId, e.session?.changed].includes(caller))) {
       throw new QueueError(
         `refused: session ${oneLine(caller)} is the session of an entry, and it must not answer`,
       );

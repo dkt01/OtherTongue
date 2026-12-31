@@ -18,7 +18,12 @@ import {
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FACTORY_ROOT_NAME, parseNotes, parseWorktreeList } from './factory-status.mjs';
+import {
+  BEAD_PREFIX,
+  FACTORY_ROOT_NAME,
+  parseNotes,
+  parseWorktreeList,
+} from './factory-status.mjs';
 
 export const STATES = [
   'blocked',
@@ -47,6 +52,11 @@ export const oneLine = (text) =>
   String(text)
     .replace(/[\s\p{Cc}]+/gu, ' ')
     .trim();
+
+export const shortId = (id) => id.replace(BEAD_PREFIX, '');
+
+/** The types of a dependency that block a start. */
+export const BLOCKING = new Set(['blocks', 'conditional-blocks', 'waits-for']);
 
 /** A stack marker that no later note cleared (docs/factory-queue.md section 4). */
 export function isStacked(notes) {
@@ -182,7 +192,8 @@ export function renameWithRetry(
 }
 
 /** The text of a lock file. null: no file. undefined: not readable now. */
-function readLock(path) {
+/** The text of a lock; null if there is none; undefined if it cannot be read now. */
+export function readLock(path) {
   try {
     return readFileSync(path, 'utf8');
   } catch (error) {
@@ -190,7 +201,7 @@ function readLock(path) {
   }
 }
 
-function parseLock(text) {
+export function parseLock(text) {
   try {
     const { pid, startTime } = JSON.parse(text);
     return Number.isSafeInteger(pid) && pid > 0 && typeof startTime === 'string' && startTime

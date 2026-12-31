@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { LAUNCH_FLAGS } from './claude-launch.mjs';
 import { BD_ENV, POWERSHELL_PROCESSES, PS_PROCESSES } from './factory-status.mjs';
 
-export const OPEN_PR_FIELDS = 'number,title,headRefName,changedFiles,files';
+export const OPEN_PR_FIELDS = 'number,title,headRefName,changedFiles,files,isCrossRepository';
 export const USAGE_MAX_AGE_MINUTES = 100_000;
 
 const BEAD = /^OtherTongue-[a-z0-9]+(\.\d+)*$/;

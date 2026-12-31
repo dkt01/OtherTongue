@@ -13,7 +13,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { LAUNCH_FLAGS } from './claude-launch.mjs';
+import { LAUNCH_FLAGS, SAFETY_LINE } from './claude-launch.mjs';
 import { checks, DISPATCH_PIN, dispatchLine } from './doctor.mjs';
 import { GATES } from './local-gates.mjs';
 
@@ -69,7 +69,13 @@ test('the dispatch launch command passes the pinned model and effort', () => {
   const launches = skill.split('\n').filter((line) => line.includes('claude --bg -n'));
   assert.equal(launches.length, 1);
   // The skill and the queue runner read the flags from one source.
-  assert.ok(launches[0].includes(' $(node scripts/claude-launch.mjs) '), launches[0]);
+  assert.ok(launches[0].includes(' $flags '), launches[0]);
+  // No launch with no flags: an empty result would leave each flag unpinned.
+  assert.match(
+    skill,
+    /flags="\$\(node scripts\/claude-launch\.mjs\)" && \[ -n "\$flags" \] \|\| \{.*exit 1; \}/,
+  );
+  assert.ok(skill.includes(SAFETY_LINE));
   assert.doesNotMatch(launches[0], /--(model|effort|permission-mode|settings)\b/);
   assert.deepEqual(LAUNCH_FLAGS, [
     ...['--model', DISPATCH_PIN.model, '--effort', DISPATCH_PIN.effort],

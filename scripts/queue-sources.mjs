@@ -2,21 +2,23 @@
 // open PRs, the worktrees and the usage. It changes nothing. Any source that
 // fails throws, so a pass then changes nothing (docs/factory-queue.md section 6).
 
-import { dirname, join, resolve, sep } from 'node:path';
+import { dirname, join } from 'node:path';
 import {
   BEAD_PREFIX,
   FACTORY_ROOT_NAME,
-  POSIX_CODEX,
-  NODE_CODEX,
   POWERSHELL_PROCESSES,
   PS_PROCESSES,
   WINDOWS_CODEX,
   beadIdForPr,
   beadIdFromBranch,
   beadIdFromCommandLine,
+  isInside,
   parseWorktreeList,
+  pathKey,
+  posixCodex,
 } from './factory-status.mjs';
 import { OPEN_PR_FIELDS, USAGE_MAX_AGE_MINUTES } from './queue-exec.mjs';
+import { shortId } from './queue-store.mjs';
 
 /** A source that is unknown. */
 export class SourceError extends Error {}
@@ -39,41 +41,72 @@ function parseJson(text, what, start = '[') {
   }
 }
 
-export function readSessions(ctx) {
-  const list = parseJson(read(ctx, 'claude', ['agents', '--json', '--all']), 'claude agents');
-  if (!Array.isArray(list)) throw new SourceError('claude agents did not print a list');
+function parseList(text, what) {
+  const list = parseJson(text, what);
+  if (!Array.isArray(list)) throw new SourceError(`${what} did not print a list`);
   return list;
+}
+
+export function readSessions(ctx) {
+  return parseList(read(ctx, 'claude', ['agents', '--json', '--all']), 'claude agents');
 }
 
 export function readBeads(ctx) {
   const args = ['--readonly', '--sandbox', 'list', '--all', '--limit', '0', '--json'];
-  const list = parseJson(read(ctx, 'bd', args, 90_000), 'bd list');
+  const list = parseList(read(ctx, 'bd', args, 90_000), 'bd list');
   return new Map(list.map((bead) => [bead.id, bead]));
 }
 
 const ADR_FILE = /^docs\/adr\/\d{4}-[^/]+\.md$/;
 
-/** The open PRs, each with the areas that its files give. */
+/** All changed files of a PR, or null if they cannot be read. */
+function diffPaths(ctx, number) {
+  try {
+    return read(ctx, 'gh', ['pr', 'diff', String(number), '--name-only'])
+      .split(/\r?\n/)
+      .filter(Boolean);
+  } catch (error) {
+    if (!(error instanceof SourceError)) throw error;
+    return null;
+  }
+}
+
+/**
+ * The open PRs of this repository, each with the areas that its files give. The
+ * repository is public, so a PR from a fork is dropped before anything reads it.
+ * `unread` marks a PR whose file list is not complete.
+ */
 function readPrs(ctx) {
   const args = ['pr', 'list', '--state', 'open', '--limit', '1000', '--json', OPEN_PR_FIELDS];
-  return parseJson(read(ctx, 'gh', args), 'gh pr list').map((pr) => {
-    const listed = pr.files ?? [];
-    let paths = listed.map((f) => f.path);
-    // gh pr list gives at most 100 files of a PR.
-    if (pr.changedFiles > listed.length) {
-      paths = read(ctx, 'gh', ['pr', 'diff', String(pr.number), '--name-only'])
-        .split(/\r?\n/)
-        .filter(Boolean);
-    }
-    const addsAdr = listed.some((f) => f.changeType === 'ADDED' && ADR_FILE.test(f.path));
-    return {
-      number: pr.number,
-      title: pr.title,
-      headRefName: pr.headRefName,
-      areas: addsAdr ? [...paths, 'new-adr'] : paths,
-    };
-  });
+  return parseList(read(ctx, 'gh', args), 'gh pr list')
+    .filter((pr) => pr.isCrossRepository === false)
+    .map((pr) => {
+      const listed = pr.files ?? [];
+      let paths = listed.map((f) => f.path);
+      let unread = false;
+      // gh pr list gives at most 100 files of a PR.
+      if (pr.changedFiles > listed.length) {
+        const all = diffPaths(ctx, pr.number);
+        if (all) paths = all;
+        else unread = true;
+      }
+      const addsAdr = listed.some((f) => f.changeType === 'ADDED' && ADR_FILE.test(f.path));
+      return {
+        number: pr.number,
+        title: pr.title,
+        headRefName: pr.headRefName,
+        areas: addsAdr ? [...paths, 'new-adr'] : paths,
+        unread,
+      };
+    });
 }
+
+// An app-server daemon has the subcommand after the program and its options. The
+// same words in the prompt of a session do not make it a daemon.
+const APP_SERVER =
+  /^\s*(?:"[^"]*"|[A-Za-z]:\\.*?\.exe|(?:\S*[\\/])?node(?:\.exe)?\s+(?:"[^"]*"|\S+)|\S+)(?:\s+(?:-c|--config|--enable|--disable)\s+(?:"[^"]*"|\S+)|\s+--?[\w-]+(?:=\S+)?)*\s+app-server(?:-broker)?(?:\s|$)/;
+
+const isDaemon = (p) => /app-server/.test(p.name) || APP_SERVER.test(p.commandLine);
 
 function readCodex(ctx, known) {
   const windows = (ctx.platform ?? process.platform) === 'win32';
@@ -83,36 +116,24 @@ function readCodex(ctx, known) {
     const parsed = out ? parseJson(out, 'the process list', out.startsWith('{') ? '{' : '[') : [];
     processes = [parsed]
       .flat()
-      .filter((p) => WINDOWS_CODEX.test(p.Name))
+      .filter((p) => WINDOWS_CODEX.test(p?.Name))
       .map((p) => ({ pid: p.ProcessId, name: p.Name, commandLine: p.CommandLine ?? '' }));
   } else {
-    processes = read(ctx, 'ps', PS_PROCESSES)
-      .split('\n')
-      .map((line) => line.match(/^\s*(\d+)\s+(.*)$/))
-      .filter((m) => m && (POSIX_CODEX.test(m[2]) || NODE_CODEX.test(m[2])))
-      .map((m) => ({ pid: Number(m[1]), name: '', commandLine: m[2] }));
+    processes = posixCodex(read(ctx, 'ps', PS_PROCESSES)).map((p) => ({ ...p, name: '' }));
   }
-  // An app-server daemon is not a session.
   return processes
-    .filter((p) => !/app-server/.test(`${p.name} ${p.commandLine}`))
+    .filter((p) => !isDaemon(p))
     .map((p) => ({ pid: p.pid, bead: beadIdFromCommandLine(p.commandLine, known) }));
 }
 
-function readUsage(ctx) {
+export function readUsage(ctx) {
   const args = ['scripts/usage-limits.mjs', '--max-age', String(USAGE_MAX_AGE_MINUTES)];
   const report = parseJson(read(ctx, 'node', args), 'usage-limits', '{');
   if (!report?.claude) throw new SourceError('usage-limits did not print the Claude windows');
   return report.claude;
 }
 
-const pathKey = (path) => {
-  const full = resolve(path);
-  return process.platform === 'win32' ? full.toLowerCase() : full;
-};
-const within = (path, parent) =>
-  pathKey(path) === pathKey(parent) || pathKey(path).startsWith(pathKey(parent) + sep);
-
-export const shortId = (id) => id.replace(BEAD_PREFIX, '');
+const within = (path, parent) => pathKey(path) === pathKey(parent) || isInside(path, parent);
 
 /** The last `dispatched` Claude session of a bead, or null. */
 export const dispatchedSession = (bead) =>

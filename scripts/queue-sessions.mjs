@@ -3,6 +3,7 @@
 // `dispatched` note. Stall, finished, failed and waiting signals are not here:
 // they are the steps of later beads (docs/factory-queue.md section 6).
 
+import { beadIdFromBranch } from './factory-status.mjs';
 import { moveEntry, oneLine } from './queue-store.mjs';
 
 const LOST_PASSES = 2;
@@ -14,7 +15,8 @@ export const newMemory = () => ({
   missing: new Map(),
   lostBeads: [],
   pausedByRunner: false,
-  lastRecordAt: '',
+  // null: no pass has read the records yet. '': a pass read them and found none.
+  lastRecordAt: null,
 });
 
 /** The listed session of an entry: its id, or its exact name if no id is saved. */
@@ -74,12 +76,12 @@ const hasRecord = (bead, session) =>
 
 /** A new result record from any session shows that the tools work. */
 function resetAfterRecord(memory, beads) {
-  let newest = memory.lastRecordAt;
+  let newest = memory.lastRecordAt ?? '';
   for (const bead of beads.values()) {
     const at = bead.metadata?.result_at;
     if (typeof at === 'string' && at > newest) newest = at;
   }
-  if (memory.lastRecordAt && newest > memory.lastRecordAt) memory.lostBeads = [];
+  if (memory.lastRecordAt !== null && newest > memory.lastRecordAt) memory.lostBeads = [];
   memory.lastRecordAt = newest;
 }
 
@@ -151,7 +153,10 @@ export function trackSessions(ctx, memory, sources) {
       memory.lostBeads = [];
     }
     for (const entry of [...queue.entries]) {
-      const open = sources.prs.filter((pr) => pr.bead === entry.bead).map((pr) => pr.number);
+      // Only the branch: a title can name any bead.
+      const open = sources.prs
+        .filter((pr) => beadIdFromBranch(pr.headRefName, sources.beads) === entry.bead)
+        .map((pr) => pr.number);
       if (open.length && entry.state !== 'done') entry.pr = Math.max(...open);
       track(queue, entry, sources, memory, (record) => records.push(record));
     }

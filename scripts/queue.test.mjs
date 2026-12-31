@@ -54,7 +54,7 @@ const bead = (short, over = {}) => ({
 const blocks = (short, status = 'open') => ({ id: ID(short), status, dependency_type: 'blocks' });
 
 /** A queue in a temporary folder, with a fake git, bd and gh. */
-function fixture(beads = [], { prs = [], replies = {} } = {}) {
+function fixture(beads = [], { prs = [], replies = {}, processes = '' } = {}) {
   const root = temporary();
   const primary = join(root, 'OtherTongue');
   const dir = queueDirFor(primary);
@@ -70,7 +70,7 @@ function fixture(beads = [], { prs = [], replies = {} } = {}) {
     if (command === 'bd update') return ok();
     // The reads of list for the sessions from outside the queue.
     if (command === 'claude agents') return ok('[]');
-    if (program === 'powershell.exe' || program === 'ps') return ok('');
+    if (program === 'powershell.exe' || program === 'ps') return ok(processes);
     if (program === 'node') return ok(JSON.stringify({ claude: {} }));
     if (command === 'bd show') {
       const found = beads.filter((b) => args.includes(b.id));
@@ -748,3 +748,34 @@ test(
     assert.ok(!existsSync(join(dir, 'queue.lock')));
   },
 );
+
+test('list shows a session with no id and no name, and a Codex process with no bead id', () => {
+  let cwd;
+  const q = fixture([bead('a'), bead('x')], {
+    replies: {
+      'claude agents': () => ({
+        status: 0,
+        stdout: JSON.stringify([{ pid: 7, sessionId: 'by-hand', cwd }]),
+      }),
+    },
+    processes: JSON.stringify([{ Name: 'codex.exe', ProcessId: 5, CommandLine: 'codex' }]),
+  });
+  cwd = join(q.root, 'OtherTongue-wt', 'x');
+  // One queued entry, which has no session.
+  ok(q.queue(['add', 'a', '--areas', 'a=docs']));
+  const listed = ok(q.queue(['list'], { platform: 'win32' }));
+  assert.match(listed.out, /claude by-hand: x \(no name\)/);
+  assert.match(listed.out, /codex process 5: bead unknown/);
+});
+
+test('the session that got a changed id must not answer', () => {
+  const q = fixture([bead('a')]);
+  ok(q.queue(['add', 'a', '--areas', 'a=docs']));
+  q.set('a', { session: { id: 'c', sessionId: 'old', changed: 'new', name: 'a q1' } });
+  const result = q.queue(['answer', 'a', '--file', 'x'], {
+    env: { CLAUDE_CODE_SESSION_ID: 'new' },
+    read: () => Buffer.from('yes'),
+  });
+  assert.equal(result.code, 1);
+  assert.match(result.err, /must not answer/);
+});

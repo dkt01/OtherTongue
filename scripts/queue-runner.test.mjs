@@ -7,6 +7,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -15,7 +16,7 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { LAUNCH_FLAGS, SAFETY_LINE, launchArgs } from './claude-launch.mjs';
+import { ANSWERED_SAFETY_LINE, LAUNCH_FLAGS, SAFETY_LINE, launchArgs } from './claude-launch.mjs';
 import { RefusedCommandError, assertAllowed, guarded, withoutSessionEnv } from './queue-exec.mjs';
 import {
   runPass,
@@ -112,7 +113,9 @@ function fixture(entries, over = {}) {
     if (program === 'claude') return ok(JSON.stringify(world.sessions));
     if (program === 'bd' && args.includes('list')) return ok(JSON.stringify(world.beads));
     if (program === 'bd') return ok();
-    if (program === 'gh') return ok(JSON.stringify(world.prs));
+    if (program === 'gh') {
+      return ok(JSON.stringify(world.prs.map((pr) => ({ isCrossRepository: false, ...pr }))));
+    }
     if (program === 'git') return ok(world.worktrees);
     if (program === 'node') return ok(JSON.stringify({ claude: world.usage }));
     if (program === 'powershell.exe') return ok(world.codex);
@@ -217,6 +220,9 @@ test('the prompt names the running areas and quotes the answer', () => {
   assert.match(prompt, /- a: dir-a/);
   assert.match(prompt, /2026-12-29/);
   assert.match(prompt, /\nUse B\.\n/);
+  // The prompt does not both require and forbid the removal of the label.
+  assert.ok(prompt.endsWith(ANSWERED_SAFETY_LINE));
+  assert.ok(!prompt.includes(SAFETY_LINE));
   assert.equal(q.entry('b').answer.got, true);
 });
 
@@ -445,6 +451,121 @@ test('3 lost beads in a row pause the queue, and resume starts the count again',
   assert.equal(settings.paused, true);
   assert.match(settings.pausedReason, /3 beads in a row/);
   assert.equal(q.launches().length, 0);
+  // 2 more sessions are lost while the queue is paused.
+  const more = (short) => {
+    q.world.beads.push(bead(short));
+    q.change((queue) => {
+      queue.entries.push({
+        ...newEntry({ bead: ID(short), areas: [short], added: AT.toISOString() }),
+        ...lost(short).fields,
+        state: 'running',
+      });
+    });
+  };
+  more('d');
+  more('e');
+  q.pass(2);
+  // As `resume` does. Without a new count, the next lost bead would pause again.
+  q.change((queue) => {
+    queue.entries = [];
+    queue.settings.paused = false;
+  });
+  more('f');
+  q.pass(2);
+  assert.equal(q.entry('f').tries, 1);
+  assert.equal(readQueue(q.dir).settings.paused, false);
+});
+
+test('the first result record also starts the lost count again', () => {
+  const q = fixture([runningEntry('a'), runningEntry('b')]);
+  q.change((queue) => {
+    queue.settings.paused = true;
+  });
+  q.pass(2);
+  assert.equal(q.memory.lostBeads.length, 2);
+  q.world.beads[0].metadata = { result_at: '2026-12-30T12:00:00.000Z' };
+  q.pass();
+  assert.deepEqual(q.memory.lostBeads, []);
+});
+
+test('a PR from a fork is dropped: no diff, no area, no PR of the bead', () => {
+  const q = fixture([{ short: 'a', areas: ['docs'] }]);
+  q.world.prs = [
+    {
+      number: 9,
+      isCrossRepository: true,
+      title: `feat: x (${ID('a')})`,
+      headRefName: 'bead/a-x',
+      changedFiles: 500,
+      files: [{ path: 'docs/x.md' }],
+    },
+  ];
+  q.pass(2);
+  assert.equal(q.entry('a').state, 'running');
+  assert.equal(q.entry('a').pr, null);
+  assert.ok(!q.calls.some((c) => c.includes('diff')));
+});
+
+test('a title does not give an entry its PR', () => {
+  const q = fixture([runningEntry('a')]);
+  q.world.sessions = [foreign(q.primary, { id: 'cccccccc', sessionId: 'mine' })];
+  q.world.prs = [{ number: 9, title: `fix (${ID('a')})`, headRefName: 'other', files: [] }];
+  q.pass();
+  assert.equal(q.entry('a').pr, null);
+});
+
+test('a PR whose files cannot be read blocks the starts, and the pass goes on', () => {
+  const q = fixture([runningEntry('a'), { short: 'b' }]);
+  q.world.prs = [{ number: 9, headRefName: 'x', changedFiles: 101, files: [] }];
+  const exec = q.ctx.exec;
+  q.ctx.exec = (program, args, options) =>
+    args[1] === 'diff' ? { status: 1, stdout: '' } : exec(program, args, options);
+  q.pass();
+  assert.equal(q.launches().length, 0);
+  assert.equal(q.entry('b').reason, 'the files of open PR #9 cannot be read');
+  // The pass also did its other work.
+  assert.equal(q.entry('a').reason, 'the session list does not show the session');
+});
+
+test('a Codex process with no bead id counts as one session', () => {
+  const q = fixture([{ short: 'a' }]);
+  q.world.codex = JSON.stringify([
+    // The words app-server in a prompt do not make a daemon.
+    { Name: 'codex.exe', ProcessId: 1, CommandLine: 'codex exec "fix the app-server start"' },
+    { Name: 'codex.exe', ProcessId: 2, CommandLine: '"C:\\a b\\codex.exe" -c k=v app-server' },
+    { Name: 'codex.exe', ProcessId: 3, CommandLine: 'C:\\a b\\codex.exe app-server --x' },
+    { Name: 'codex.exe', ProcessId: 4, CommandLine: 'codex' },
+  ]);
+  q.change((queue) => {
+    queue.settings.max = 2;
+  });
+  q.pass();
+  assert.equal(q.launches().length, 0);
+  assert.match(q.entry('a').reason, /2 bead sessions are live, and the maximum is 2/);
+});
+
+test('a stop during the reads before a start starts nothing', () => {
+  const q = fixture([{ short: 'a' }]);
+  let reads = 0;
+  const exec = q.ctx.exec;
+  q.ctx.exec = (program, args, options) => {
+    if (args[0] === 'agents') reads++;
+    return exec(program, args, options);
+  };
+  q.ctx.shouldStop = () => reads >= 2;
+  q.pass();
+  assert.equal(q.launches().length, 0);
+  assert.equal(q.entry('a').state, 'queued');
+});
+
+test('a source that prints no list is a source error', () => {
+  for (const program of ['claude', 'bd', 'gh']) {
+    const q = fixture([{ short: 'a' }]);
+    const exec = q.ctx.exec;
+    q.ctx.exec = (name, args, options) =>
+      name === program ? { status: 0, stdout: '{"error":"x"}' } : exec(name, args, options);
+    assert.throws(() => q.pass(), /did not print a list/);
+  }
 });
 
 test('a session with a record, or a waiting entry, is left to the later steps', () => {
@@ -599,8 +720,14 @@ test('only one runner takes the lock, and a lock of a gone process is replaced',
   const dir = temporary();
   const release = takeRunnerLock(dir, { processStart: alive });
   assert.throws(() => takeRunnerLock(dir, { processStart: alive }), /a runner holds the lock/);
-  assert.throws(() => takeRunnerLock(dir, { processStart: () => undefined }), /holds|start time/);
   release();
+  // The system cannot say if the holder lives.
+  writeFileSync(queuePaths(dir).runnerLock, '{"pid":1,"startTime":"x"}');
+  const unknownHolder = (pid) => (pid === process.pid ? 'me' : undefined);
+  assert.throws(
+    () => takeRunnerLock(dir, { processStart: unknownHolder }),
+    /a runner holds the lock: process 1/,
+  );
   writeFileSync(queuePaths(dir).runnerLock, '{"pid":1,"startTime":"gone"}');
   takeRunnerLock(dir, { processStart: alive })();
   assert.equal(existsSync(queuePaths(dir).runnerLock), false);
@@ -632,6 +759,29 @@ test('the runner runs passes until stop asks, and frees the lock', async () => {
     readdirSync(q.dir).filter((name) => name.startsWith('runner')),
     [],
   );
+});
+
+test('a lock that cannot be read does not end the runner, and a removed lock does', async () => {
+  const q = fixture([]);
+  const lock = queuePaths(q.dir).runnerLock;
+  let ticks = 0;
+  const sleep = async () => {
+    ticks++;
+    // A folder in the place of the file gives a read error.
+    if (ticks === 2) {
+      renameSync(lock, `${lock}.aside`);
+      mkdirSync(lock);
+    }
+    if (ticks === 5) {
+      rmSync(lock, { recursive: true });
+      renameSync(`${lock}.aside`, lock);
+    }
+    if (ticks === 7) rmSync(lock);
+    assert.ok(ticks < 20, 'the runner did not stop');
+  };
+  assert.equal(await runRunner(q.ctx, { intervalMs: 500, sleep }), 0);
+  assert.equal(ticks, 7);
+  assert.match(q.logged.at(-1).signal, /the runner lock is gone or names another process/);
 });
 
 test('a failed pass is logged one time and tried again', async () => {
