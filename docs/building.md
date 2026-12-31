@@ -2785,8 +2785,8 @@ of the script is wrong, your statusline gets no input. An agent does not make
 this change.
 
 `record` copies its input to your statusline without a change. It saves only the
-percentages, the reset times and the time of the last activity of the session
-that gave them to `othertongue-usage-limits.json` in the Claude Code settings
+percentages, the reset times and the activity time of the session that gave them
+(see below) to `othertongue-usage-limits.json` in the Claude Code settings
 folder (`$CLAUDE_CONFIG_DIR`, default `~/.claude`). It prints no error, even when
 it cannot save. Until a session gets its first API response, the script has no new
 reading. A reading changes only while a session runs. This includes a
@@ -2795,16 +2795,19 @@ reading. A reading changes only while a session runs. This includes a
 All sessions write to the same file:
 
 - A later window replaces the stored one. An earlier window does not.
-- The age counts from the last activity of the session that gave the reading
-  (the modification time of its transcript). If the script cannot read the
-  transcript, it saves nothing.
-- In one window, the reading with the newer activity replaces the stored one,
-  also when its percentage is lower. So the script sees a real drop, for example
-  after a plan or account change. An idle session repeats an old reading, and its
-  activity time is old, so it does not replace a newer one. With equal times, the
-  higher percentage stays.
-- A session can have new activity before its next API response. Then it can save
-  an older percentage for a short time, until a session with newer activity saves.
+- The activity time of a session is the time of the newest API response of the
+  session or its subagents. The script reads this time from their transcripts.
+  An error reply, for example a rate limit reply, does not count. The age of a
+  reading counts from its activity time.
+- The script saves nothing if it cannot read the transcript of the session or
+  finds no API response. It reads at most the last 8 MiB of each transcript
+  file. The transcript format is internal to Claude Code. After a change of
+  that format, the reading can become `old` or `missing`.
+- In one window, the reading with the newer activity time replaces the stored
+  one, also when its percentage is lower. So the script sees a real drop, for
+  example after a plan or account change. An idle session repeats an old reading,
+  and its activity time is old, so it does not replace a newer one. With equal
+  activity times, the higher percentage stays.
 - If a change moves the reset time earlier, the script keeps the stored window.
   Then delete `othertongue-usage-limits.json`.
 
