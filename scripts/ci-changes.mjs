@@ -48,6 +48,7 @@ const FACTORY_SCRIPTS = [
   'bead-result',
   'check-pr-labels',
   'claude-workflow',
+  'cleanup-plan',
   'dispatch-candidates',
   'doctor',
   'factory-status',
