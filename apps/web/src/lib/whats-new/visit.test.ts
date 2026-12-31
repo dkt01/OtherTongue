@@ -18,6 +18,13 @@ const page = vi.hoisted(() => ({
   auth: {
     user: { userId: 'u1' },
     signedUpHere: false,
+    status: 'signedIn',
+    get ownerId(): string {
+      return this.user.userId;
+    },
+    get dataHere(): boolean {
+      return this.status === 'guest' || this.signedUpHere;
+    },
     expired: false,
     renewingCodes: false,
     newAccount: null,
@@ -85,6 +92,7 @@ beforeEach(() => {
   page.stored = [];
   page.auth.user = { userId: 'u1' };
   page.auth.signedUpHere = false;
+  page.auth.status = 'signedIn';
   page.update.visible = false;
   page.needed.active = false;
 });
@@ -201,6 +209,17 @@ describe('a visit to home', () => {
     const { open } = await visit(undefined, { ...OLD, onboardingDone: false, hasProgress: false });
     await pass(LAST_MOMENT_MS);
     expect(open).not.toHaveBeenCalled();
+    expect(page.stored).toEqual([NEWEST]);
+  });
+
+  it('opens for a guest with no wait for a pull, and writes for a new guest', async () => {
+    page.auth.status = 'guest';
+    const { open } = await visit(undefined, { ...OLD, synced: false });
+    await pass(200);
+    expect(open).toHaveBeenCalledTimes(1);
+
+    const fresh = { ...OLD, synced: false, onboardingDone: false, hasProgress: false };
+    await createVisits(NEWEST).askOtherPlace(fresh);
     expect(page.stored).toEqual([NEWEST]);
   });
 

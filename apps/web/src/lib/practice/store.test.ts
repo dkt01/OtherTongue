@@ -41,7 +41,7 @@ const log = () => logOf(page.user!);
 function newStore(over: Partial<PracticeDeps> = {}) {
   return createPracticeStore({
     userId: () => page.user,
-    signedUpHere: () => page.signedUpHere,
+    dataHere: () => page.signedUpHere,
     log,
     now: () => page.now,
     dayOf: UTC,
@@ -182,7 +182,7 @@ describe('a read', () => {
     const noEvents = { ...log(), events: () => Promise.reject(new Error('cannot read')) };
     const broken = [
       () => {
-        throw new Error('event log: no user is signed in');
+        throw new Error('event log: no user or guest');
       },
       () => noDatabase,
       () => noEvents,

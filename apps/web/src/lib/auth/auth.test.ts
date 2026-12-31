@@ -167,6 +167,7 @@ describe('sign in and sign up', () => {
     expect(await auth.signIn('Asha', 'pw')).toEqual(done);
     expect(await readDevice()).toEqual({
       userId: ASHA.user_id,
+      guestId: null,
       pendingLogout: false,
       cleanUps: [],
       waiting: [],
@@ -772,6 +773,7 @@ describe('sign out', () => {
     await vi.waitFor(async () =>
       expect(await readDevice()).toEqual({
         userId: null,
+        guestId: null,
         pendingLogout: false,
         cleanUps: [],
         waiting: [],

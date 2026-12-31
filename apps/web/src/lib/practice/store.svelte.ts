@@ -66,11 +66,11 @@ const sameSignIn = (one: SignIn | undefined, other: SignIn | undefined): boolean
 
 /** What the store reads from the page. A test gives its own. */
 export interface PracticeDeps {
-  /** The ID of the signed-in user, or `undefined`. */
+  /** The ID of the signed-in user or of the guest, or `undefined`. */
   userId: () => string | undefined;
-  /** The account was made in this page load. */
-  signedUpHere: () => boolean;
-  /** The log of the signed-in user. It throws with no user. */
+  /** No sync is due: a guest, or an account made in this page load. */
+  dataHere: () => boolean;
+  /** The log of the signed-in user or of the guest. It throws with no user and no guest. */
   log: () => EventLog;
   /** The device clock. */
   now: () => number;
@@ -80,8 +80,8 @@ export interface PracticeDeps {
 }
 
 const pageDeps: PracticeDeps = {
-  userId: () => getAuth().user?.userId,
-  signedUpHere: () => getAuth().signedUpHere,
+  userId: () => getAuth().ownerId,
+  dataHere: () => getAuth().dataHere,
   log: getEventLog,
   now: () => Date.now(),
   dayOf: localDay,
@@ -182,7 +182,7 @@ export function createPracticeStore(given: Partial<PracticeDeps> = {}) {
     adopt(signIn);
     try {
       const db = await signIn.log.database();
-      start.ready = deps.signedUpHere() || (await hasSynced(db));
+      start.ready = deps.dataHere() || (await hasSynced(db));
       const rows = await db.kv.bulkGet(PLACES.map(seenKey));
       PLACES.forEach((place, i) => {
         const streak = readSeenStreak(rows[i]?.value);
@@ -287,7 +287,7 @@ export function createPracticeStore(given: Partial<PracticeDeps> = {}) {
     const save = async () => {
       let failed = false;
       try {
-        await saveSetting(signIn.log, change, deps.signedUpHere());
+        await saveSetting(signIn.log, change, deps.dataHere());
       } catch (error) {
         failed = true;
         console.warn('practice: cannot save the setting; it stays in memory only', error);

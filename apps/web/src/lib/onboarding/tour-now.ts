@@ -10,7 +10,7 @@ import { updateNeeded } from '../pwa/update-needed.svelte';
 import { syncStore } from '../sync/store.svelte';
 import { decideTour, hasSynced } from './decide';
 
-/** The users who got the tour in this page load. A later visit to home shows none. */
+/** The users and guests who got the tour in this page load. A later visit to home shows none. */
 const tourDecided: string[] = [];
 
 /** True when a sync of this account ran to its end on this device. */
@@ -27,9 +27,9 @@ export async function syncedNow(): Promise<boolean> {
 export function tourNow(found: HomeData, synced: boolean): Promise<boolean> {
   const auth = getAuth();
   return decideTour({
-    userId: auth.user?.userId,
+    userId: auth.ownerId,
     hasLessons: found.course.lessons.length > 0,
-    signedUpHere: auth.signedUpHere,
+    dataHere: auth.dataHere,
     synced: async () => synced,
     onboardingDone: found.onboardingDone,
     hasProgress: Object.keys(found.progress).length > 0,

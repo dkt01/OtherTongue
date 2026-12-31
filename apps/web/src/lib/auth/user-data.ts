@@ -11,6 +11,9 @@ async function withDb<T>(userId: string, work: (db: UserDb) => Promise<T>): Prom
   }
 }
 
+/** The empty database of a new guest (docs/specs/guest-mode.md section 2, rule 2). */
+export const createGuest = (guestId: string) => withDb(guestId, async () => {});
+
 export const saveUsername = (userId: string, username: string) =>
   withDb(userId, async (db) => void (await db.kv.put({ key: 'username', value: username })));
 
@@ -57,6 +60,7 @@ export async function removeAlpha0(): Promise<void> {
 }
 
 export const userData = {
+  createGuest,
   saveUsername,
   readUsername,
   unsentCount,
