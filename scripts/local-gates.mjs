@@ -1,6 +1,6 @@
 // Prints the local gates that the changes of this worktree need, and the gates that they do not
 // need, each with its reason (docs/building.md, "Local gates for the changed files"). The rules
-// that decide are the CI rules of scripts/ci-changes.mjs. It runs no gate. Only Node.js built-in
+// use the CI rules of scripts/ci-changes.mjs by default. It runs no gate. Only Node.js built-in
 // modules, so it needs no `npm ci`.
 //
 //   node scripts/local-gates.mjs [--base <git ref>] [--pr-base <git ref>]
@@ -9,12 +9,15 @@
 // as CI does: `--pr-base`, or else `--base` if it is another branch, or else origin/main. So a fix
 // round with `--base <reviewed head>` does not treat the new records of the PR as published.
 import { execFileSync } from 'node:child_process';
-import { basename, resolve } from 'node:path';
+import { lstatSync, readFileSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
-import { affects, changedFiles, skipped } from './ci-changes.mjs';
+import { affects, changedFiles } from './ci-changes.mjs';
 import { room } from './gate-room.mjs';
+
+const WORKFLOW = '.github/workflows/ci.yml';
 
 const CADDY_IMAGE =
   'caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b';
@@ -182,17 +185,36 @@ export function imageOf(root) {
   return `ot-compose-caddy-test:${name.replace(/^[.-]+/, '').slice(0, 128) || 'local'}`;
 }
 
+function localJobs(file, jobCommentsOnly) {
+  // Pack versions affect the same builds and tests as the records they describe.
+  if (file === 'content/pack-version.json') return affects('content/te/');
+  // The API embeds the shipped IDs in addition to their use in the content pack.
+  if (file === 'content/shipped-ids.json') {
+    return new Set([...affects('content/te/'), ...affects('apps/api/src/reports/mod.rs')]);
+  }
+  // Web tests inspect the workflow, and Web checks formats it.
+  if (file === WORKFLOW && jobCommentsOnly) return ['web-test', 'web-build'];
+  return affects(file);
+}
+
 /**
  * Splits the gates into `run` and `skip` for a list of changed files. Each entry has the command
  * and its reason, and lists in `ciOnly` the checks of CI that no gate does. An empty list of files skips nothing, as in CI.
  */
-export function plan(files, base = '<base>', image = imageOf('local'), prBase = base) {
+export function plan(
+  files,
+  base = '<base>',
+  image = imageOf('local'),
+  prBase = base,
+  jobCommentsOnly = false,
+) {
   const cause = new Map();
   for (const file of files) {
-    for (const job of affects(file)) cause.set(job, [...(cause.get(job) ?? []), file]);
+    for (const job of localJobs(file, jobCommentsOnly)) {
+      cause.set(job, [...(cause.get(job) ?? []), file]);
+    }
   }
-  const skippedJobs = new Set(skipped(files));
-  const needed = (job) => !skippedJobs.has(job);
+  const needed = (job) => files.length === 0 || cause.has(job);
   const because = (jobs) => {
     if (jobs.length === 0) return 'CI never skips it';
     if (files.length === 0) return 'no changed file was found';
@@ -234,6 +256,42 @@ function git(cwd, ...args) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 }
 
+/** Remove only comments before a job key in the jobs mapping. Keep step scripts intact. */
+function withoutJobComments(text) {
+  return text
+    .replaceAll('\r\n', '\n')
+    .replace(/^jobs:\n(?:[ \t].*\n|\n)*/m, (jobs) =>
+      jobs.replace(/(?:^ {2}#[^\n]*\n)+(?=^ {2}[\w-]+:\n)/gm, ''),
+    );
+}
+
+function workflowJobCommentsOnly(root, mergeBase) {
+  // Check each state that localChanges counts, including a staged change that was undone locally.
+  const revisions = [[mergeBase, 'HEAD'], ['--cached'], []];
+  const workflow = join(root, WORKFLOW);
+  if (!lstatSync(workflow, { throwIfNoEntry: false })?.isFile()) return false;
+  if (
+    revisions.some((refs) =>
+      git(root, 'diff', '--no-renames', '--summary', ...refs, '--', WORKFLOW),
+    )
+  ) {
+    return false;
+  }
+
+  try {
+    const baseline = withoutJobComments(git(root, 'show', `${mergeBase}:${WORKFLOW}`));
+    const versions = [
+      git(root, 'show', `HEAD:${WORKFLOW}`),
+      git(root, 'show', `:${WORKFLOW}`),
+      readFileSync(workflow, 'utf8'),
+    ];
+    return versions.every((text) => withoutJobComments(text) === baseline);
+  } catch {
+    // If any version is unavailable, keep the CI rule for an unknown change.
+    return false;
+  }
+}
+
 /**
  * The ref of the PR base: `prBase` if given, else `base` if it names a branch, else origin/main.
  * A commit, for example the reviewed head of a fix round, is not the base of a PR.
@@ -264,8 +322,8 @@ export function localChanges(cwd, base) {
   return { root, mergeBase, files: [...new Set(all)].sort() };
 }
 
-export function report(files, mergeBase, image, prBase, prRef) {
-  const { run, skip, ciOnly } = plan(files, mergeBase, image, prBase);
+export function report(files, mergeBase, image, prBase, prRef, jobCommentsOnly = false) {
+  const { run, skip, ciOnly } = plan(files, mergeBase, image, prBase, jobCommentsOnly);
   const list = (items) =>
     items.length > 0 ? items.map((item) => `  ${item.command}\n      ${item.reason}`) : ['  none'];
   return [
@@ -296,7 +354,8 @@ function main() {
   const { root, mergeBase, files } = localChanges(process.cwd(), values.base);
   const prRef = prBaseRef(root, values.base, values['pr-base']);
   const prBase = git(root, 'merge-base', prRef, 'HEAD').trim();
-  console.log(report(files, mergeBase, imageOf(root), prBase, prRef));
+  const jobCommentsOnly = files.includes(WORKFLOW) && workflowJobCommentsOnly(root, mergeBase);
+  console.log(report(files, mergeBase, imageOf(root), prBase, prRef, jobCommentsOnly));
   // Last, so that a reader of the end of the list sees it. Some gates do not run through gate.mjs.
   const { warnings } = room(root);
   if (warnings.length > 0) console.log(['', ...warnings].join('\n'));

@@ -55,9 +55,37 @@ describe('plan', () => {
   });
 
   test('a content-only change runs the web gates and no Rust gate', () => {
-    assertPlan(['content/te/lexemes/a.json'], {
-      runs: [WEB, E2E, CONTENT, `SKIP=cargo-fmt,cargo-clippy ${PRE_COMMIT}`],
-      skips: [RUST, 'cargo fmt --all -- --check'],
+    const record = 'content/te/lexemes/a.json';
+    const packVersion = 'content/pack-version.json';
+    for (const files of [[record], [packVersion], [record, packVersion]]) {
+      assertPlan(files, {
+        runs: [WEB, E2E, CONTENT, `SKIP=cargo-fmt,cargo-clippy ${PRE_COMMIT}`],
+        skips: [
+          RUST,
+          'cargo fmt --all -- --check',
+          'sh infra/acme/test.sh',
+          'pre-commit hook cargo-clippy',
+        ],
+      });
+      assert.ok(
+        !commands(plan(files).run).some((command) =>
+          command.startsWith('docker build -f apps/api/'),
+        ),
+      );
+    }
+  });
+
+  test('the API still needs checks when a pack change also changes shipped IDs', () => {
+    assertPlan(['content/pack-version.json', 'content/shipped-ids.json'], {
+      runs: [
+        RUST,
+        WEB,
+        E2E,
+        CONTENT,
+        'docker build -f apps/api/Dockerfile -t othertongue-api .',
+        PRE_COMMIT,
+      ],
+      skips: ['cargo deny check advisories licenses bans sources', 'sh infra/acme/test.sh'],
     });
   });
 
@@ -299,9 +327,9 @@ describe('the secret scan gate', () => {
   });
 });
 
-describe('local changes', () => {
+function testRepo(cleanup) {
   const dir = mkdtempSync(join(tmpdir(), 'local-gates-'));
-  after(() => rmSync(dir, { recursive: true, force: true }));
+  cleanup(() => rmSync(dir, { recursive: true, force: true }));
   const git = (...args) =>
     execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.test', ...args], {
       cwd: dir,
@@ -316,8 +344,75 @@ describe('local changes', () => {
     git('add', '-A');
     git('commit', '-qm', message);
   };
-
   git('init', '-q', '-b', 'main');
+  const cli = (...args) =>
+    spawnSync(process.execPath, [script, ...args], { cwd: dir, encoding: 'utf8' });
+  return { dir, git, write, commit, cli };
+}
+
+test('the CLI narrows job comment edits and keeps workflow changes that can affect CI', (t) => {
+  const { git, write, commit, cli } = testRepo((fn) => t.after(fn));
+  const file = '.github/workflows/ci.yml';
+  const text = `name: CI
+run-name: |
+  # This is a scalar value
+jobs:
+  # The 2 projects that measure time are in e2e-timing.
+  e2e-shard:
+    steps:
+      - run: |
+          # Steps can read this text literally
+          echo tests
+`;
+  write(file, text);
+  commit('base');
+  git('update-ref', 'refs/remotes/origin/main', 'main');
+  git('switch', '-qc', 'work');
+  const output = () => {
+    const result = cli();
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout;
+  };
+  const assertCommentsOnly = () => {
+    const result = output();
+    assert.match(
+      result,
+      /Changed files against merge base [0-9a-f]+: 1\n {2}\.github\/workflows\/ci\.yml/,
+    );
+    assert.match(result, / {2}npm test\n {6}changed: \.github\/workflows\/ci\.yml/);
+    assert.match(
+      result,
+      / {2}SKIP=cargo-fmt,cargo-clippy node scripts\/gate.mjs pre-commit run --all-files/,
+    );
+    assert.match(result, / {2}node scripts\/gate.mjs cargo test --locked\n {6}no changed file/);
+  };
+  const assertFull = () => assert.match(output(), /\nSkip \(0\):\n {2}none\n/);
+
+  write(file, text.replace('2 projects', '3 projects'));
+  assertCommentsOnly();
+  git('add', file);
+  assertCommentsOnly();
+  commit('job comment');
+  assertCommentsOnly();
+
+  for (const line of [
+    'This is a scalar value',
+    'Steps can read this text literally',
+    'echo tests',
+  ]) {
+    write(file, text.replace(line, 'changed'));
+    assertFull();
+  }
+  // The worktree can undo a staged workflow edit. The staged edit still selects all gates.
+  git('add', file);
+  write(file, text);
+  assertFull();
+  git('rm', '-f', '--', file);
+  assertFull();
+});
+
+describe('local changes', () => {
+  const { dir, git, write, commit, cli } = testRepo(after);
   write('.gitignore', 'ignored.txt\n');
   write('old name.rs', 'fn main() {}\n');
   write('unstaged.txt', '1\n');
@@ -357,9 +452,6 @@ describe('local changes', () => {
   test('a run in a sub folder finds the same files', () => {
     assert.deepEqual(localChanges(join(dir, 'sub'), 'main').files, expected);
   });
-
-  const cli = (...args) =>
-    spawnSync(process.execPath, [script, ...args], { cwd: dir, encoding: 'utf8' });
 
   test('the command prints the files, the gates and the reasons', () => {
     const result = cli('--base', 'main');
