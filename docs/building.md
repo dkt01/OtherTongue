@@ -2304,12 +2304,14 @@ Rules for `ci.yml`:
 
 On a pull request, the job `Changed files` runs first. It runs [`scripts/ci-changes.mjs`](../scripts/ci-changes.mjs), which lists the files that the pull request changes. A job is skipped only when no changed file can affect it. A push to `main` and a release run skip nothing.
 
-The filter fails closed. A file that no rule names runs every job. Some examples are a workflow file, a script, `package.json`, `Cargo.lock`, a file in `packages/` and a file in `infra/`. If `Changed files` fails, every job runs, and the 3 gate jobs fail.
+The filter fails closed. A file that no rule names runs every job. Some examples are a workflow file, a script that is not a factory script, `package.json`, `Cargo.lock`, a file in `packages/` and a file in `infra/`. If `Changed files` fails, every job runs, and the 3 gate jobs fail.
 
 | Changed files | Jobs that run |
 |---|---|
 | Documents that no test or build reads: the Markdown files in `docs/`, `design/` and `spikes/` that no other row names, the HTML mockups in `design/` but not in `design/keyboard/`, `README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md` | None of the jobs that can be skipped |
-| Agent files (`.claude/`, `.agents/` and `.codex/` Markdown and TOML, `CLAUDE.md`, `AGENTS.md`), `docs/factory.md`, `docs/review-rules.md`, `docs/adr/0008-content-schema.md` | `Web tests` |
+| Agent files (`.claude/`, `.agents/` and `.codex/` Markdown and TOML, `.agents/` and `.codex/` JSON and YAML, `CLAUDE.md`, `AGENTS.md`), `docs/factory.md`, `docs/review-rules.md`, `docs/adr/0008-content-schema.md` | `Web tests` |
+| [Factory files](#factory-files): the factory scripts and their tests, the `.mjs` files in `.claude/`, `.agents/` and `.codex/`, and the `.json` and `.yaml` files in `.claude/` | `Web tests` and `Web checks` |
+| `scripts/factory-usage.py` and `scripts/test_factory_usage.py` ([Factory files](#factory-files)) | None of the jobs that can be skipped |
 | The Markdown files of the design standard (`docs/design-standard/`), with the generated tables in `reference/` | `Web tests`. It has the drift check of the generated tables ([Design token data](#design-token-data)) |
 | `docs/configuration.md` | The 2 Rust jobs and `Web tests` |
 | `docs/specs/romanization.md`, `docs/specs/kinship.md`, `docs/specs/keyboard.md` and `docs/legal/alpha-1-privacy-note.md` | The web jobs |
@@ -2335,6 +2337,16 @@ A reference test in `npm run test:scripts` finds quoted names of `.md`, `.json`,
 - `.test.mjs` files in `infra/`.
 
 The test fails if the filter does not run a job of that code for a change of the named file. For a source in `apps/web/` or `apps/site/` that is not a `.test.` file, these jobs are all the web jobs. The test does not read comment lines, and it skips the name `README.md`. It also skips the pairs of source and file in its list of names that the code does not read. It finds a name from the folder of the source, from the repository root, in `docs/specs/` and in `docs/legal/`. So it cannot see other paths that code joins from folder names at run time.
+
+#### Factory files
+
+Factory scripts run the software factory, not the app. Only `npm test` (in `Web tests`) and the format and lint checks (in `Web checks`) use these scripts. The list `FACTORY_SCRIPTS` in `scripts/ci-changes.mjs` names them.
+
+A change to a `.json` or `.yaml` file in `.agents/` or `.codex/` runs `Web tests` but not `Web checks`. Prettier skips these folders (`.prettierignore`), and ESLint does not lint JSON or YAML. ESLint does lint the `.mjs` files in these folders, so a change to one also runs `Web checks`.
+
+No CI job runs or lints `scripts/factory-usage.py` or `scripts/test_factory_usage.py`. Thus a change to them runs none of the jobs that can be skipped. Run [their tests](#factory-usage) on your machine.
+
+A new script runs every job until it is in the list. Do not add a script that another job runs, for example `scripts/gate.mjs`. `scripts/ci-changes.mjs` is not in the list, because it decides which jobs run. `npm run test:scripts` fails if code of another job names a factory script. A change to `package.json` runs every job, also when it only adds a test file to `test:scripts`.
 
 ### API image build cache
 
