@@ -162,12 +162,12 @@
   }
 
   /**
-   * The place "Dictionary", pressed on another page, or while the file of the screens loads. The
-   * landing page opens with the focus on its title, not in the search field, so no keyboard covers
-   * the word list (spec dictionary.md 11.3, rule 7, decision H21). The screens handle a press on a
-   * dictionary page (DictionaryPage.svelte).
+   * Opens the landing page of the Dictionary. The place "Dictionary" calls this from another page,
+   * and while the file of the screens loads. The focus goes to the title, not to the search field.
+   * So no keyboard covers the word list (spec dictionary.md 11.3, rule 7, decision H21). The screens
+   * handle a press on a dictionary page (DictionaryPage.svelte).
    */
-  function openSearch() {
+  function openDictionary() {
     if (location.pathname !== DICTIONARY_PATH) history.pushState(null, '', DICTIONARY_PATH);
     returned = true;
     path = DICTIONARY_PATH;
@@ -188,7 +188,7 @@
    * title: also at another address of that page, for example `/progress`.
    */
   function openPlace(place: Place) {
-    if (place === 'dictionary') return openSearch();
+    if (place === 'dictionary') return openDictionary();
     if (placeAt(location.pathname) === place) return focusTitle();
     if (place === 'you') return go(placePath(place));
     navigate({ tab: place === 'script' ? 'script' : 'lessons', selected: null });

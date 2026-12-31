@@ -1,8 +1,9 @@
 /**
- * The place "Dictionary", pressed on a dictionary page (spec dictionary.md section 11.3, rule 7,
- * decision H21). On the landing page, the search field takes the focus in the press. From another
- * dictionary page, the landing page opens with the focus on its title. A real browser checks the
- * same rules, and the press on a page of another place (e2e/dictionary.spec.ts).
+ * These tests press the place "Dictionary" on a dictionary page (spec dictionary.md section 11.3,
+ * rule 7, decision H21). On the landing page, the search field takes the focus in the press. From
+ * another dictionary page, the landing page opens with the focus on its title. The end-to-end tests
+ * check the same rules in a real browser (e2e/dictionary.spec.ts). They also check a press on a
+ * page of another place.
  */
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,7 +13,7 @@ const mocks = vi.hoisted(() => ({ load: vi.fn() }));
 vi.mock('../sync/view', () => ({ syncView: () => null }));
 vi.mock('../events/log', () => ({ onEventAppended: () => () => {} }));
 vi.mock('../sync/store.svelte', () => ({ syncStore: { version: 0 } }));
-// The parts that this rule does not use. A function with no content is a component with no content.
+// These tests do not use the 3 components below. An empty function is an empty component.
 vi.mock('../report/ReportEntry.svelte', () => ({ default: () => {} }));
 vi.mock('../culture/Culture.svelte', () => ({ default: () => {} }));
 vi.mock('./DictionaryEntry.svelte', () => ({ default: () => {} }));

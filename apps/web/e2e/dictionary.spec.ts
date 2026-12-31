@@ -60,8 +60,8 @@ const status = (page: Page) => page.locator('main .contents [role="status"]');
 const dictionaryPlace = (page: Page) =>
   page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Dictionary' });
 /**
- * To the search field by the keyboard, from a page that is not a dictionary page: the first Enter
- * on the place opens the landing page, and the second gives the field.
+ * Moves the focus to the search field with the keyboard, from a page of another place. The first
+ * Enter on the place opens the landing page. The second Enter gives the field.
  */
 async function openField(page: Page) {
   await dictionaryPlace(page).press('Enter');
@@ -75,7 +75,7 @@ async function openField(page: Page) {
  * Playwright click, then no `click` event fires (microsoft/playwright#44265). Other tests in this
  * file still click the link.
  */
-const openSearchAfterReload = (page: Page) => dictionaryPlace(page).press('Enter');
+const openDictionaryAfterReload = (page: Page) => dictionaryPlace(page).press('Enter');
 const results = (page: Page) => page.locator('.results a');
 const result = (page: Page, script: string) => results(page).filter({ hasText: script });
 const wordList = (page: Page) => page.locator('.word-list');
@@ -211,7 +211,7 @@ test('with no network, each kind of query finds the word, and "Back" returns to 
   await page.reload();
   await waitForDictionaryPreload(page);
 
-  await openSearchAfterReload(page);
+  await openDictionaryAfterReload(page);
   await expect(page).toHaveURL('/dictionary');
   await expect(page).toHaveTitle('Dictionary - Other Tongue');
   // On arrival, the title has the focus, so no keyboard covers the word list.
@@ -251,7 +251,7 @@ test('with no network, each kind of query finds the word, and "Back" returns to 
   await expect(result(page, 'అమ్మ')).toHaveCount(1);
 });
 
-test('the focus is at its place when the tap handler of the place "Dictionary" returns', async ({
+test('a tap on the place "Dictionary" moves the focus before the tap handler returns', async ({
   page,
 }) => {
   await openCourse(page);
@@ -313,13 +313,54 @@ for (const [from, viewport, path] of [
   });
 }
 
+test('on desktop, the place "Dictionary" shows the start of the list after a scroll far down', async ({
+  page,
+}) => {
+  await page.setViewportSize(DESKTOP);
+  await openCourse(page, many());
+  await dictionaryPlace(page).press('Enter');
+  await expect(status(page)).toHaveText(/^\d+ words, A to Z\.$/);
+  const listRows = wordList(page).locator('a.result');
+  // The rows come in steps, so wait for the last one.
+  await expect(listRows).toHaveCount(Number.parseInt((await status(page).textContent())!, 10));
+  const firstLetter = wordList(page).getByRole('heading', { level: 2 }).first();
+
+  // Far down the list, the title and the first letter are out of view.
+  const last = listRows.last();
+  await last.scrollIntoViewIfNeeded();
+  await expect(h1(page)).not.toBeInViewport();
+  await expect(firstLetter).not.toBeInViewport();
+  const href = await last.getAttribute('href');
+  await last.click();
+  await expect(page).toHaveURL(href!);
+  // The entry is beside the list, and the list stays far down.
+  await expect(h1(page)).toBeFocused();
+  await expect(firstLetter).not.toBeInViewport();
+
+  // Only `main` scrolls, so the rail is in view and the click moves no page.
+  await dictionaryPlace(page).click();
+  await expect(page).toHaveURL('/dictionary');
+  await expect(h1(page)).toHaveText('Dictionary');
+  await expect(h1(page)).toBeFocused();
+  await expect(h1(page)).toBeInViewport({ ratio: 1 });
+  await expect(firstLetter).toBeInViewport({ ratio: 1 });
+  await expect(field(page)).toHaveValue('');
+
+  // The field is the next stop of the Tab key after the title. This pack has no festival, so the
+  // control of the 2 views is not before the field.
+  await page.keyboard.press('Tab');
+  await expect(field(page)).toBeFocused();
+});
+
 test.describe('when the place "Dictionary" is pressed before the file of the screens loads', () => {
-  // With a service worker, the route below does not get the request.
+  // A service worker would answer the requests for the 2 files, and `hold` would not get them. So
+  // these tests block service workers.
   test.use({ serviceWorkers: 'block' });
 
   /**
-   * On the loading page, which has the title and no field. The first function lets the file of the
-   * screens come, and the second one the index code: the words load until then.
+   * Opens the loading page, which has the title and no field. It returns 2 functions. The first
+   * one lets the file of the screens arrive. The second one lets the index code arrive. The words
+   * load until then.
    */
   async function openLoadingPage(page: Page) {
     await page.setViewportSize(PHONE);
@@ -745,7 +786,7 @@ test.describe('only learned words', () => {
     await page.reload();
     await waitForDictionaryPreload(page);
 
-    await openSearchAfterReload(page);
+    await openDictionaryAfterReload(page);
     await expect(onlyLearned(page)).toBeChecked();
     await field(page).fill('son');
     await expect(result(page, 'తమ్ముడు')).toHaveCount(1);
@@ -848,7 +889,7 @@ test.describe('only learned words', () => {
   test('an akshara never shows, also when it is learned', async ({ page }) => {
     await openCourse(page, words(), '/', true);
     await addEvents(page, [answered('te-a'), answered('te-amma')]);
-    await openSearchAfterReload(page);
+    await openDictionaryAfterReload(page);
     for (const filter of [true, false]) {
       if ((await onlyLearned(page).isChecked()) !== filter) {
         await onlyLearned(page).setChecked(filter);
@@ -900,7 +941,7 @@ test.describe('only learned words', () => {
         await page.setViewportSize(viewport);
         await openCourse(page, words(), '/', true);
         await addEvents(page, [answered('te-amma')]);
-        await openSearchAfterReload(page);
+        await openDictionaryAfterReload(page);
         await waitForField(page, log, pending);
         await field(page).fill('brother');
         await expect(showAll(page)).toBeVisible();
@@ -984,7 +1025,7 @@ test.describe('word list', () => {
       await context.setOffline(true);
       await page.reload();
       await waitForDictionaryPreload(page);
-      await openSearchAfterReload(page);
+      await openDictionaryAfterReload(page);
 
       await expect(status(page)).toHaveText(/^\d+ words, A to Z\.$/);
       const count = Number.parseInt((await status(page).textContent())!, 10);
@@ -1036,7 +1077,7 @@ test.describe('word list', () => {
     await page.setViewportSize(PHONE);
     await openCourse(page, long(), '/', true);
     await addEvents(page, [answered('te-kallu-plural')]);
-    await openSearchAfterReload(page);
+    await openDictionaryAfterReload(page);
 
     await expect(status(page)).toHaveText('1 learned word, A to Z.');
     await expect(listRows(page)).toHaveCount(1);
@@ -1118,7 +1159,7 @@ test.describe('word list', () => {
       page,
       Array.from({ length: 30 }, (_, i) => answered(`te-long-${i + 10}`)),
     );
-    await openSearchAfterReload(page);
+    await openDictionaryAfterReload(page);
     await expect(listRows(page)).toHaveCount(30);
     // Without scroll anchoring of the browser, only the list can hold the row.
     await page.addStyleTag({ content: '* { overflow-anchor: none !important; }' });
@@ -1304,7 +1345,7 @@ test.describe('word list', () => {
   test('"Skip the word list" goes to the first control after the last word', async ({ page }) => {
     await openCourse(page, words(), '/', true);
     await addEvents(page, [answered('te-amma')]);
-    await openSearchAfterReload(page);
+    await openDictionaryAfterReload(page);
     const skip = page.getByRole('link', { name: 'Skip the word list' });
     await expect(listRows(page)).toHaveCount(1);
     await onlyLearned(page).focus();
@@ -1370,7 +1411,7 @@ test.describe('word list', () => {
     );
     // A learned word in the list of all words has 2 tags.
     await addEvents(page, [answered('te-wide')]);
-    await openSearchAfterReload(page);
+    await openDictionaryAfterReload(page);
     const boxes = async (roman: string) => {
       const row = listRows(page).filter({ hasText: roman });
       await row.scrollIntoViewIfNeeded();
@@ -1739,7 +1780,7 @@ test.describe('word list: loading, entrance and empty state', () => {
     await context.setOffline(true);
     await page.reload();
     await waitForDictionaryPreload(page);
-    await openSearchAfterReload(page);
+    await openDictionaryAfterReload(page);
 
     const none = 'You have no learned words yet. Words that you learn in a lesson come here.';
     await expect(status(page)).toHaveText(none);
