@@ -4,6 +4,7 @@
 - **Author:** legal-privacy agent
 - **Status:** Draft. The human approves the text when the human merges it. A lawyer checks it before gate G6 (see [Lawyer check](#lawyer-check-before-g6)).
 - **Decision:** human, 2026-12-13, bead OtherTongue-6l7.162.1: "Short note, 18+ (Recommended)". A short note for Alpha 1 learners, linked at sign-up. Alpha 1 invites go only to adults (18 or older).
+- **Decision, use without an account:** human, 2026-12-25, bead OtherTongue-oacy.1: "Anyone, state 18+". Bead OtherTongue-oacy.3 added the text for a guest. The rules are in the [guest mode spec](../specs/guest-mode.md). The app does not have guest mode yet: see [Not built yet](#not-built-yet), item 9.
 - **Policy:** [ADR-0004](../adr/0004-authentication-and-sessions.md) (accounts, D5 email provider, D8 18-month deletion), [ADR-0002](../adr/0002-offline-storage-and-sync.md) (event log, device storage, sign-out, account deletion), [ADR-0013](../adr/0013-tls-at-the-front-reverse-proxy.md) (proxy log, 14 days), [ADR-0005](../adr/0005-hosting-deployment-and-tls.md) section 5 (backups). Details: [auth spec](../specs/auth.md), [sync spec](../specs/sync.md), [progress spec](../specs/progress.md).
 - **Sibling text:** [reviewer notice](reviewer-notice.md). A reviewer who also learns reads both. The two texts use the same retention times, provider, complaint routes and "Who is responsible" wording. This note calls the reviewer notice's "Proxy log" the "Request log".
 
@@ -11,14 +12,14 @@
 
 ## How the app uses this file
 
-Bead OtherTongue-6l7.162.3 links this note from the sign-up screen and shows it in the app.
+Bead OtherTongue-6l7.162.3 links this note from the sign-up screen and shows it in the app. Bead OtherTongue-oacy.9 links it from the first page, before a person starts as a guest.
 
 - **Screen text** is everything between the comment `screen-text:start` and the comment `screen-text:end`. Nothing else in this file is screen text. The screen text has no bead ids, no ADR links and no file paths.
 - **Stable path:** `docs/legal/alpha-1-privacy-note.md`. Do not move or rename this file. The sign-up link bead uses this path.
 - Keep the Markdown structure. Show each list as a list and each item as a list item, also in nested lists. The title "Your data in Alpha 1" is the page heading (h1). Each `###` heading is one level below it (h2). Keep the order of the sections.
 - The note is a notice only. It has no tick box and no terms version. The user does not accept it.
 - **Placeholder.** Fill the placeholder in square brackets before Alpha 1 opens:
-  - `[contact address]`: the server reads it from configuration. It is not in this file or in the release. The page is readable before sign-in, so the address must be available without a session. The setting is `OT_CONTACT_EMAIL`, and the public route `GET /api/v1/contact` gives it. The app reads the route and shows the address as a mail link. If the request fails, or the server has no address, the app shows this text in its place: "The contact address is not available now. Ask the person who sent you the invite." Alpha 1 must not open while the server has no address.
+  - `[contact address]`: the server reads it from configuration. It is not in this file or in the release. The page is readable before sign-in, so the address must be available without a session. The setting is `OT_CONTACT_EMAIL`, and the public route `GET /api/v1/contact` gives it. The app reads the route and shows the address as a mail link. If the request fails, or the server has no address, the app shows this text in its place: "The contact address is not available now. Try again later. If a person sent you an invite, you can ask that person." Alpha 1 must not open while the server has no address.
 - The strings are English. A Telugu version needs a native speaker check. Do not machine-translate it.
 - The general privacy policy for all users (gate G6) must include each point of this note.
 
@@ -26,12 +27,13 @@ Bead OtherTongue-6l7.162.3 links this note from the sign-up screen and shows it 
 
 ## Your data in Alpha 1
 
-Alpha 1 is a small test of the Other Tongue app. It is by invitation only. This note tells you what data we keep about you and why. It also says how long we keep it and what you can ask us to do.
+Alpha 1 is a small test of the Other Tongue app. You need an invite to create an account. You can also use the app without an account, and then you need no invite. This note tells you what data we keep about you and why. It also says how long we keep it and what you can ask us to do.
 
 ### In short
 
-- Alpha 1 is only for people who are 18 or older.
-- We keep your account, your study progress and records that keep the service safe.
+- Alpha 1 is only for people who are 18 or older, with or without an account.
+- If you have an account, we keep your account, your study progress and records that keep the service safe.
+- If you use the app without an account, your progress stays on your device. We get it only if you add it to an account. Our web server still logs your requests.
 - We do not sell your data, and we show no advertisements.
 - Problem reports are public. Do not write personal data in them.
 - You can ask for a copy or a deletion. Some logs and backups stay for a time.
@@ -44,9 +46,36 @@ Contact address: [contact address]
 
 ### Adults only
 
-Alpha 1 is for adults. We send invites only to people who are 18 years old or older. Do not create an account if you are under 18.
+Alpha 1 is for adults. Use the app only if you are 18 years old or older. This is also the rule if you have no account. We send invites only to people who are 18 years old or older. Do not use the app or create an account if you are under 18.
+
+### If you use the app without an account
+
+Any adult can use the app without an account. You need no invite, and you give us no name and no email address. If you do this, this note calls you a guest.
+
+- **On your device:** the app keeps your progress, your settings, a random code for the guest and a random code for your device. The progress is a list of small events. "What our server keeps" tells you what an event can hold.
+- **No time limit:** this data stays until you delete it, discard it or add it to an account.
+- **Your browser can delete it:** the browser can remove the data without a question. For example, Safari can do this after 7 days of Safari use without a visit to the app. We have no copy.
+- **What the app sends:** the app does not send your progress, your settings or the random codes to our server. It asks our server for the app, the lessons, the audio and the contact address on this page.
+- **Request log:** our web server logs your requests, as for each visitor. The log holds details such as the IP address, the time, the page requested and your browser.
+- **Cookies of an earlier user:** did another person use an account on this device before? Then your browser can send the cookies of that person with your requests. The request log does not hold them. If our server did not get the sign-out of that person, the app sends the sign-out again.
+- **Account forms:** if you send a form, for example to sign in or to create an account, our server gets what you typed in it. The parts of this note about accounts then apply to that data.
+- **Shared device:** the next person who opens the app on this device continues as the same guest. That person can see your progress and can add it to their own account. To prevent this, delete your progress first.
+
+### If a guest signs in or creates an account
+
+The app asks if you want to add the guest progress to the account or discard it. If the guest has no lesson progress, the app does not ask. It deletes the guest data.
+
+- **Add:** the app copies all events of the guest into your account and sends them to our server.
+  - The progress can be from another person who used this device. Add it only if it is yours.
+  - The events keep their original times, up to 365 days before you created the account. Our server moves the time of an older event to that limit.
+  - Our server also gets the random code for your device that is in the guest data. It does not get the random code for the guest.
+  - After the copy, the app deletes the guest data from the device. The progress is then part of your account, and we keep it as long as the account.
+  - If the copy is not complete, the guest data waits on the device for your next sign-in to the same account. It waits for 18 months at most.
+- **Discard:** the app deletes the progress, the settings and the random codes of the guest from the device. It sends none of them to our server. You cannot undo this.
 
 ### What our server keeps
+
+Most of this list is about people with an account. If you are a guest, our server does not keep your progress, but the request log is also about you.
 
 - **Account:**
   - your user name
@@ -81,6 +110,8 @@ We keep no analytics and no advertising data. We do not sell your data. We do no
 
 ### What the app keeps on your device
 
+This list is for people with an account. For a guest, read "If you use the app without an account". The shared settings, lessons, audio and fonts in this list are also on the device of a guest.
+
 - Your progress, your user name, your personal settings and a random code for your device.
 - Changes that the app has not sent to our server yet.
 - Settings that every user of the device shares: the keyboard choices and the color choice.
@@ -93,11 +124,12 @@ When you sign out, the app deletes your progress, your settings and your user na
 
 Your session can also end when you did not sign out. Then your data stays on the device. If another person signs in on it, the app keeps only your unsent changes and your device code. The app sends those changes when you sign in again.
 
-Progress from before you had an account does not move to your account. Your progress can also reset during the alpha, while we build the app.
+Progress from Alpha 0, the earlier test that had no accounts, does not move to your account. The app deletes it when you sign in. Your progress can also reset during the alpha, while we build the app.
 
 ### Why, and on what basis
 
 - **To give you the app that you asked for.** Account, invite, progress, sessions, device cookie and emails. Basis: needed to give the service you asked for.
+- **To let you use the app without an account.** The guest data on your device, and the progress that you choose to add to an account. Basis: needed to give the service you asked for.
 - **To keep the service safe.** Device cookie, security log, program log, database log, request log and backups. Basis: security of the service.
 - **To fix problems in the app.** Problem reports. Basis: you choose to send a report.
 - **To prevent duplicate reports and limit how many reports the service sends.** Problem report receipts. Basis: security and operation of the service.
@@ -121,18 +153,31 @@ Progress from before you had an account does not move to your account. Your prog
 - **Program log and database log:** there is no fixed time. The oldest lines are deleted when a log reaches its size limit. A line can stay after the admin deletes your account.
 - **Public problem reports:** we have no fixed time for keeping reports. The admin removes personal data found during triage. You can ask the admin to delete a report. Copies that other people made can stay.
 - **Private problem report receipts:** we normally delete them from our server within 25 hours and 5 minutes. If we delete your account earlier, we delete its receipts from the server at that time. Copies can stay in backups for the period below.
-- **Request log:** at most 14 days.
+- **Request log:** at most 14 days, with or without an account.
 - **Backups:** at most 183 days. If the daily backup job stops or fails, copies can stay longer than 183 days until the admin checks the backups and acts. Deleted data stays in backups until the system or the admin deletes the copies that hold it.
 - **Data on your device:** until you sign out, or until you or your browser clear the data of the app. Unsent changes that stay after another person signs in wait for you.
+- **Guest data on your device:** no time limit. It stays until you delete it, discard it or add it to an account, or until your browser deletes it.
+- **Guest data that waits because "Add" is not complete:** 18 months at most. The app then deletes it the next time it opens. If we delete the account first, the app can delete the data earlier.
 
 ### Your rights
 
-To use a right, ask the admin. The admin does the work by hand and answers within 30 days.
+You have rights with or without an account. To use a right, write to the contact address on this page. The admin does the work by hand and answers within 30 days.
+
+If you have an account:
 
 - **See:** the app shows your progress. Ask the admin for the rest of your data.
 - **Copy:** ask the admin. The admin sends your account data, your progress, the security log entries with your user ID, and any problem report receipts still on the server in one file.
 - **Correct:** ask the admin to correct your data.
 - **Delete:** ask the admin. The admin deletes your account and your progress on our server. To delete the copy on a device, sign out on that device. Backups and logs keep some data for the times above.
+
+If you are a guest:
+
+- **See:** the app shows your progress. We cannot send you a copy of it, because we do not have it.
+- **Delete:** select "Delete my progress" in Settings. The app then deletes the progress, the settings and the random codes of the guest from this device. The color choice, the keyboard choices and the lessons stay. You can also clear the data of the app in your browser. You do not have to ask the admin.
+- **Request log:** ask the admin about the lines of your visits. The log does not hold your name. The admin needs your IP address and the time of the visit to find them.
+
+For each person:
+
 - **Complain:** you can tell the admin, and you can complain to a data protection authority. In India this is the Data Protection Board of India. Indian law asks you to tell the admin first. In the EU or the UK, use the authority of your country.
 
 ### Changes
@@ -143,7 +188,7 @@ If we change this note, this page shows the new text. Read it again from time to
 
 ## Sources of each fact
 
-Each fact of the screen text was checked against `origin/main` at `de15bed` (2026-12-13). "Built" means that code at that commit does it.
+Each fact of the screen text was checked against `origin/main` at `de15bed` (2026-12-13). "Built" means that code at that commit does it. The rows that start with "Guest" were checked against the [guest mode spec](../specs/guest-mode.md) at `998bc806` (2026-12-30). "Spec" in those rows means that file.
 
 | Screen fact | Source | Built |
 |---|---|---|
@@ -165,16 +210,31 @@ Each fact of the screen text was checked against `origin/main` at `de15bed` (202
 | Off-site backup copy at a cloud storage service, in the United States or other countries | Human, 2026-12-22, bead OtherTongue-97b3; [deploy.md](../deploy.md), "Set up the off-site copy" | No. See "Not built yet", item 8 |
 | No analytics, no advertising | `apps/web/src` has no analytics or advertising code. Later telemetry is anonymous ([plan.md](../plan.md), stack table, row "Telemetry") | Yes |
 | Device storage and sign-out | [ADR-0002](../adr/0002-offline-storage-and-sync.md) "Local databases" and "Shared devices and sign-out"; `apps/web/src/lib/auth/user-data.ts` (`keepOnlyUnsent`, `removeUser`) | Yes |
-| Alpha 0 progress does not move; progress can reset | [progress spec](../specs/progress.md) section 10 (human, 2026-12-09) | No move code exists, so true. The app deletes `ot-user-local` (`apps/web/src/lib/auth/user-data.ts`, `removeAlpha0`) |
+| Alpha 0 progress does not move, and a sign-in deletes it; progress can reset | [progress spec](../specs/progress.md) section 10 (human, 2026-12-09) | No move code exists, so true. The app deletes `ot-user-local` (`apps/web/src/lib/auth/user-data.ts`, `removeAlpha0`) |
 | Zoho ZeptoMail, US data center | [ADR-0004](../adr/0004-authentication-and-sessions.md) D5; check of the provider terms: [zeptomail-us-check.md](zeptomail-us-check.md) | Yes |
 | 18 months; each sign-in restarts it; warnings 30 days, 7 days, on the day | [ADR-0004](../adr/0004-authentication-and-sessions.md) D8 and section 9 (sign-in is the only activity); `apps/web/src/lib/path/Home.svelte` shows the same rule | No. See "Not built yet", item 3 |
-| 18+ invites only | Human, 2026-12-13, bead OtherTongue-6l7.162.1. The operator rule goes in [deploy.md](../deploy.md) with bead OtherTongue-uei.59 | Process, not code |
+| 18+ invites only | Human, 2026-12-13, bead OtherTongue-6l7.162.1. The operator rule is in [deploy.md](../deploy.md) | Process, not code |
+| An account needs an invite | [auth spec](../specs/auth.md); `apps/web/src/lib/auth/SignUp.svelte` | Yes |
+| Guest: any adult, no invite, no account | Human, 2026-12-25, bead OtherTongue-oacy.1 ("Anyone, state 18+"); Spec section 1 (row "Signed out") | No, bead OtherTongue-oacy.9 |
+| Guest: progress, settings, guest code and device code on the device | Spec section 2 (table, rules 1 and 2). `apps/web/src/lib/events/db.ts` has the tables | No, bead OtherTongue-oacy.7 |
+| Guest: no time limit; the browser can delete the data; Safari, 7 days | Spec section 1, rule 2, and section 4, rule 5 | No, bead OtherTongue-oacy.7 |
+| Guest: the app sends no progress, setting or code; what it requests; the request log | Spec section 5, "Requests", and section 2, rules 1 and 2. For the log, see the row "Request log" | No, beads OtherTongue-oacy.7 and oacy.9 |
+| Guest: cookies of an earlier user; the sign-out that the app sends again | Spec section 5, "Requests"; [auth spec](../specs/auth.md#71-cookies) section 7.1. The log holds no cookie: [ADR-0013](../adr/0013-tls-at-the-front-reverse-proxy.md), row "Access log" | Cookies and repeated sign-out: yes (`apps/web/src/lib/auth/auth.svelte.ts`, `flushLogout`). Guest: no |
+| Guest: a form sends what the person typed | Spec section 5, "Requests" | Forms: yes. Guest: no |
+| Guest: shared device | Spec section 4, rule 4; [ADR-0002](../adr/0002-offline-storage-and-sync.md) "Shared devices and sign-out", rule 7 | No, bead OtherTongue-oacy.7 |
+| Guest: the question, or a delete with no question | Spec section 3, first part and "No question" | No, beads OtherTongue-oacy.8 and oacy.10 |
+| Guest: "Add" sends all events with the device code, and then deletes the guest data | Spec section 3, "Add", section 2, rule 1, and section 5, "Requests" | No, beads OtherTongue-oacy.8 and oacy.10 |
+| Guest: original times, up to 365 days before the account creation | Spec section 7 | No, bead OtherTongue-oacy.14. The limit is 1 day now |
+| Guest: a copy that is not complete waits for 18 months at most, less after `410` | Spec section 3, "Add", and section 4, rule 3 | No, bead OtherTongue-oacy.8 |
+| Guest: what "Discard" deletes | Spec section 3, "Discard", and section 4, rule 1 | No, beads OtherTongue-oacy.8 and oacy.10 |
+| Guest: "Delete my progress", and what stays | Spec section 4, rule 1 | No, beads OtherTongue-oacy.7 and oacy.15 |
+| Guest: rights and contact address | `GET /api/v1/contact` needs no session. The admin has no data of a guest but the request log (Spec section 5). The search by IP address and time follows from the fields of that log | Contact address: yes. Answer: process |
 | In India, tell the admin first | Digital Personal Data Protection Act 2023, section 13(3); [commentary on section 13](https://www.dpdpa.com/dpdpa2023/chapter-3/section13.html) (read as a search result, 2026-12-13, not the Gazette text). The lawyer check covers it (point L3) | Law, not code |
 | 30-day answer time | Reviewer notice, open point 2 (reviewers). For learners: open point H2 | Process |
 
 ## Not built yet
 
-These facts are true at Alpha 1 only when the named bead is done. The milestone bead OtherTongue-6l7.162 lists which beads must close before Alpha 1 opens. The text is worded so that it is not false before then.
+These facts are true at Alpha 1 only when the named bead is done. The milestone bead OtherTongue-6l7.162 lists which beads must close before Alpha 1 opens. The text is worded so that it is not false before then. Item 9 is an exception.
 
 1. **Progress sync to the server.** Built (bead OtherTongue-m2z added the last server checks; bead OtherTongue-1k8 added the check of `srs.reviewed`). The app has a sync loop (`apps/web/src/lib/sync`). The server accepts each event type of [progress spec](../specs/progress.md) section 1: see `EVENT_TYPES` in `apps/api/src/sync/mod.rs`. Events of a type or version that the server does not know stay on the device.
 2. **Server rejects free text in events.** The progress spec forbids it (section 1, rule 2, and the schemas of section 2). Built: the server checks came with beads OtherTongue-6l7.65, OtherTongue-1k8 and OtherTongue-m2z.
@@ -184,6 +244,9 @@ These facts are true at Alpha 1 only when the named bead is done. The milestone 
 6. **Problem reports.** The [spec](../specs/problem-report.md) gives the public fields, private receipts, and deletion at triage. The API is bead OtherTongue-6l7.79. The form is bead OtherTongue-6l7.80. The learner text says "if you send" or "if you try to send", so it also applies before the feature exists.
 7. **Program log and database log retention.** Both logs rotate by size, not by age (bead OtherTongue-uei.77 for the program log). The text states this. If a bead sets a fixed period, it updates this note and the reviewer notice.
 8. **Off-site backup copy.** `infra/backup/offsite.sh` makes the copy. The operator sets it up with a Dropbox account ([deploy.md](../deploy.md), "Set up the off-site copy"; bead OtherTongue-9w8y, in the milestone). The screen text about the backup copy is true only after that bead is done. So Alpha 1 does not open before it.
+9. **Guest mode.** No part of it is built. The app now needs an account. The screen text about a guest is false on a live app until these beads are in the release: OtherTongue-oacy.7 (state and database), oacy.8 (move), oacy.9 (first page and pages), oacy.10 (question), oacy.14 (365 days) and oacy.15 ("Delete my progress"). So do not deploy a release that has this text but not all of these beads. If a release must go out earlier, first take the guest text out of it.
+   - The words "Add", "Discard" and "Delete my progress" are the names in the spec. If the design (beads OtherTongue-oacy.4 to oacy.6) gives other names, the bead that builds the screen changes this note too.
+   - The sign-up screen says "Other Tongue is invite-only for now." That is false when guest mode is live. Bead OtherTongue-oacy.9 or oacy.10 must change it.
 
 ## Open points for the human
 
@@ -193,6 +256,7 @@ These facts are true at Alpha 1 only when the named bead is done. The milestone 
 4. **H4, off-site backup location and region.** Decided (human, 2026-12-22, bead OtherTongue-97b3): for now, the owner's personal Dropbox account. This note and the reviewer notice say that the copy may be stored in the United States or in other countries. This replaces the US-only choice of 2026-12-14 (bead OtherTongue-fx8t.41). The account has no data processing agreement.
 5. **H5, log retention.** The program log and the database log have no fixed time. Decide with bead OtherTongue-uei.77. Bead OtherTongue-0jgz removes user names and email addresses from the database log. When it is done, it makes the "Database log" text simpler.
 6. **H6, security log of 90 days for all users.** Bead OtherTongue-e6ej asks the human to confirm 90 days for all users. This note states 90 days, as the code does.
+7. **H7, when a lawyer checks the start of a guest.** Decided (human, 2026-12-30, bead OtherTongue-oacy.3): "At G6 (Recommended)". The option says: "Fine while Alpha 1 has about 5 users, guest progress stays on the device and the address is not promoted. Revisit if the address becomes public sooner." The question is point A8 below.
 
 ## Lawyer check before G6
 
@@ -207,6 +271,10 @@ The legal-privacy agent is not a lawyer. These points are open. The reviewer not
 | A5 | Does the progress log (study history) count as profiling? | We use it only to schedule reviews and show progress on the device. No automated decision affects the user. |
 | A6 | Is a new text on the page enough notice of a change? | The app has no way to tell every user. Once a release has a note, the "What's new" popup reaches many users, but not all. An email address is optional. A change of purpose can need new notice or consent. |
 | A7 | Is a review event that shows a non-visual answer health data under GDPR and UK GDPR Article 9? If so, which Article 9(2) condition applies? | The event can suggest that the person uses a screen reader. One possible condition is explicit consent when the user turns the setting on. |
+| A8 | A guest starts with only a statement that the app is for adults (18 or older). There is no invite, no tick box and no age check. Is that enough? | An invite limits who gets an account. Nothing limits who starts as a guest. Under the DPDP Act, a person under 18 is a child, and section 9 asks for the consent of a parent. COPPA (US, under 13), GDPR Article 8 and the UK Children's Code can also apply. Check it before G6 if the address becomes public or is promoted sooner (H7). |
+| A9 | Is the project responsible for the guest data that is only on the device? Does the storage need consent under the ePrivacy rules (EU) or PECR (UK)? | The project cannot read the data, but its app stores it. The note says that the storage is needed for the service that the person asked for. |
+| A10 | On a shared device, one person can add the progress of another person to their own account. Is a notice, and the text of the question, enough? | The server then holds study history of a person who did not choose this. That person has no account, and the project cannot know who it is. |
+| A11 | Is the request log text enough for a guest? Can the admin ask for the IP address and the time to find the lines? | An IP address can be personal data. GDPR Article 11 has rules for data with no known person. The browser can also send the cookies of an earlier user. |
 
 ## Gate G6
 
