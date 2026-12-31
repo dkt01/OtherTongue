@@ -51,8 +51,10 @@ There are 2 declared cases with fewer parts. A festival of the kind "note only" 
 6. **Where the decoration is.** The human decided this on 2026-12-23 ([D13](changing-the-standard.md#answered-decisions)).
    - The card drawing, the notice and the last line are only on the Home pages: Learn and Script. Thus each page with a card drawing or a notice has its reason on it.
    - The badge is on the logo tile of each page that shows the tile ([Logo tile](components/navigation.md#logo-tile), rule 3). A task page and the review portal have no badge (rule 5).
-   - A page with only the badge has no card drawing, no notice and no last line. Examples: the Dictionary, and Settings on desktop. The reason is on Learn and on Script, 1 press away in the place navigation.
-   - A page that shows no logo tile has no badge. Example: on a phone, a page of the Detail template has no top bar ([Page templates](layout-navigation.md#page-templates)). Thus a dictionary entry and Settings have no badge on a phone.
+   - A page with only the badge has no card drawing, no notice and no last line. Examples: the Dictionary, a dictionary entry and Settings. The reason is on Learn and on Script, 1 press away in the place navigation.
+   - The welcome page ([The first run](patterns/README.md#the-first-run)) and the privacy note show the logo tile, so they have the badge. They have no place navigation, so the reason is not 1 press away there. The human accepted this on 2026-12-28 ("Show the badge").
+   - On a phone, Settings, a dictionary entry and a culture note show the tile, so they have the badge ([Page templates](layout-navigation.md#page-templates), rule 5). The human decided this on 2026-12-28 ("Tile with badge").
+   - A page that shows no logo tile has no badge.
 7. The notice is the one new box. It is not a dialog and it does not interrupt. The parts below it are lower while it is open.
 8. The decoration is static in version 1. It has no sound.
 9. A festival skin belongs to the active language only.
