@@ -2587,7 +2587,7 @@ fake `bd` (`npm run test:scripts`).
 
 `node scripts/queue.mjs <command>` reads and changes the queue of
 [factory-queue.md](factory-queue.md). `start`, `stop` and `run` control the
-runner, which starts the sessions. The commands and a pass of the runner make no model call. See
+runner, which starts and stops the sessions. The commands and a pass of the runner make no model call. See
 [start, stop and restart](factory-queue.md#9-start-stop-and-restart). That
 document has the rules for [the files](factory-queue.md#3-files), the settings,
 [the commands](factory-queue.md#4-commands) and [the states](factory-queue.md#5-states).
