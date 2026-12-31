@@ -1,0 +1,552 @@
+/**
+ * The screens of the guest-mode mockups (bead OtherTongue-oacy.4). Each screen is drawn one time
+ * for each option, with the same sample data. `build.mjs` puts the screens in the HTML files.
+ *
+ * The sample text of the language comes from `content/te/`: the lexemes te-namaskaram,
+ * te-ela-unnaru, te-namaste and te-dhanyavadalu, the unit te-unit-hello-name and its 4 lessons.
+ * No native speaker has verified it. The account name "ravi" is sample data.
+ *
+ * In a frame, h3 is the h1 of the app, h4 is its h2 and h5 is its h3.
+ */
+
+export const OPTIONS = [
+  {
+    key: 'a',
+    letter: 'A',
+    name: 'Same places',
+    idea: 'A guest finds each part where a person with an account finds it. Each answer is a part that the app has today.',
+  },
+  {
+    key: 'b',
+    letter: 'B',
+    name: 'Explain first',
+    idea: 'Cards with short lists of facts say what each choice does, before the person makes it.',
+  },
+  {
+    key: 'c',
+    letter: 'C',
+    name: 'Quiet line',
+    idea: 'The smallest design: one main button, plain sentences and quiet links.',
+  },
+];
+
+export const PARTS = [
+  {
+    n: 1,
+    title: 'The first page',
+    answer:
+      'The standard gives the frame (template “Form”) and the message of a failure (an error text near its control). It does not give the form of the 3 choices: 3 options.',
+  },
+  {
+    n: 2,
+    title: 'Progress on this device, and the ways to an account',
+    answer:
+      'The standard does not draw the page “You”, and it gives no state for a person with no account: 3 options.',
+  },
+  {
+    n: 3,
+    title: 'The question: add or discard',
+    answer:
+      'The standard gives the error summary and the look of each control. It does not give the form of a question with 2 answers, or the form of its result: 3 options.',
+  },
+  {
+    n: 4,
+    title: 'A page that needs an account, and the text in place of “Report a problem”',
+    answer:
+      'The standard answers this part: the template “State” (a title, a text, one action) and the quiet note. One answer, the same in A, B and C.',
+  },
+  {
+    n: 5,
+    title: '“Delete my progress”',
+    answer:
+      'The standard answers this part: the danger button with a line that says what it removes, and a sheet (template “Overlay”) for the confirm step. One answer, the same in A, B and C.',
+  },
+  {
+    n: 6,
+    title: 'The install text for a guest',
+    answer:
+      'The standard and the install design of the app today answer this part: the same card in Help, the same row in Settings, and a tip box before the steps. Only the words change. One answer, the same in A, B and C.',
+  },
+];
+
+const USER = 'ravi';
+const ic = (name) =>
+  `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const NAME = `<strong>${USER}</strong>`;
+
+// ---- The page shell ----
+
+const TILE = '<span class="tile" aria-hidden="true"><span lang="te">అ</span></span>';
+const BRAND = `<span class="brand">${TILE}<span class="app-name">Other Tongue</span></span>`;
+const BRAND_QUIET = `<span class="brand">${TILE}<span class="vh">Other Tongue</span></span>`;
+
+const PLACES = [
+  ['learn', 'Learn', ic('path')],
+  ['script', 'Script', '<span lang="te" aria-hidden="true">అ</span>'],
+  ['dictionary', 'Dictionary', ic('search')],
+  ['you', 'You', ic('user')],
+];
+
+function places(kind, current, youLine) {
+  const items = PLACES.map(([key, label, icon]) => {
+    const now = key === current ? ' aria-current="page"' : '';
+    const line = key === 'you' ? youLine : '';
+    return `<a class="place" href="#0"${now}><span class="place-icon">${icon}</span><span>${label}${line}</span></a>`;
+  }).join('');
+  return `<div class="${kind}">${kind === 'rail' ? BRAND : ''}${items}</div>`;
+}
+
+/** The second line of the place "You". A guest has it only in option A. */
+const guestLine = (opt) => (opt === 'a' ? '<small>This device</small>' : '');
+const USER_LINE = '<small class="net-on">Synced</small><small class="net-off">Offline</small>';
+
+function shell({ place, help = false, youLine = '', notice = '', body, inert = false }) {
+  const now = help ? ' aria-current="page"' : '';
+  return `<div class="shell"${inert ? ' inert' : ''}>${places('rail', place, youLine)}<div class="col"><div class="topbar">${BRAND_QUIET}<a class="help" href="#0"${now}>${ic('help')}Help</a></div><div class="main">${notice}${body}</div></div>${places('places', place, youLine)}</div>`;
+}
+
+const REPORT_NOTE = `<p class="qnote report-note">${ic('info')}<span>“Report a problem” needs an account.</span></p>`;
+const REPORT_BUTTON =
+  '<div class="report"><button type="button" class="btn">Report a problem</button></div>';
+
+// ---- Learn ----
+
+const TILES = [
+  ['నమస్కారం', 'namaskaaram', 'hello (respectful)', '1. Greetings: what is your name?', 'done'],
+  ['ఎలా ఉన్నారు?', 'elaa unnaaru', 'How are you? (polite or plural)', '2. How are you?', 'done'],
+  ['నమస్తే', 'namasthe', 'hello', '3. More ways to greet', 'done'],
+  ['ధన్యవాదాలు', 'dhanyavaadaalu', 'thank you (formal)', '4. Thank you, and showing respect', 'next'],
+];
+const DRAFT_TAG = `<span class="tag draft">${ic('alert')}Draft</span>`;
+
+function tile([word, roman, meaning, title, state]) {
+  const mark =
+    state === 'done' ? `<span class="mark" aria-hidden="true">${ic('check')}</span>` : '';
+  const facts =
+    state === 'done'
+      ? `<span>Speech · Done</span>${DRAFT_TAG}`
+      : `<span>Speech</span><span class="tag nexttag">Next</span>${DRAFT_TAG}`;
+  return `<li><a class="wtile ${state}" href="#0">${mark}<span class="w" lang="te">${word}</span><span class="l2"><span lang="te-Latn">${roman}</span> · ${meaning}</span><span class="l3">${title}</span><span class="l4">${facts}</span></a></li>`;
+}
+
+function learn(slot = '') {
+  const switches = ['Romanization', 'English', 'Sound']
+    .map(
+      (name) =>
+        `<button type="button" class="chip" aria-pressed="true">${ic('check')}${name}</button>`,
+    )
+    .join('');
+  const next = `<div class="nextcard"><span class="ghost" lang="te" aria-hidden="true">అ</span><p class="kicker">Next lesson · Unit 1 · Lesson 4 · Speech</p><p class="banner">${ic('alert')}<span>Draft lesson, not yet checked by a native speaker</span></p><p class="word" lang="te">ధన్యవాదాలు</p><p class="helpers"><strong lang="te-Latn">dhanyavaadaalu</strong> · thank you (formal)</p><h4 class="lt">Thank you, and showing respect</h4><a class="btn oncard large" href="#0">Open next lesson</a></div>`;
+  const due = `<div class="duecard"><p class="count">${ic('review')} 10 items due</p><a class="btn" href="#0">Review 10 items now</a><p class="hint">A short review has 10 of them and starts at once. Your next lesson also takes up to 10.</p></div>`;
+  const path = `<div class="pathbox"><h4><button type="button" class="unit" aria-expanded="true"><span class="kicker quiet">Unit 1</span><span class="ut">Greetings and my name</span><span class="uc">3 of 4 done</span><span class="bar" aria-hidden="true"><span></span></span>${ic('up')}</button></h4><ol class="tiles">${TILES.map(tile).join('')}</ol></div>`;
+  return `<div class="page homepage"><div class="home"><h3 class="t1" tabindex="-1">Learn</h3><div class="switches" role="group" aria-label="Helpers">${switches}</div>${slot}<div class="cols">${next}${due}${path}</div></div></div>`;
+}
+
+// ---- The first page (part 1) ----
+
+const ADULTS = '<p>Other Tongue is for adults (18 or older).</p>';
+const PRIVACY = '<p><a class="link alone" href="#0">Your data in Alpha 1 (privacy note)</a></p>';
+const START_HINT = 'You need no invite code. Your progress is saved on this device only.';
+const START_ERROR = `<p class="err" role="alert">${ic('alert')}<span>We could not save on this device, so the app did not start. Free some space on the device, or use a window that is not private. Then try again.</span></p>`;
+const DELETED = '<p class="status" role="status">Your progress is deleted from this device.</p>';
+const ACCOUNT_LINES =
+  '<p class="lines"><span>Do you have an account? <a class="link alone" href="#0">Sign in</a></span><span>Do you have an invite code? <a class="link alone" href="#0">Create an account</a></span></p>';
+const ACCOUNT_BUTTONS =
+  '<span class="actions"><a class="btn" href="#0">Sign in</a><a class="btn" href="#0">Create an account</a></span>';
+const WITH_ACCOUNT =
+  '<ul class="facts"><li>Your progress syncs to our server and to each device where you sign in.</li><li>To create an account, you need an invite code.</li></ul>';
+
+function authFrame(content) {
+  return `<div class="authp"><div class="masthead">${BRAND}</div><div class="greeting"><span class="ghost" lang="te" aria-hidden="true">అ</span><p class="word" lang="te">నమస్కారం</p><p><span lang="te-Latn">namaskaaram</span> · hello (respectful)</p><p class="wide-only">Telugu for talking with family and friends, and for films.</p></div><div class="authmain"><div class="page flow">${content}</div></div></div>`;
+}
+
+function firstPage(ctx, { failed = false, deleted = false } = {}) {
+  const head = `<h3 class="t1" tabindex="-1">Welcome</h3>${deleted ? DELETED : ''}${ADULTS}`;
+  const error = failed ? START_ERROR : '';
+  const hint = ctx.id();
+  if (ctx.opt === 'a') {
+    const signIn = ctx.id();
+    const create = ctx.id();
+    return authFrame(
+      `${head}<p>Choose how to start.</p><ul class="choices" role="list"><li><button type="button" class="btn primary large wide" aria-describedby="${hint}">Start without an account</button><span class="hint" id="${hint}">${START_HINT}</span>${error}</li><li><a class="btn wide" href="#0" aria-describedby="${signIn}">Sign in</a><span class="hint" id="${signIn}">For a person who has an account.</span></li><li><a class="btn wide" href="#0" aria-describedby="${create}">Create an account</a><span class="hint" id="${create}">You need an invite code.</span></li></ul>${PRIVACY}`,
+    );
+  }
+  if (ctx.opt === 'b') {
+    return authFrame(
+      `${head}<div class="card"><h4 class="t2">Without an account</h4><ul class="facts"><li>You need no invite code.</li><li>Your progress is saved on this device only. No copy is on our server.</li><li>If you sign in later, the app asks if you want to add this progress to the account.</li></ul><button type="button" class="btn primary large">Start without an account</button>${error}</div><div class="card"><h4 class="t2">With an account</h4>${WITH_ACCOUNT}${ACCOUNT_BUTTONS}</div>${PRIVACY}`,
+    );
+  }
+  return authFrame(
+    `${head}<div class="choices"><div class="flow"><button type="button" class="btn primary large wide" aria-describedby="${hint}">Start without an account</button><span class="hint" id="${hint}">${START_HINT}</span>${error}</div></div>${ACCOUNT_LINES}${PRIVACY}`,
+  );
+}
+
+// ---- "You" and Settings (part 2) ----
+
+const PROGRESS = `<div class="group"><h4 class="t2">Progress</h4><p class="stat"><strong>3</strong> lessons done of 130 in the app now</p><p class="stat"><strong>11</strong> items in review</p><p class="due">${ic('review')}<span><strong>10 items are due for review.</strong></span></p><h5 class="t3">Lessons by unit</h5><ul class="plain" role="list"><li><span class="grow">Unit 1. Greetings and my name</span><span>3 of 4 done</span></li><li><span class="grow">Unit 2. Goodbyes and politeness</span><span>0 of 4 done</span></li></ul></div>`;
+const WAYS =
+  '<p class="ways"><a class="btn" href="#0">Settings</a><a class="btn" href="#0">Help</a></p>';
+const DEVICE_ONLY = 'Your progress is saved on this device only.';
+const NO_ACCOUNT = 'You use the app without an account.';
+const SYNC_FACT = 'An account syncs your progress to our server and to your other devices.';
+const DEVICE_FACTS =
+  '<ul class="facts"><li>It is saved in this browser only.</li><li>No copy is on our server.</li><li>Each person who opens the app on this device continues with it.</li></ul>';
+
+const devicePanel = (buttons) =>
+  `<div class="devpanel">${ic('info')}<span class="grow"><strong>${DEVICE_ONLY}</strong><span>No copy is on our server. ${SYNC_FACT}</span></span>${buttons ? ACCOUNT_BUTTONS : ''}</div>`;
+
+function you(ctx) {
+  let parts;
+  if (ctx.opt === 'a') {
+    parts = `<p>${NO_ACCOUNT}</p>${WAYS}<div class="group"><h4 class="t2">On this device</h4>${devicePanel(true)}</div>`;
+  } else if (ctx.opt === 'b') {
+    parts = `<p>${NO_ACCOUNT}</p>${WAYS}<div class="card"><h4 class="t2">Your progress is on this device</h4>${DEVICE_FACTS}<h5 class="t3">With an account</h5>${WITH_ACCOUNT}${ACCOUNT_BUTTONS}</div>`;
+  } else {
+    parts = `<p>${DEVICE_ONLY}</p>${WAYS}${ACCOUNT_LINES}`;
+  }
+  return shell({
+    place: 'you',
+    youLine: guestLine(ctx.opt),
+    body: `<div class="page stack"><h3 class="t1" tabindex="-1">You</h3>${parts}${PROGRESS}</div>${REPORT_NOTE}`,
+  });
+}
+
+function setting(name, hint, control, ctx) {
+  const id = ctx.id();
+  return `<div class="setting"><span class="grow"><strong>${name}</strong><span class="hint" id="${id}">${hint}</span></span>${control(id)}</div>`;
+}
+
+const deleteRow = (ctx) =>
+  setting(
+    'Delete my progress',
+    'Removes your progress and your settings from this device. You cannot undo this.',
+    (id) =>
+      `<button type="button" class="btn danger" aria-describedby="${id}">Delete my progress</button>`,
+    ctx,
+  );
+
+function radios(name, hint, choices, ctx) {
+  const group = ctx.id();
+  const items = choices
+    .map(
+      (choice, at) =>
+        `<label><input type="radio" name="${group}"${at === 0 ? ' checked' : ''}>${choice}</label>`,
+    )
+    .join('');
+  return `<fieldset aria-describedby="${group}"><legend><strong>${name}</strong></legend><span class="hint" id="${group}">${hint}</span><div class="options">${items}</div></fieldset>`;
+}
+
+function settingsPage(ctx) {
+  const festivals = `<div class="group"><h4 class="t2">Festivals</h4>${setting('Culture notes', 'Read about each festival on any day of the year.', () => '<a class="btn" href="#0">Open culture notes</a>', ctx)}</div>`;
+  const device = `<div class="group"><h4 class="t2">This device</h4>${radios('Colors', 'System follows your device. Saved on this device.', ['System', 'Light', 'Dark'], ctx)}${radios('Telugu keyboard', 'Automatic shows the Telugu keys on the screen. System uses the keyboard of your device. Saved on this device.', ['Automatic', 'System'], ctx)}${setting('Not installed', 'Installing helps this device keep your progress. It is not a guarantee.', () => '<button type="button" class="btn">Show install steps</button>', ctx)}</div>`;
+  let groups;
+  if (ctx.opt === 'a') {
+    const signIn = setting(
+      'Sign in',
+      'For a person who has an account.',
+      () => '<a class="btn" href="#0">Sign in</a>',
+      ctx,
+    );
+    const create = setting(
+      'Create an account',
+      'You need an invite code.',
+      () => '<a class="btn" href="#0">Create an account</a>',
+      ctx,
+    );
+    groups = `<div class="group"><h4 class="t2">On this device</h4>${devicePanel(false)}</div>${festivals}<div class="group"><h4 class="t2">Account</h4>${signIn}${create}${deleteRow(ctx)}</div>${device}`;
+  } else if (ctx.opt === 'b') {
+    groups = `<div class="group"><h4 class="t2">Progress on this device</h4>${DEVICE_FACTS}${deleteRow(ctx)}</div>${festivals}<div class="group"><h4 class="t2">Account</h4><p>${NO_ACCOUNT}</p>${WITH_ACCOUNT}${ACCOUNT_BUTTONS}</div>${device}`;
+  } else {
+    const account = setting(
+      'Sign in or create an account',
+      `${SYNC_FACT} To create an account, you need an invite code.`,
+      () => ACCOUNT_BUTTONS,
+      ctx,
+    );
+    groups = `${festivals}<div class="group"><h4 class="t2">Account</h4><p>${DEVICE_ONLY}</p>${account}${deleteRow(ctx)}</div>${device}`;
+  }
+  return `<div class="page cards"><p class="back"><a class="btn quiet" href="#0">${ic('back')}Back to You</a></p><h3 class="t1" tabindex="-1">Settings</h3>${groups}</div>${REPORT_NOTE}`;
+}
+
+const settings = (ctx, inert = false) =>
+  shell({ place: 'you', youLine: guestLine(ctx.opt), body: settingsPage(ctx), inert });
+
+// ---- The question (part 3) ----
+
+function plainFrame(content) {
+  return `<div class="plainp"><div class="masthead">${BRAND}</div><div class="page flow">${content}</div>${REPORT_BUTTON}</div>`;
+}
+
+const OFFLINE_SEND =
+  '<span class="net-off"> You are offline. The app sends it when you are online again.</span>';
+const ADD_TEXT = `The app copies this progress into the account ${NAME} and sends it to our server.${OFFLINE_SEND}`;
+const DISCARD_TEXT =
+  'The app deletes this progress from this device. Nothing goes to our server. You cannot undo this.';
+const ASK = 'What do you want to do with this progress?';
+const COPY_ERROR = `<div class="errsum" role="group" aria-label="There is a problem" tabindex="-1">${ic('alert')}<p><strong>The app could not add the progress.</strong> The progress is still on this device, and the account ${NAME} did not change. Free some space on this device, then try again. Or discard the progress.</p></div>`;
+
+function question(ctx, { failed = false } = {}) {
+  const head = `<h3 class="t1" tabindex="-1">Progress on this device</h3><p>You are signed in as ${NAME}.</p><p>This device has progress that is not in an account. It can be yours, or it can be from another person who used this device.</p><div class="tip">${ic('info')}<ul class="sum" role="list" aria-label="The progress on this device"><li><strong>3</strong> lessons done</li><li><strong>11</strong> items in review</li><li>Last practice: December 29</li></ul></div>${failed ? COPY_ERROR : ''}`;
+  if (ctx.opt === 'a') {
+    const group = ctx.id();
+    return plainFrame(
+      `${head}<fieldset class="boxes"><legend>${ASK}</legend><label class="box"><input type="radio" name="${group}"${failed ? ' checked' : ''}><span><span class="name">Add it to this account</span><span>${ADD_TEXT}</span></span></label><label class="box"><input type="radio" name="${group}"><span><span class="name">Discard it</span><span>${DISCARD_TEXT}</span></span></label></fieldset><p class="hint">Nothing changes before you press “Continue”.</p><div class="actions"><button type="button" class="btn primary large">Continue</button></div>`,
+    );
+  }
+  if (ctx.opt === 'b') {
+    return plainFrame(
+      `${head}<p><strong>${ASK}</strong></p><div class="qcards"><div class="card"><h4 class="t2">Add it to this account</h4><p>${ADD_TEXT}</p><button type="button" class="btn">Add to this account</button></div><div class="card"><h4 class="t2">Discard it</h4><p>${DISCARD_TEXT}</p><button type="button" class="btn danger">Discard this progress</button></div></div>`,
+    );
+  }
+  return plainFrame(
+    `${head}<p><strong>${ASK}</strong></p><dl class="answers"><div><dt>Add</dt><dd>${ADD_TEXT}</dd></div><div><dt>Discard</dt><dd>${DISCARD_TEXT}</dd></div></dl><div class="actions"><button type="button" class="btn">Add to this account</button><button type="button" class="btn danger">Discard this progress</button></div>`,
+  );
+}
+
+const ADDED = `It is now in the account ${NAME}.<span class="net-on"> It syncs to our server and to your other devices.</span><span class="net-off"> You are offline. The app sends it to our server when you are online again.</span>`;
+const DISCARDED = `The app deleted it from this device. The account ${NAME} did not change.`;
+
+function result(ctx, kind) {
+  const title = kind === 'add' ? 'Progress added' : 'Progress discarded';
+  const text = kind === 'add' ? ADDED : DISCARDED;
+  if (ctx.opt === 'a') {
+    return plainFrame(
+      `<h3 class="t1" tabindex="-1">${title}</h3><p>${text}</p><div class="actions"><a class="btn primary large" href="#0">Continue</a></div>`,
+    );
+  }
+  if (ctx.opt === 'b') {
+    return shell({
+      place: 'learn',
+      youLine: USER_LINE,
+      notice: `<div class="notice">${ic('check')}<p role="status"><strong>${title}.</strong> ${text}</p><button type="button" class="btn">Got it</button></div>`,
+      body: `${learn()}${REPORT_BUTTON}`,
+    });
+  }
+  return shell({
+    place: 'learn',
+    youLine: USER_LINE,
+    body: `${learn(`<p class="qnote">${ic('check')}<span><strong>${title}.</strong> ${text}</span></p>`)}${REPORT_BUTTON}`,
+  });
+}
+
+// ---- The parts that the standard answers (parts 4, 5 and 6) ----
+
+function needsAccount(ctx) {
+  return shell({
+    place: 'you',
+    youLine: guestLine(ctx.opt),
+    body: `<div class="page flow"><p class="back"><a class="btn quiet" href="#0">${ic('back')}Back to Settings</a></p><h3 class="t1" tabindex="-1">This page needs an account</h3><p>“Email address” is a page for a person with an account. ${NO_ACCOUNT}</p><div class="actions"><a class="btn primary large" href="#0">Sign in</a></div></div>${REPORT_NOTE}`,
+  });
+}
+
+function deleteSheet(ctx) {
+  const title = ctx.id();
+  return `${settings(ctx, true)}<div class="scrim"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="${title}"><div class="sheetbar"><h4 class="t2" id="${title}" tabindex="-1">Delete your progress?</h4><button type="button" class="btn">Close</button></div><div class="sheetbody"><p>The app deletes your progress and your settings from this device. No copy is on our server, so you cannot undo this.</p><p>Your colors, your keyboard choice and the downloaded lessons stay. After the delete, the app shows its first page.</p><div class="actions"><button type="button" class="btn primary">Cancel</button><button type="button" class="btn danger">Delete my progress</button></div></div></div>`;
+}
+
+const INSTALL_INTRO =
+  '<p>Installing helps this device keep your progress. It is not a guarantee: the browser can still delete app data.</p>';
+const INSTALL_IOS = `${INSTALL_INTRO}<div class="tip">${ic('info')}<p><strong>The app on the home screen starts empty.</strong> It keeps its own data. Your progress in Safari does not go with it.</p></div><ol class="steps"><li><strong class="own">Open the Share menu</strong>In Safari, it is in the toolbar or under the More button (…).</li><li><strong class="own">Choose “Add to Home Screen”</strong>Scroll down in the menu if you do not see it.</li><li>Press <strong>“Add”</strong>, then open Other Tongue from the new icon.</li></ol><p>Your progress in Safari stays in Safari. Safari and the app on the home screen do not share progress.</p>`;
+const INSTALL_MENU = `${INSTALL_INTRO}<p>This page has no install button now. Look in the browser menu for “Install app” or “Add to Home screen”. In Safari on a Mac, choose File, then “Add to Dock”.</p><div class="tip">${ic('info')}<p><strong>In Safari on a Mac, the app in the Dock starts empty.</strong> It keeps its own data. Your progress in Safari does not go with it.</p></div><p>If the menu has neither item, keep using Other Tongue here. The app works offline.</p><p>Is this page open inside another app, for example a chat app? If so, you can open it in Safari, Chrome or your usual browser, and install from there. That browser starts empty: your progress here does not go with it.</p>`;
+
+function help(ctx, text) {
+  return shell({
+    place: null,
+    help: true,
+    youLine: guestLine(ctx.opt),
+    body: `<div class="page cards"><h3 class="t1" tabindex="-1">Help</h3><button type="button" class="btn">Show the welcome page again</button><div class="group"><h4 class="t2">Install the app</h4>${text}</div></div>${REPORT_NOTE}`,
+  });
+}
+
+// ---- The list of the screens ----
+
+const NO_CHANGE = 'No network: this screen does not change.';
+
+export const SCREENS = [
+  {
+    n: 1,
+    part: 1,
+    title: 'The first page',
+    about:
+      'A person with no account and no guest progress opens the app, at any address. The page says that the app is for adults (18 or older), and it links the privacy note. Only a press on “Start without an account” makes a guest.',
+    notes: {
+      a: '3 buttons of the full width, each with a hint below it. “Start without an account” is the main button.',
+      b: '2 cards: “Without an account” and “With an account”. Each card has its facts and its buttons.',
+      c: 'One main button with a hint. “Sign in” and “Create an account” are links, in the 2 lines that the forms of the app have today.',
+    },
+    net: `${NO_CHANGE} “Start without an account” needs no network. The forms behind “Sign in” and “Create an account” say that they need a connection, as in the app today.`,
+    render: (ctx) => firstPage(ctx),
+  },
+  {
+    n: 2,
+    part: 1,
+    title: 'The first page, when the storage fails',
+    about:
+      'The person pressed “Start without an account”, and the browser did not store the data. No guest starts. The error text is near the button (standard: “Error block”, rule 3). It is an alert. The button is at rest again, and it keeps the focus.',
+    notes: {
+      a: 'The text is below the hint of the first button.',
+      b: 'The text is in the card “Without an account”, below its button.',
+      c: 'The text is below the hint of the button.',
+    },
+    net: NO_CHANGE,
+    render: (ctx) => firstPage(ctx, { failed: true }),
+  },
+  {
+    n: 3,
+    part: 2,
+    title: 'Learn, for a guest',
+    about:
+      'The app of a guest is the app of an account. The sample guest has 3 lessons done. The last item of each page is the text in place of “Report a problem” (part 4).',
+    notes: {
+      a: 'The place “You” has a second line: “This device”. It is in the place of “Synced” and “Offline”.',
+      b: 'The place “You” has no second line. This page is the same as in C.',
+      c: 'The place “You” has no second line. This page is the same as in B.',
+    },
+    net: `${NO_CHANGE} A guest has no sync state, and the app has no offline banner (standard: “Offline”, rule 2).`,
+    render: (ctx) =>
+      shell({
+        place: 'learn',
+        youLine: guestLine(ctx.opt),
+        body: `${learn()}${REPORT_NOTE}`,
+      }),
+  },
+  {
+    n: 4,
+    part: 2,
+    title: '“You”, for a guest',
+    about:
+      'The page has no username, no sync state and no sign-out. It says where the progress is, and it has “Sign in” and “Create an account”. The lists of the group “Progress” are shorter than in the app.',
+    notes: {
+      a: 'A panel in the place of the sync panel says where the progress is. It holds the 2 buttons.',
+      b: 'One card has the facts about the device, the facts about an account, and the 2 buttons.',
+      c: 'One sentence in the place of “Signed in as …”. The 2 links are below “Settings” and “Help”.',
+    },
+    net: NO_CHANGE,
+    render: (ctx) => you(ctx),
+  },
+  {
+    n: 5,
+    part: 2,
+    title: 'Settings, for a guest',
+    about:
+      'Settings has no sync panel, no email address, no recovery codes and no sign-out. It has “Sign in”, “Create an account” and “Delete my progress” (part 5). The row “Not installed” is the install row for a guest (part 6). The groups “Reading” and “About” do not change, and they are not drawn.',
+    notes: {
+      a: 'The panel is the first group, where “Sync” is today. The group “Account” has 3 rows, and “Delete my progress” is where “Sign out” is today.',
+      b: 'The first group, “Progress on this device”, has the facts and “Delete my progress”. The group “Account” has the facts about an account and the 2 buttons.',
+      c: 'No group in the place of “Sync”. The group “Account” has one sentence and 2 rows.',
+    },
+    net: NO_CHANGE,
+    render: (ctx) => settings(ctx),
+  },
+  {
+    n: 6,
+    part: 3,
+    title: 'The question',
+    about:
+      'It shows after a sign-up (after the recovery codes), a sign-in, a recovery code or a mailed reset link, if the guest has lesson progress. It takes the place of each page. It has 2 answers and no “not now”. It shows the username, and it shows counts of the progress, so that the person can see if the progress is theirs.',
+    notes: {
+      a: 'The person selects an answer and then presses “Continue”, as in a lesson. Nothing is selected at the start.',
+      b: '2 cards, side by side on desktop. Each card has its text and its own button. One press answers.',
+      c: 'A short list of the 2 answers, then 2 buttons in one row. One press answers.',
+    },
+    net: 'No network: the text of “Add” says that the app sends the progress later. Both answers work.',
+    render: (ctx) => question(ctx),
+  },
+  {
+    n: 7,
+    part: 3,
+    title: 'The question, after a failed copy',
+    about:
+      '“Add” failed, for example with no space on the device. The account did not change, and the guest progress stays. The error summary of the standard is above the answers, and it takes the focus. Both answers work.',
+    notes: {
+      a: '“Add it to this account” stays selected. “Continue” tries again.',
+      b: 'The 2 cards stay. Each button works.',
+      c: 'The 2 buttons stay. Each button works.',
+    },
+    net: 'No network: the text of “Add” says that the app sends the progress later. Both answers work.',
+    render: (ctx) => question(ctx, { failed: true }),
+  },
+  {
+    n: 8,
+    part: 3,
+    title: 'After “Add”',
+    about:
+      'The copy is complete. The progress is in the account on this device, and the app starts a sync.',
+    notes: {
+      a: 'A result page with one button. The focus goes to its title. “Continue” opens the app.',
+      b: 'The app shows at once. A notice above the page says the result, with “Got it”.',
+      c: 'The app shows at once. A quiet note in the notice slot of the page says the result, for one page view.',
+    },
+    net: 'No network: the text says that the app sends the progress later. In B and C, the place “You” says “Offline”.',
+    render: (ctx) => result(ctx, 'add'),
+  },
+  {
+    n: 9,
+    part: 3,
+    title: 'After “Discard”',
+    about:
+      'The guest progress is gone. The account did not change, and the app shows the progress of the account.',
+    notes: {
+      a: 'The result page, with the text for “Discard”.',
+      b: 'The notice, with the text for “Discard”.',
+      c: 'The quiet note, with the text for “Discard”.',
+    },
+    net: 'No network: “Discard” needs no network. In B and C, the place “You” says “Offline”.',
+    render: (ctx) => result(ctx, 'discard'),
+  },
+  {
+    n: 10,
+    part: 4,
+    std: true,
+    title: 'A page that needs an account',
+    about:
+      'A guest opens the email address page, the page for new recovery codes or the review portal, for example from a typed address. The page loads no form. It has a title, a text and one action (standard: template “State”). The text names the page. The review portal keeps its own top bar and has no place navigation.',
+    net: `${NO_CHANGE} “Sign in” opens the form, and the form says that it needs a connection.`,
+    render: (ctx) => needsAccount(ctx),
+  },
+  {
+    n: 11,
+    part: 5,
+    std: true,
+    fixed: true,
+    title: '“Delete my progress”: the confirm step',
+    about:
+      'The row is in Settings (screen 5): a danger button and a line that says what it removes. A press opens a sheet (standard: template “Overlay”). “Cancel” and “Close” change nothing. The page below is Settings of the option.',
+    net: `${NO_CHANGE} The delete needs no network.`,
+    render: (ctx) => deleteSheet(ctx),
+  },
+  {
+    n: 12,
+    part: 5,
+    title: 'After the delete: the first page',
+    about:
+      'The first page shows again, in this tab and in each other tab. A status line below the title says the result. The focus goes to the title. The line is the standard answer. The page is the first page of the option.',
+    notes: {
+      a: 'The first page of A, with the status line.',
+      b: 'The first page of B, with the status line.',
+      c: 'The first page of C, with the status line.',
+    },
+    net: NO_CHANGE,
+    render: (ctx) => firstPage(ctx, { deleted: true }),
+  },
+  {
+    n: 13,
+    part: 6,
+    std: true,
+    title: 'Help: the install text on an iPhone or iPad',
+    about:
+      'A tip box before the steps says that the app on the home screen starts empty, and that the progress in Safari does not go with it. The text does not tell the guest to sign in, and it has no word about synced progress or an account.',
+    net: `${NO_CHANGE} Help works offline.`,
+    render: (ctx) => help(ctx, INSTALL_IOS),
+  },
+  {
+    n: 14,
+    part: 6,
+    std: true,
+    title: 'Help: the install text when the browser menu has the install item',
+    about:
+      'The browser gives the page no install button. The text has no word about synced progress or an account. It says that an app in the Dock of a Mac, and a second browser, start empty.',
+    net: `${NO_CHANGE} Help works offline.`,
+    render: (ctx) => help(ctx, INSTALL_MENU),
+  },
+];
