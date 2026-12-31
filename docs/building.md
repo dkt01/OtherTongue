@@ -443,13 +443,17 @@ At most 3 heavy gates run at the same time on one machine, across all sessions a
 - `npm test`, `npm run test:e2e`, `test:e2e:shard`, `test:e2e:select`, `test:e2e:api` and `test:e2e:stack` take a slot. No other action is needed.
 - For Rust and pre-commit, put `node scripts/gate.mjs` before the command, as in [Check and test](#check-and-test).
 - A command that does not run through the script takes no slot. A plain `git commit` and a bare `pre-commit run` take no slot.
-- While all slots are in use, the command waits and prints each holder: process id, start time (UTC), command and worktree. It prints them again each minute. The wait counts toward the timeout of an agent tool. If a tool timeout stops a waiting command, run the same command again.
+- While all slots are in use, the command waits and prints each holder: process id, start time (UTC), command and worktree. It prints them again each minute. It also waits [while memory is low](#room-for-the-gates) and another heavy gate runs. The wait counts toward the timeout of an agent tool. If a tool timeout stops a waiting command, run the same command again.
 - The operating system frees the slot when the gate process ends, also when it is killed. A killed gate can leave its command running, so more than 3 can run for that time.
 - [`OT_GATE_SLOTS`](configuration.md#development-and-tests) sets the number of slots. `0` turns the limit off. A wrong value gives 3 and a message. Use the same value in all sessions.
 
 ### Room for the gates
 
-Parallel sessions share one disk and one memory. Before a heavy gate runs, `scripts/gate.mjs` checks the room, after the gate gets its slot. It prints a warning if the drive of the worktree has less than 10 GB free. It also prints a warning if the machine has less than 4 GB of memory free. It prints each warning again if the gate fails. `npm run gates` prints the same warnings at the end of its list. macOS has no memory check, because Node.js counts only the free pages there. CI has no warning. The warning stops no gate. [`OT_GATE_ROOM=off`](configuration.md#development-and-tests) turns it off.
+Parallel sessions share one disk and one memory. Before a heavy gate runs, `scripts/gate.mjs` checks the room, after the gate gets its slot. It prints a warning if the drive of the worktree has less than 10 GB free. It also prints a warning if the machine has less than 4 GB of memory free. It prints each warning again if the gate fails. `npm run gates` prints the same warnings at the end of its list. macOS has no memory check, because Node.js counts only the free pages there. CI has no warning. The warning stops no gate.
+
+With less than 8 GB of memory free, only one heavy gate starts. A run through `scripts/gate.mjs` then waits until no other heavy gate holds a slot, or until 8 GB is free. If no other heavy gate runs, it starts at once. This keeps memory free for a running e2e shard. The 8 GB is an estimate. It does not stop a running gate, and gates that start at almost the same time can all start before one of them uses its memory.
+
+[`OT_GATE_ROOM=off`](configuration.md#development-and-tests) turns off the warning and this wait.
 
 After a disk warning, make room before you run the gates:
 
@@ -458,7 +462,7 @@ After a disk warning, make room before you run the gates:
 - `docker system df` shows the space that Docker uses. Images and the build cache are shared by all sessions, so ask the human before you prune them.
 - If there is still no room, do not run the gate. If a CI job runs the gate, list it in the Review Packet under "Ran only in CI". If no CI job runs it (`pre-commit`), stop and report.
 
-After a memory warning, wait until the other heavy gates end, or lower [`OT_GATE_SLOTS`](configuration.md#development-and-tests) in all sessions.
+A memory warning shows that no other heavy gate runs, or that memory fell after the gate started. If the system stops a run, close other programs or lower [`OT_GATE_SLOTS`](configuration.md#development-and-tests) in all sessions.
 
 ### Test time and shorter runs
 

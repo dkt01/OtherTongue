@@ -1,14 +1,27 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { freeDisk, MIN_DISK_GB, MIN_MEMORY_GB, room } from './gate-room.mjs';
+import { freeDisk, MIN_DISK_GB, MIN_MEMORY_GB, room, SHARE_MEMORY_GB } from './gate-room.mjs';
 
 const GB = 1024 ** 3;
 const has = (disk, memory, setting, platform = 'linux') =>
   room('.', { setting, platform, disk: () => disk * GB, memory: () => memory * GB });
 
 test('enough room gives no warning', () => {
-  assert.deepEqual(has(MIN_DISK_GB, MIN_MEMORY_GB), { disk: false, memory: false, warnings: [] });
+  assert.deepEqual(has(MIN_DISK_GB, SHARE_MEMORY_GB), {
+    disk: false,
+    memory: false,
+    crowded: false,
+    warnings: [],
+  });
+});
+
+test('memory below the share limit is crowded, with no warning above the low limit', () => {
+  const found = has(100, MIN_MEMORY_GB);
+  assert.equal(found.crowded, true);
+  assert.deepEqual(found.warnings, []);
+  assert.equal(has(100, 0, 'off').crowded, false);
+  assert.equal(has(100, 0, '', 'darwin').crowded, false);
 });
 
 test('low disk and low memory each give one warning with the free amount', () => {

@@ -7,7 +7,8 @@
 // tool (MAX_WHOLE), the log without the PASSING lines. The exit code is the one of the command.
 //
 // A heavy command (tests, clippy, pre-commit) first waits for one of the machine-wide slots of
-// gate-slots.mjs. Then it warns if the machine has little free disk or memory (gate-room.mjs).
+// gate-slots.mjs. While memory is low, it also waits until no other heavy gate runs. Then it
+// warns if the machine has little free disk or memory (gate-room.mjs).
 // CI does neither.
 import { spawn } from 'node:child_process';
 import {
@@ -122,10 +123,11 @@ async function run(argv) {
   if (!process.env.CI && !process.env.OT_GATE_SLOT_HELD && isHeavy(argv, script)) {
     // Under npm exec the name is "npx", which is not a script.
     const command = script && script !== 'npx' ? `npm run ${script}` : argv.join(' ');
-    await takeSlot(command);
+    const root = fileURLToPath(new URL('..', import.meta.url));
+    await takeSlot(command, { crowded: () => room(root).crowded });
     process.env.OT_GATE_SLOT_HELD = '1';
     // After the wait: the other gates change the free room while this one waits.
-    low = room(fileURLToPath(new URL('..', import.meta.url)));
+    low = room(root);
     for (const warning of low.warnings) console.log(warning);
   }
   const [program, args] = launch(argv);

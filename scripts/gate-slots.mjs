@@ -97,9 +97,27 @@ function ask(space, slot) {
   });
 }
 
+/** True when a process holds the slot. No answer in time also counts as held. */
+function isHeld(space, slot) {
+  return new Promise((resolve) => {
+    const socket = connect(address(space, slot));
+    const done = (held) => {
+      clearTimeout(timer);
+      socket.destroy();
+      resolve(held);
+    };
+    const timer = setTimeout(done, 1000, true);
+    socket.once('connect', () => done(true));
+    socket.once('error', () => done(false));
+  });
+}
+
 /**
  * Waits for a free slot and takes it. The process holds it until it ends. Resolves to a function
  * that frees it sooner. A machine that cannot make a slot runs with no limit, and says so.
+ *
+ * While `crowded()` is true, only one heavy gate starts: a run waits until no slot is held, and
+ * then takes slot 1. So a running gate keeps its memory, and one run can always start.
  */
 export async function takeSlot(
   command,
@@ -108,6 +126,7 @@ export async function takeSlot(
     space: spaceSetting = process.env.OT_GATE_SLOT_SPACE,
     log = console.log,
     poll = POLL_MS,
+    crowded = () => false,
   } = {},
 ) {
   const limit = limitFrom(setting, log);
@@ -123,7 +142,16 @@ export async function takeSlot(
     };
     const busy = [];
     let failure;
-    for (let slot = 1; slot <= limit; slot++) {
+    const low = crowded();
+    if (low) {
+      // Slot 1 is not probed: listen() below says if it is held.
+      for (let slot = 2; slot <= limit; slot++) {
+        if (await isHeld(space, slot)) busy.push(slot);
+      }
+    }
+    // Only slot 1 while memory is low, so two waiting runs cannot both start.
+    const open = !low ? limit : busy.length === 0 ? 1 : 0;
+    for (let slot = 1; slot <= open; slot++) {
       const { server, error } = await listen(space, slot, holder);
       if (server) {
         const waited = Math.round((Date.now() - started) / 1000);
@@ -140,8 +168,11 @@ export async function takeSlot(
     if (Date.now() - printed >= REPORT_MS) {
       printed = Date.now();
       const holders = await Promise.all(busy.map((slot) => ask(space, slot)));
+      const reason = low
+        ? 'gate: waits, because memory is low and another heavy gate runs.'
+        : `gate: waits for 1 of ${limit} heavy gate slots.`;
       log(
-        `gate: waits for 1 of ${limit} heavy gate slots. Held by:\n` +
+        `${reason} Held by:\n` +
           holders.map((text, i) => `  slot ${busy[i]}: ${text}`).join('\n'),
       );
     }
