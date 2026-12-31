@@ -136,29 +136,34 @@ With arguments, ask to stop only the rogue processes of the beads of the argumen
 
 ### Check each worktree
 
-Check each item of `Remove worktrees`.
+`node scripts/cleanup-apply.mjs` removes the worktrees ([Cleanup apply](../../../docs/building.md#cleanup-apply)). Run it from the primary checkout, after step 3, because it removes only the worktrees of closed beads. With arguments, add `--bead <id>` for each bead of the arguments. It makes a new plan immediately before each removal, archives `scratchpad/`, and removes a worktree only if its item is `pass`. For a folder that is missing, it removes the entry of that worktree only. It makes 1 plan, and 1 more for each removal, so it can take some minutes. A main session runs it in the background, so that no time limit stops a removal.
 
-An item with `folder missing` has no folder. Run `git worktree prune --verbose`. Report each line that it prints.
+The script prints three lists:
 
-Remove each other worktree only if one of these is true:
+- `removed`: report each one, with its archive.
+- `kept`: report each one with its reason. The 2 cases under "Ask the human about Codex" are the only ones that you can remove by hand.
+- `failed`: report the reason. If the folder is partly removed, complete it with steps 5 to 9 of "Remove a worktree folder".
 
-- The plan shows it as `pass`.
-- The plan shows it as `judgment`, and the human says that no Codex session is open in it (see the question below).
-
-The plan does these checks. It also keeps a folder that a process names.
+The plan does these checks, and the script checks them again. Both keep a folder that a process names.
 
 1. **Closed.** The bead of the worktree is closed. For a stack worktree, these beads are closed: each bead whose notes say `stack <bottom-id>`, and the bead of the checked-out branch. No layer has an open PR. A child that was cleared from the stack is not a layer.
 2. **Verified path and owner.** The path is a direct child of the factory root, and `git worktree list` lists it. The bead notes record this path as a factory worktree. A host-managed worktree stays, for the host or the human to remove (`/build-bead` section 8).
 3. **Clean.** The git state is known. The worktree has no changed file, no untracked file and no git operation in progress. It has a branch (it is not detached).
 4. **No other ignored files.** Each ignored file is under `scratchpad/`, or is a file that a command makes again: `packages/api-client/openapi.json`, `packages/api-client/src/generated/` or `*.tsbuildinfo`. Other ignored files can be private data that exists in no other place. Report their names.
-5. **No live session.** Ignore your own session and each Claude session with state `done`. All of these must be true:
+5. **No live session.** Ignore your own session and each Claude session with state `done`. For the removal of a worktree, a `done` session that still has a `pid` is live too. All of these must be true:
    - No other Claude session or Codex process names this bead. For a stack, check each bead of the stack.
    - `claude agents --json` shows no other session with a `cwd` in the worktree.
    - If the bead notes give the worktree to a Codex session, no Codex process without a bead id runs.
 
-A Codex process with no bead id can work in any worktree. If one runs, list the worktrees that passed all checks. Before you remove them, ask the human once whether a Codex session is open in one of them. If step 7b will run its collection (item 1 of that step), also ask in this question if a Codex session works now. Keep each worktree that has an open session. If you cannot ask, keep all of them and report them.
+6. **Pushed.** The tip of the branch is the head of a PR merged into `main`, or is in `origin/main`.
 
-Then, for each worktree that you can remove:
+The script also keeps a worktree that is locked, holds another worktree, has a link in `scratchpad/`, or has an index flag that hides a change.
+
+**Ask the human about Codex.** A Codex process with no bead id can work in any worktree. The script cannot ask. It keeps a worktree in 2 cases: such a process runs, or a bead note names a Codex session. An `app-server` daemon does not count.
+
+After the script, list the worktrees that it kept for one of these 2 reasons. Ask the human once whether a Codex session is open in one of them. If step 7b will run its collection (item 1 of that step), also ask in this question if a Codex session works now. Keep each worktree that has an open session. If you cannot ask, keep all of them and report them.
+
+Remove by hand only a worktree of that list for which the human said that no session is open. First run the plan again. The item must be `pass` or `judgment`. Then:
 
 1. If it has a `scratchpad/` folder with files, archive them. Use a new folder for each run, so that no old file hides a new one. `<date-time>` is the UTC time from `date -u +%Y-%m-%d-%H%M%S`, for example `2026-12-10-223000`. `mkdir` without `-p` fails if the folder exists. Run the commands of steps 1 and 2 in Git Bash, not in PowerShell.
 

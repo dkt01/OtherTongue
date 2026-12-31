@@ -15,6 +15,8 @@ import {
   plan,
   TEXT_LIMIT,
 } from './cleanup-plan.mjs';
+// The tests of the apply mode run with these tests: `npm run test:scripts` lists this file.
+import './cleanup-apply.test.mjs';
 
 const temp = mkdtempSync(join(tmpdir(), 'ot-cleanup-plan-'));
 after(() => rmSync(temp, { recursive: true, force: true }));
@@ -197,12 +199,30 @@ describe('a worktree is kept', () => {
     const gone = (w) => rmSync(w.tree, { recursive: true });
     const item = only((await scenario(gone).run()).worktrees);
     assert.equal(item.status, 'pass');
-    assert.equal(item.action, 'git worktree prune');
+    assert.equal(item.action, 'git worktree remove');
     await keepsWorktree((w) => {
       gone(w);
       w.failing.push('bd');
     }, /source unknown/);
   });
+  test('without a merge proof for its tip', async () => {
+    await keepsWorktree((w) => (w.worktrees[1].head = 'bbb'), /no merge proof for the tip/);
+    await keepsWorktree((w) => {
+      w.merged = [];
+      w.failing.push('git merged');
+    }, /merge proof unknown/);
+  });
+  test('when its folder has the name of an open bead', () =>
+    keepsWorktree((w) => {
+      w.beads.push({ id: 'OtherTongue-cd2', status: 'closed' });
+      w.worktrees[1].branch = 'bead/cd2-y';
+      w.beads[0].status = 'open';
+    }, /ab1 is open/));
+  test('for a done session that still has a process', () =>
+    keepsWorktree(
+      (w) => (w.agents = [{ id: 's1', pid: 4, name: 'ab1', state: 'done', cwd: w.primary }]),
+      /live claude session s1/,
+    ));
   test('for an open bead', () =>
     keepsWorktree((w) => (w.beads[0].status = 'in_progress'), /ab1 is in_progress/));
   test('for an unknown bead', () =>
@@ -431,11 +451,17 @@ describe('branches', () => {
     await kept('localBranches', (w) => (w.beads[0].status = 'open'), /is open/);
     await kept('localBranches', (w) => (w.refs = 'bead/zzz-x\0aaa\0\0\n'), /unknown/);
     await kept('localBranches', (w) => (w.status = ' M a\0'), /checked out in ab1/);
-    await kept('localBranches', (w) => (w.merged = []), /no merge proof/);
+    // Without a worktree, so that the branch has its own reason.
+    const unproved = (w) => {
+      w.merged = [];
+      w.worktrees.pop();
+    };
+    await kept('localBranches', unproved, /no merge proof/);
     await kept(
       'localBranches',
       (w) => {
         w.merged = [];
+        w.worktrees.pop();
         w.failing.push('git merged');
       },
       /merge proof unknown/,

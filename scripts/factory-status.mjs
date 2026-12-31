@@ -121,13 +121,13 @@ function start(cmd, args, options) {
 }
 
 /** Runs a command after `check` accepts it. A script with more commands gives its own check. */
-export async function run(cmd, args, { cwd, check = assertReadOnly } = {}) {
+export async function run(cmd, args, { cwd, check = assertReadOnly, timeout = 60_000 } = {}) {
   check(cmd, args);
   const options = {
     cwd,
     env: childEnv(),
     encoding: 'utf8',
-    timeout: 60_000,
+    timeout,
     maxBuffer: 128 * 1024 * 1024,
     windowsHide: true,
   };
@@ -553,7 +553,8 @@ async function collectWorktree({ w, read, known }) {
     inWorktree(
       'git status',
       statusWarnings,
-      ['status', '--porcelain=v1', '-z', '--ignored'],
+      // A setting of the user must not hide untracked files.
+      ['status', '--porcelain=v1', '-z', '--ignored', '--untracked-files=normal'],
       parseStatus,
     ),
     inWorktree('git directory', gitDirWarnings, ['rev-parse', '--absolute-git-dir'], (out) => {

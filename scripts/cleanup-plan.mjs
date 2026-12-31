@@ -222,6 +222,48 @@ function ancestors(processes, pid) {
 }
 
 // ---------------------------------------------------------------------------
+// Worktree proofs that the removal helper uses too
+// ---------------------------------------------------------------------------
+
+/**
+ * The beads of the notes of a worktree: the bead of its branch and of its folder name, and each
+ * layer of a stack folder.
+ */
+export function worktreeBeads(w, beads) {
+  const folder = basename(w.path);
+  const bottom = folder.match(/^stack-(.+)$/)?.[1];
+  const layers = bottom
+    ? [...beads.keys()].filter(
+        (id) => parseNotes(beads.get(id).notes, beads).stack === `${BEAD_PREFIX}${bottom}`,
+      )
+    : [];
+  const named = [beadIdFromBranch(w.branch, beads), `${BEAD_PREFIX}${bottom ?? folder}`];
+  return [...new Set([...named, ...layers])].filter((id) => id && beads.has(id));
+}
+
+/** True if a note of one of the beads records the path as a factory worktree. */
+export function recordedWorktree(path, group, beads, primary) {
+  return group.some((id) => {
+    const noted = parseNotes(beads.get(id).notes, beads).worktreePath;
+    if (!noted) return false;
+    const full = isAbsolute(noted) ? noted : join(primary, noted);
+    const line = (beads.get(id).notes ?? '').split('\n').findLast((l) => l.includes(noted));
+    return pathKey(full) === pathKey(path) && !/host[- ]managed/i.test(line ?? '');
+  });
+}
+
+/** True for a Codex `app-server` daemon. It is not a session (docs/factory-queue.md section 5). */
+export function isCodexDaemon(commandLine) {
+  const words = [...(commandLine ?? '').matchAll(/"([^"]*)"|(\S+)/g)].map((m) => m[1] ?? m[2]);
+  const program = () => (words[0] ?? '').split(/[\\/]/).pop().toLowerCase();
+  if (/^node(\.exe)?$/.test(program())) words.shift();
+  if (/^codex-app-server(-[\w-]+)?(\.exe)?$/.test(program())) return true;
+  return /^codex(-[\w-]+-(windows-msvc|darwin|linux-musl))?(\.exe|\.js)?$/.test(program())
+    ? words[1] === 'app-server'
+    : false;
+}
+
+// ---------------------------------------------------------------------------
 // The plan
 // ---------------------------------------------------------------------------
 
@@ -245,6 +287,7 @@ export async function plan({
   repoDir = fileURLToPath(new URL('..', import.meta.url)),
   env = process.env,
   pid = process.pid,
+  ignoreCodexDaemons = false,
 } = {}) {
   // factory-status and this script read the same sources. Run each command one time.
   const cache = new Map();
@@ -364,8 +407,16 @@ export async function plan({
     (env.CLAUDE_CODE_SESSION_ID && s.sessionId === env.CLAUDE_CODE_SESSION_ID) ||
     (env.CLAUDE_JOB_DIR && s.id === basename(env.CLAUDE_JOB_DIR));
   const liveAgents = (agents ?? []).filter((s) => s.state !== 'done' && !own(s));
+  // A session with a process is live, also in state done. A removal needs this stricter rule.
+  const withProcess = [...(agents ?? []), ...(allAgents ?? [])].filter((s) => s.pid && !own(s));
   const codex = status.sessions.filter((s) => s.tool === 'codex');
   const anonymousCodex = codex.some((s) => !s.beadId);
+  const daemons = new Set(
+    ignoreCodexDaemons
+      ? (processes ?? []).filter((p) => isCodexDaemon(p.commandLine)).map((p) => p.pid)
+      : [],
+  );
+  const anonymousInWorktree = codex.some((s) => !s.beadId && !daemons.has(s.pid));
 
   const belongs = (session, id) =>
     namesBead(session.name, id) ||
@@ -375,8 +426,8 @@ export async function plan({
     );
 
   /** Why a live session can use the folder or the beads, or null. */
-  const sessionUse = (group, folder) => {
-    for (const s of liveAgents) {
+  const sessionUse = (group, folder, agentList = liveAgents) => {
+    for (const s of agentList) {
       if ((s.cwd && isWithin(s.cwd, folder)) || group.some((id) => belongs(s, id))) {
         return `live claude session ${s.id ?? s.sessionId}`;
       }
@@ -507,10 +558,13 @@ export async function plan({
   const worktreeItem = (w) => {
     const folder = basename(w.path);
     const isStack = folder.startsWith('stack-');
-    const group = isStack ? beadsOf(folder) : w.beadId && [w.beadId];
-    const extra = { path: w.path, branch: w.branch, bead: group?.[0] ?? null };
+    // A folder that has the name of a bead must have that bead closed too.
+    const named = `${BEAD_PREFIX}${folder}`;
+    const group = isStack
+      ? beadsOf(folder)
+      : w.beadId && [...new Set([w.beadId, ...(beads.has(named) ? [named] : [])])];
+    const extra = { path: w.path, branch: w.branch, head: w.head, bead: group?.[0] ?? null };
     if (core) return fail(folder, core, extra);
-    if (!w.exists) return pass(folder, { ...extra, action: 'git worktree prune' });
     // Without a branch, the current layer of a stack is unknown.
     if (isStack && !w.branch) return fail(folder, 'detached HEAD', extra);
     if (!group) return fail(folder, 'the bead of the worktree is unknown', extra);
@@ -519,14 +573,10 @@ export async function plan({
     if (pathKey(dirname(w.path)) !== pathKey(factoryRoot)) {
       return fail(folder, 'not a direct child of the factory root', extra);
     }
-    const recorded = group.some((id) => {
-      const path = notes.get(id).worktreePath;
-      if (!path) return false;
-      const full = isAbsolute(path) ? path : join(primary, path);
-      const line = (beads.get(id).notes ?? '').split('\n').findLast((l) => l.includes(path));
-      return pathKey(full) === pathKey(w.path) && !/host[- ]managed/i.test(line ?? '');
-    });
-    if (!recorded) return fail(folder, 'no bead note records it as a factory worktree', extra);
+    if (!w.exists) return pass(folder, { ...extra, action: 'git worktree remove' });
+    if (!recordedWorktree(w.path, group, beads, primary)) {
+      return fail(folder, 'no bead note records it as a factory worktree', extra);
+    }
     if (!w.dirty || !w.untracked || !w.ignored || !w.operation) {
       return fail(folder, 'git state unknown', extra);
     }
@@ -534,13 +584,17 @@ export async function plan({
     if (w.untracked.length) return fail(folder, `${w.untracked.length} untracked files`, extra);
     if (w.operation.length) return fail(folder, `${w.operation.join(', ')} in progress`, extra);
     if (!w.branch) return fail(folder, 'detached HEAD', extra);
+    // The tip must be in a merged PR or in origin/main: no commit is only on this machine.
+    if (!mergeProof(w.branch, w.head, merged).tipIsMergedHead && !inMain?.has(w.branch)) {
+      return fail(folder, inMain ? 'no merge proof for the tip' : 'merge proof unknown', extra);
+    }
     const unknown = w.ignored.filter((path) => !expectedIgnored(path));
     if (unknown.length) {
       const names = unknown.slice(0, 3).join(', ');
       const more = unknown.length > 3 ? ` and ${unknown.length - 3} more` : '';
       return fail(folder, `ignored files: ${names}${more}`, { ...extra, ignored: unknown });
     }
-    const used = noSessions ?? sessionUse(group, w.path);
+    const used = noSessions ?? sessionUse(group, w.path, [...liveAgents, ...withProcess]);
     if (used) return fail(folder, used, extra);
     if (!processes) return fail(folder, 'processes unknown', extra);
     const holding = users.filter((u) => u.folders.has(folder.toLowerCase())).map((u) => u.pid);
@@ -552,9 +606,17 @@ export async function plan({
       return fail(folder, `process ${unreadable.pid} has a path that cannot be read`, extra);
     }
     if (w.ignored.some((path) => path.startsWith('scratchpad/'))) extra.archiveScratchpad = true;
-    if (anonymousCodex) {
-      return judge(folder, ANONYMOUS_CODEX, extra);
+    // For the apply mode: it cannot ask, so it keeps these two.
+    const codexLine = /(?=.*\bcodex\b)(?=.*\b(session|dispatched|worktree)\b)/i;
+    if (
+      group.some((id) => (beads.get(id).notes ?? '').split('\n').some((l) => codexLine.test(l)))
+    ) {
+      extra.codexNote = true;
     }
+    if ((agents ?? []).some((s) => own(s) && s.cwd && isWithin(s.cwd, w.path))) {
+      extra.ownSession = true;
+    }
+    if (anonymousInWorktree) return judge(folder, ANONYMOUS_CODEX, extra);
     return pass(folder, extra);
   };
   const worktrees = status.worktrees.map(worktreeItem);
