@@ -7,7 +7,9 @@
 // tool (MAX_WHOLE), the log without the PASSING lines. The exit code is the one of the command.
 //
 // A heavy command (tests, clippy, pre-commit) first waits for one of the machine-wide slots of
-// gate-slots.mjs. Then it warns if the machine has little free disk or memory (gate-room.mjs).
+// gate-slots.mjs. While memory is low, it also waits until no other heavy gate runs. It also
+// waits for a short time after another heavy gate starts. Both waits need the memory check of
+// gate-room.mjs. Then it warns if the machine has little free disk or memory.
 // CI does neither.
 import { spawn } from 'node:child_process';
 import {
@@ -118,15 +120,17 @@ async function run(argv) {
   // A command that a heavy gate starts is a part of that gate, so it takes no second slot.
   // The lifecycle name is the npm script that started this gate, which tells more than argv.
   const script = process.env.npm_lifecycle_event;
-  let low = { warnings: [] };
+  let atStart = { warnings: [] };
   if (!process.env.CI && !process.env.OT_GATE_SLOT_HELD && isHeavy(argv, script)) {
     // Under npm exec the name is "npx", which is not a script.
     const command = script && script !== 'npx' ? `npm run ${script}` : argv.join(' ');
-    await takeSlot(command);
+    const root = fileURLToPath(new URL('..', import.meta.url));
+    const { settle } = room(root);
+    await takeSlot(command, { crowded: () => room(root).crowded, settle });
     process.env.OT_GATE_SLOT_HELD = '1';
     // After the wait: the other gates change the free room while this one waits.
-    low = room(fileURLToPath(new URL('..', import.meta.url)));
-    for (const warning of low.warnings) console.log(warning);
+    atStart = room(root);
+    for (const warning of atStart.warnings) console.log(warning);
   }
   const [program, args] = launch(argv);
   // CI keeps the full output. A person at a terminal keeps the live output. A gate inside
@@ -167,7 +171,7 @@ async function run(argv) {
       process.stdout.write(withoutPassing(text));
     }
     const reason = signal ? `signal ${signal}` : `exit code ${code}`;
-    for (const warning of low.warnings) process.stdout.write(`\n${warning}`);
+    for (const warning of atStart.warnings) process.stdout.write(`\n${warning}`);
     process.stdout.write(`\ngate: ${name} FAILED (${reason}). Full log: ${path}\n`);
   });
 }

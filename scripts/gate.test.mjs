@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 
+import { takeSlot } from './gate-slots.mjs';
 import { shorten, withoutPassing } from './gate.mjs';
 
 const temp = mkdtempSync(join(tmpdir(), 'ot-gate-'));
@@ -297,6 +298,34 @@ for (const [name, args, extra, status, count] of [
     assert.equal(run.stdout.split(WARNING).length - 1, count, run.stdout);
   });
 }
+
+test('with low memory, a heavy gate waits although a slot is free', async () => {
+  const copy = install();
+  writeFileSync(
+    join(copy.path, '..', 'gate-room.mjs'),
+    'export const room = () => ({ crowded: true, warnings: [] });\n',
+  );
+  // Slot names of this test only: below the real slots, and below the ports that the system
+  // gives to other programs.
+  const space = 30_100 + Math.floor(Math.random() * 290) * 4;
+  const release = await takeSlot('holder', { setting: '3', space });
+  const child = spawn(process.execPath, [copy.path, ...script(''), 'test'], {
+    env: env({ OT_GATE: 'off', OT_GATE_SLOTS: '3', OT_GATE_SLOT_SPACE: String(space) }),
+  });
+  let output = '';
+  child.stdout.on('data', (data) => (output += data));
+  const closed = new Promise((done) => child.on('close', done));
+  try {
+    for (let tries = 0; tries < 500 && !output.includes('memory is low'); tries++) {
+      await new Promise((done) => setTimeout(done, 20));
+    }
+    assert.match(output, /memory is low[\s\S]*"holder"/);
+    assert.equal(child.exitCode, null);
+  } finally {
+    await release();
+  }
+  assert.equal(await closed, 0, output);
+});
 
 test('a command that cannot start fails and says so', () => {
   const run = gate(['ot-no-such-command']);
