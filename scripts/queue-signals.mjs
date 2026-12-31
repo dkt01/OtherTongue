@@ -1,7 +1,7 @@
 // What the runner does when a session finishes, waits, stalls, fails or meets a
 // usage limit: the classification of docs/factory-queue.md section 6, and the
 // stop of a session with the proof of section 7. No model is called. Park is in
-// queue-park.mjs, and the steps after a merge (section 7) are not here.
+// queue-park.mjs, and the steps after a merge (section 7) in queue-merge.mjs.
 
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -115,15 +115,10 @@ function prReady(record, entry, sources) {
 function afterMerge(entry, { closed, unsure, gone, settled }) {
   const signal = closed ? 'the bead is closed' : 'the PR of the bead is merged';
   if ((!gone && !settled) || unsure) return null;
-  // Each other state keeps its reason: the start step can change it.
-  const moves = ['running', 'waiting', 'review'].includes(entry.state);
+  // With no process, the steps after a merge decide each other state.
+  const moves = ['running', 'waiting'].includes(entry.state);
   if (!moves && gone) return null;
-  return {
-    signal,
-    stop: 'alive',
-    to: moves ? 'review' : entry.state,
-    reason: `${signal}: use /cleanup`,
-  };
+  return { signal, stop: 'alive', to: moves ? 'review' : entry.state, reason: signal };
 }
 
 /** The row of a record that the runner can use. */

@@ -9,6 +9,7 @@ import { RefusedCommandError, withoutSessionEnv } from './queue-exec.mjs';
 import { SourceError, readSources } from './queue-sources.mjs';
 import { newMemory, trackSessions } from './queue-sessions.mjs';
 import { actOnSignals } from './queue-signals.mjs';
+import { afterMerges } from './queue-merge.mjs';
 import { parkEntries } from './queue-park.mjs';
 import { READING_MAX_AGE_SECONDS, startEntries } from './queue-start.mjs';
 import {
@@ -27,12 +28,8 @@ const START_WAIT_MS = 30_000;
 const STOP_WAIT_MS = 30_000;
 const TICK_MS = 500;
 
-/**
- * The steps of a pass, in order. Each one gets (ctx, memory, sources). A later
- * bead adds its own module before startEntries: after a merge
- * (OtherTongue-cce6.9).
- */
-export const STEPS = [trackSessions, actOnSignals, parkEntries, startEntries];
+/** The steps of a pass, in order. Each one gets (ctx, memory, sources). */
+export const STEPS = [trackSessions, actOnSignals, afterMerges, parkEntries, startEntries];
 
 /**
  * One pass. A source that fails ends it with no change.

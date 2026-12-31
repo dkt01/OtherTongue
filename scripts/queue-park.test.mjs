@@ -604,7 +604,7 @@ describe('park', { concurrency: 4 }, () => {
     put(join(f.tree, 'target', 'a'));
     f.world.beads[0].status = 'closed';
     await f.pass();
-    assert.equal(f.entry().state, 'review');
+    assert.equal(f.entry().state, 'done');
     assert.ok(existsSync(join(f.tree, 'target', 'a')));
   });
 });

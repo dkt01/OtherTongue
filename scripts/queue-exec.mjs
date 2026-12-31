@@ -10,12 +10,26 @@ import { BD_ENV, BD_LIST, GIT, POWERSHELL_PROCESSES, PS_PROCESSES } from './fact
 import { BUILD_FOLDERS } from './remove-folder.mjs';
 
 export const OPEN_PR_FIELDS =
-  'number,title,headRefName,changedFiles,files,isCrossRepository,labels,statusCheckRollup';
-export const PR_VIEW_FIELDS = 'number,state,baseRefName,headRefName,isCrossRepository';
+  'number,title,headRefName,changedFiles,files,isCrossRepository,labels,statusCheckRollup,latestReviews';
+export const PR_VIEW_FIELDS =
+  'number,state,baseRefName,headRefName,isCrossRepository,mergedAt,mergeCommit';
+export const MERGED_PR_FIELDS =
+  'number,headRefName,baseRefName,isCrossRepository,mergedAt,mergeCommit';
+export const MERGED_PR_LIST = [
+  'pr',
+  'list',
+  '--state',
+  'merged',
+  '--limit',
+  '1000',
+  '--json',
+  MERGED_PR_FIELDS,
+];
 export const USAGE_MAX_AGE_MINUTES = 100_000;
 
 const BEAD = /^OtherTongue-[a-z0-9]+(\.\d+)*$/;
 const NOTE = /^dispatched \d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ claude session [\w-]+$/;
+const CLOSE_REASON = /^PR #\d+ merged \d{4}-\d\d-\d\d \([0-9a-f]{8}\)$/;
 
 const exactly =
   (...expected) =>
@@ -49,21 +63,28 @@ const ALLOWED = {
     exactly('--readonly', '--sandbox', 'list', '--all', '--limit', '0', '--json'),
     exactly('--sandbox', 'update', BEAD, '--append-notes', NOTE),
     exactly(...BD_LIST),
+    exactly('--sandbox', 'close', BEAD, '--reason', CLOSE_REASON),
   ],
   gh: [
     exactly('pr', 'list', '--state', 'open', '--limit', '1000', '--json', OPEN_PR_FIELDS),
     exactly('pr', 'diff', /^\d+$/, '--name-only'),
     exactly('pr', 'view', /^\d+$/, '--json', PR_VIEW_FIELDS),
+    exactly(...MERGED_PR_LIST),
   ],
   git: [
     exactly('worktree', 'list', '--porcelain'),
     exactly(...GIT, 'worktree', 'list', '--porcelain'),
     buildFolderRead(['check-ignore', '-q', '--']),
     buildFolderRead(['ls-files', '-z', '--']),
+    exactly(...GIT, 'fetch', '--prune', 'origin'),
+    exactly(...GIT, 'branch', '--show-current'),
+    exactly(...GIT, 'status', '--porcelain', '--untracked-files=normal'),
+    exactly(...GIT, 'pull', '--ff-only', 'origin', 'main'),
   ],
   node: [
     exactly('scripts/doctor.mjs', '--dispatch'),
     exactly('scripts/usage-limits.mjs', '--max-age', String(USAGE_MAX_AGE_MINUTES)),
+    exactly('scripts/cleanup-apply.mjs', '--bead', BEAD, '--json'),
   ],
   'powershell.exe': [exactly(...POWERSHELL_PROCESSES), exactly(...WINDOWS_PROCESSES)],
   ps: [exactly(...PS_PROCESSES), exactly(...POSIX_PROCESSES)],
@@ -105,6 +126,8 @@ export function runProgram(program, args, { cwd, timeout = 55_000 } = {}) {
       ...BD_ENV,
       GH_PROMPT_DISABLED: '1',
       GH_NO_UPDATE_NOTIFIER: '1',
+      // A fetch must fail, not wait for a password.
+      GIT_TERMINAL_PROMPT: '0',
       GIT_OPTIONAL_LOCKS: '0',
       // The full process list of ps has dates, which the reader expects in English.
       ...(program === 'ps' ? { LC_ALL: 'C' } : {}),

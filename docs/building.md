@@ -2544,8 +2544,15 @@ node scripts/cleanup-apply.mjs --help       # the options and exit codes
 the removal of the listed build folders. The runner of the
 [factory queue](#factory-queue-commands) uses that removal when it parks a
 session ([Park](factory-queue.md#8-park-answer-and-resume)). Park keeps the
-folders if a session works on the bead, or if a process uses the worktree. The
-tests of the two scripts run with `npm run test:scripts`.
+folders in these cases:
+
+- A Claude or Codex session works on the bead.
+- A process names the worktree, or has a path under the factory root that the
+  runner cannot read.
+- The runner stops, the entry changes, or a check cannot run.
+- A folder fails its own proof. Park then keeps only that folder.
+
+The tests of the two scripts run with `npm run test:scripts`.
 
 ## Factory tool debt
 
@@ -2656,7 +2663,11 @@ fake `bd` (`npm run test:scripts`).
 `node scripts/queue.mjs <command>` reads and changes the queue of
 [factory-queue.md](factory-queue.md). `start`, `stop` and `run` control the
 runner, which starts, parks and stops the sessions. When the runner parks a
-session, it deletes the listed build folders in the worktree of that bead. The commands and a pass of the runner make no model call. See
+session, it deletes the listed build folders in the worktree of that bead.
+After a merge, it updates the primary checkout, closes the bead and runs
+[Cleanup apply](#cleanup-apply) for it, with the proofs of
+[After a merge](factory-queue.md#after-a-merge). The commands and a pass of the
+runner make no model call. See
 [start, stop and restart](factory-queue.md#9-start-stop-and-restart). That
 document has the rules for [the files](factory-queue.md#3-files), the settings,
 [the commands](factory-queue.md#4-commands) and [the states](factory-queue.md#5-states).

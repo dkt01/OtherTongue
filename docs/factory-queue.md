@@ -2,12 +2,7 @@
 
 One request puts many beads in a queue. A Node script, the **runner**, starts a bead session for each entry, up to a maximum. It cleans up, parks sessions that have a question, and starts work that a merge unblocks.
 
-**Status: partly built.** Built: the result record, the queue commands, and a runner that starts, classifies (section 6), parks (section 8) and stops sessions. Not built: the steps after a merge (cce6.9). Until then:
-
-- A closed or merged bead gets its stop and then `review`. `/cleanup` does the rest.
-- A `blocked` entry stays `blocked`.
-
-The trial with real sessions (cce6.11) is not done. Epic OtherTongue-cce6 builds the queue. Names of commands and fields here are the contract for its child beads.
+**Status: built, not tried.** Built: the result record, the queue commands, and a runner that starts, classifies (section 6), parks (section 8) and stops sessions and does the steps after a merge (section 7). The trial with real sessions (cce6.11) is not done. Epic OtherTongue-cce6 builds the queue. Names of commands and fields here are the contract for its child beads.
 
 ## 1. Scope and authority
 
@@ -93,6 +88,7 @@ If the process list is unknown or the lock is not readable, do not replace the l
 | `question` | The question that park saved (section 8). A new session and `answer` clear it. |
 | `waitingAt` | UTC time when the entry last became `waiting`. It gives the age of a question with no record. |
 | `buildFilesRemoved` | `true` after park removed build files. The next launch prompt says so. |
+| `marked` | The closed PR or the request for changes that already made the entry `failed` (section 7) |
 
 These values are only in the memory of the runner: the 10 minutes, the 180 minutes, each count of 2 passes, and the count for "Broken tool" (section 6). After a restart they begin at 0, so the runner acts later, not earlier. All other facts that it needs are in the entry.
 
@@ -133,7 +129,7 @@ These values are only in the memory of the runner: the 10 minutes, the 180 minut
 | `running` | The session works. | `review`, `waiting`, `queued` (new try or usage limit), `failed` |
 | `waiting` | The session has a question and is open. | `parked`. `running` if the human answers in the session. `queued` (new try, or an `answer` that the session did not get). `review`, `failed`. |
 | `parked` | The question is saved and the session has no process. | `queued` at the front, after an answer |
-| `review` | The PR is ready for the human, or it is merged and the bead is still open. | `done`. `failed` if the human closes the PR or requests changes. |
+| `review` | The PR is ready for the human, or it is merged and the bead is still open. | `done`. `failed` if the human closes the PR or requests changes (section 7, "A PR for the human"). |
 | `failed` | The entry needs the human. The worktree and the branch stay. | `queued`, after `retry` or an answer |
 | `done` | The bead is closed, its session has no `pid`, and the cleanup step ended. | None. The next `add` first removes the entry from the file. |
 
@@ -339,7 +335,7 @@ Limits and rules:
 | Program | Permitted |
 |---|---|
 | `claude` | `agents --json [--all]`, `logs <id>`, `stop <id>`, and `--bg` with the shared flags |
-| `bd` | `show`, `list`, `ready`, `update --append-notes`, and `close` without `--force` |
+| `bd` | `show`, `list`, `ready`, `update --append-notes`, and `close` with a reason and no `--force` |
 | `gh` | `pr list`, `pr view`, `pr checks` |
 | `git` | `status`, `branch --show-current`, `rev-parse`, `for-each-ref`, `merge-base`, `ls-files`, `check-ignore`, `worktree list`, `fetch`, `pull --ff-only` |
 | `node` | `scripts/doctor.mjs`, `scripts/factory-status.mjs`, the usage script (OtherTongue-cce6.2) and the cleanup script (OtherTongue-cce6.3) |
@@ -349,15 +345,19 @@ It refuses each other command. [`scripts/queue-exec.mjs`](../scripts/queue-exec.
 
 ### After a merge
 
-Until cce6.9, the runner does only step 1 below. A `running` or `waiting` entry then goes to `review`, and `reason` says "use `/cleanup`". A `queued` entry of a merged PR does not start. To see a merge, the runner reads each PR of an entry that is not in the open list with `gh pr view`. If `gh` cannot resolve a number, the runner logs it and takes that PR as not merged. Each other failure of `gh` is a failed source (section 6).
+The step is [`scripts/queue-merge.mjs`](../scripts/queue-merge.mjs). To see a merge, the runner reads each PR of an entry that is not in the open list with `gh pr view`. If `gh` cannot resolve a number, the runner logs it and takes that PR as not merged. Each other failure of `gh` is a failed source (section 6). For the blockers with no entry, it reads the merged PRs with `gh pr list`.
 
 The runner does these steps for each entry of the row "Closed or merged" (section 6). It also does them for each bead that blocks an entry and has a merged PR.
 
 1. If the bead has an entry, wait until its session has no `pid`. Section 6 stops the session.
-2. Update the primary checkout.
-3. If the bead is open, close it with the proof above.
-4. If the bead is closed, run the cleanup script for it. If the script fails or keeps the worktree, `reason` says why, and the queue continues.
-5. If the bead is closed, its entry goes to `done`. Else its entry goes to `review`, and `reason` says what is left and "use `/cleanup`". Each later pass tries again. It is `done` when `/cleanup`, the human or the runner closes the bead.
+2. Fetch `origin`, and pull if the primary checkout is a clean `main`. Else report why. Until a fetch succeeds, start nothing.
+3. If the bead is open, close it with the proof above. Keep it open also if a note says "Still open". For a bead with no entry, keep it open if the PR merged before the entry that it blocks was added. One runner closes a bead one time.
+4. If the bead is closed and has a worktree, run the cleanup script for it. If the script fails or keeps the worktree, `reason` says why, and the queue continues.
+5. If the bead is closed, its entry goes to `done`. Else its entry goes to `review`, and `reason` says what is left and "use `/cleanup`". Each later pass tries again. It is `done` when `/cleanup`, the human or the runner closes the bead. For a bead with no entry, the entry that it blocks gets the reason.
+
+In the same pass, each `blocked` entry with no open blocker goes to `queued`.
+
+**A PR for the human.** A `blocked`, `queued`, `parked`, `review` or `failed` entry goes to `failed` if its PR is closed without a merge and the bead has no open PR, or if a reviewer with write access requested changes on it. This occurs one time for each closed PR or request (`marked`), so `retry` and `answer` hold. Nothing is closed or started.
 
 **Stack marker.** The markers are `stacked on`, `stack bottom` and `stack <bottom-id>` in the bead notes. A cleared marker also counts. If the bead has a marker, the runner omits steps 3 and 4. `reason` says "use `/cleanup`". The runner does not look for children: [stacked-prs.md](stacked-prs.md) puts a marker on each layer.
 

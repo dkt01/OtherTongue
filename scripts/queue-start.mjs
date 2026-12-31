@@ -85,7 +85,10 @@ function beadReason(entry, sources) {
   if (unfit) return unfit;
   if (sources.merged.has(entry.bead)) return 'its PR is merged: use /cleanup';
   const blockers = openBlockers(bead, sources.beads);
-  if (blockers.length) return `blocked by ${blockers.join(', ')}`;
+  if (blockers.length) {
+    const why = blockers.map((id) => sources.stays?.get(id)).filter(Boolean);
+    return [`blocked by ${blockers.join(', ')}`, ...why].join('. ');
+  }
   if (isStacked(bead.notes)) return 'stacked bead';
   if (entry.resume) return null;
   let taken = null;
@@ -254,8 +257,9 @@ export function startEntries(ctx, memory, sources) {
     const queue = ctx.queue();
     const entry = queue.entries.find((e) => e.bead === bead);
     if (entry?.state !== 'queued') continue;
-    if (queue.settings.paused) {
-      reasons.set(bead, entry.areas.length ? 'the queue is paused' : NO_AREAS);
+    const held = queue.settings.paused ? 'the queue is paused' : memory.staleBase;
+    if (held) {
+      reasons.set(bead, entry.areas.length ? held : NO_AREAS);
       continue;
     }
     let reason = startReason(entry, queue, current, launched);

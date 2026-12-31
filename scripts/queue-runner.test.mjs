@@ -84,6 +84,11 @@ function fixture(entries, over = {}) {
     codex: '',
     usage: { five_hour: fine(), seven_day: fine() },
     worktrees: `worktree ${primary}\nHEAD 0\n`,
+    // The primary checkout, the merged PRs and what the cleanup script reports.
+    branch: 'main',
+    status: '',
+    merged: [],
+    cleanup: [{ status: 'removed' }],
     fail: {},
     now: AT.getTime(),
     // state.json of each job, and each PR that left the open list.
@@ -106,7 +111,10 @@ function fixture(entries, over = {}) {
   const ok = (stdout = '') => ({ status: 0, stdout, stderr: '' });
   const run = (program, args) => {
     calls.push([program, ...args]);
-    const key = program === 'claude' && args[0] === '--bg' ? 'launch' : program;
+    let key = program === 'claude' && args[0] === '--bg' ? 'launch' : program;
+    if (program === 'git' && (args.includes('fetch') || args.includes('pull'))) {
+      key = args.includes('fetch') ? 'fetch' : 'pull';
+    }
     if (world.fail[key]) return { status: null, stdout: '', error: { code: 'ETIMEDOUT' } };
     if (key === 'launch') {
       const n = ++started;
@@ -134,11 +142,23 @@ function fixture(entries, over = {}) {
       return { status: 1, stdout: '', stderr };
     }
     if (program === 'bd' && args.includes('list')) return ok(JSON.stringify(world.beads));
+    if (program === 'bd' && args[1] === 'close') {
+      world.beads.find((b) => b.id === args[2]).status = 'closed';
+      return ok();
+    }
     if (program === 'bd') return ok();
+    if (program === 'gh' && args[3] === 'merged') {
+      return ok(JSON.stringify(world.merged.map((pr) => ({ isCrossRepository: false, ...pr }))));
+    }
     if (program === 'gh') {
       return ok(JSON.stringify(world.prs.map((pr) => ({ isCrossRepository: false, ...pr }))));
     }
+    if (program === 'git' && args.includes('--show-current')) return ok(`${world.branch}\n`);
+    if (program === 'git' && args.includes('status')) return ok(world.status);
     if (program === 'git') return ok(world.worktrees);
+    if (program === 'node' && args[0] === 'scripts/cleanup-apply.mjs') {
+      return ok(JSON.stringify({ results: world.cleanup }));
+    }
     if (program === 'node') return ok(JSON.stringify({ claude: world.usage }));
     if (program === 'powershell.exe') return ok(world.codex);
     throw new Error(`unexpected command ${program} ${args[0]}`);
@@ -320,7 +340,6 @@ test('a live session of the bead blocks the start, by name, folder or note', asy
 
 test('each start check keeps the entry with its reason, and the next one starts', async () => {
   const cases = [
-    [{ status: 'closed' }, /the bead is closed/],
     [{ status: 'in_progress' }, /claimed.*run retry/],
     [{ notes: 'dispatched 2026-12-29T00:00:00Z codex session x' }, /dispatched note/],
     [{ notes: 'stacked on OtherTongue-z' }, /stacked bead/],
@@ -1428,17 +1447,8 @@ test('a session with no saved sessionId is not stopped', async () => {
   assert.match(q.entry('a').reason, /cannot prove.*claude stop cccccccc/);
 });
 
-test('rule 1: a closed bead stops its quiet session, then each state waits for cleanup', async () => {
-  const states = {
-    blocked: 'blocked',
-    queued: 'review',
-    running: 'review',
-    waiting: 'review',
-    parked: 'review',
-    review: 'review',
-    failed: 'review',
-  };
-  for (const [state, after] of Object.entries(states)) {
+test('rule 1: a closed bead stops its quiet session, then each state is done', async () => {
+  for (const state of ['blocked', 'queued', 'running', 'waiting', 'parked', 'review', 'failed']) {
     const q = running(done, { state });
     q.world.beads[0].status = 'closed';
     await q.wait(8);
@@ -1446,8 +1456,8 @@ test('rule 1: a closed bead stops its quiet session, then each state waits for c
     await q.wait(4);
     assert.deepEqual(q.stops(), ['cccccccc'], state);
     // A live session moves each other state but blocked to running (rule 2).
-    assert.equal(q.entry('a').state, after, state);
-    assert.equal(q.entry('a').reason, 'the bead is closed: use /cleanup', state);
+    assert.equal(q.entry('a').state, 'done', state);
+    assert.equal(q.entry('a').reason, null, state);
     await q.wait(10);
     assert.equal(q.stops().length, 1, state);
     assert.equal(q.launches().length, 0, state);
@@ -1466,7 +1476,7 @@ test('rule 1: a merged PR stops the session, and no new session starts', async (
   await q.wait(12);
   assert.deepEqual(q.stops(), ['cccccccc']);
   assert.equal(q.entry('a').state, 'review');
-  assert.match(q.entry('a').reason, /PR of the bead is merged/);
+  assert.match(q.entry('a').reason, /its PR is merged, and the bead stays open/);
 
   // The PR of the record counts also if no pass saw it open.
   const unseen = running(ended('done'));
@@ -1480,10 +1490,10 @@ test('rule 1: a merged PR stops the session, and no new session starts', async (
   queued.world.views[5] = { ...view, isCrossRepository: false };
   await queued.pass();
   assert.equal(queued.launches().length, 0);
-  assert.equal(queued.entry('a').reason, 'its PR is merged: use /cleanup');
+  assert.equal(queued.entry('a').state, 'review');
+  assert.match(queued.entry('a').reason, /Use \/cleanup$/);
 
   for (const other of [
-    { state: 'CLOSED' },
     { baseRefName: 'bead/b' },
     { isCrossRepository: true },
     { headRefName: 'bead/zzz' },
@@ -1502,7 +1512,7 @@ test('rule 1: a lost session of a closed bead counts as a session with no proces
   await q.pass();
   assert.equal(q.entry('a').state, 'running');
   await q.pass();
-  assert.equal(q.entry('a').state, 'review');
+  assert.equal(q.entry('a').state, 'done');
   assert.equal(q.entry('a').tries, 0);
 });
 

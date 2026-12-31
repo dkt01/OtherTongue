@@ -2,7 +2,7 @@
 // open PRs, the worktrees and the usage. It changes nothing. Any source that
 // fails throws, so a pass then changes nothing (docs/factory-queue.md section 6).
 
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import {
   POSIX_PROCESSES,
   WINDOWS_PROCESSES,
@@ -23,8 +23,13 @@ import {
   pathKey,
   posixCodex,
 } from './factory-status.mjs';
-import { OPEN_PR_FIELDS, PR_VIEW_FIELDS, USAGE_MAX_AGE_MINUTES } from './queue-exec.mjs';
-import { shortId } from './queue-store.mjs';
+import {
+  MERGED_PR_LIST,
+  OPEN_PR_FIELDS,
+  PR_VIEW_FIELDS,
+  USAGE_MAX_AGE_MINUTES,
+} from './queue-exec.mjs';
+import { BLOCKING, shortId } from './queue-store.mjs';
 
 /** A source that is unknown. */
 export class SourceError extends Error {}
@@ -81,6 +86,17 @@ function diffPaths(ctx, number) {
   }
 }
 
+// The repository is public, so only a reviewer with access counts.
+const REVIEWERS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
+
+/** The time of the newest request for changes that still stands, or null. */
+const changesRequestedAt = (pr) =>
+  (pr.latestReviews ?? [])
+    .filter((r) => r.state === 'CHANGES_REQUESTED' && REVIEWERS.has(r.authorAssociation))
+    .map((r) => r.submittedAt)
+    .sort()
+    .at(-1) ?? null;
+
 const checkText = (c) => [c.name ?? c.context, c.status ?? c.state, c.conclusion].join(' ');
 
 /** The result metadata of a bead if this session wrote it, or null. */
@@ -101,14 +117,61 @@ function viewPr(ctx, number) {
   }
 }
 
+/** True if a worktree of the bead is listed: by its branch or its folder name. */
+export const hasWorktree = ({ worktrees, beads }, primary, id) =>
+  worktrees.some(
+    (w) =>
+      pathKey(w.path) !== pathKey(primary) &&
+      (beadIdFromBranch(w.branch, beads) === id || basename(w.path) === shortId(id)),
+  );
+
+/**
+ * The beads that block an entry that is not done, have no such entry and have
+ * something left to do: they are open, or have a worktree. Each one maps to the
+ * entries that it blocks.
+ */
+export function outsideBlockers(queue, { beads, worktrees }, primary) {
+  const live = queue.entries.filter((e) => e.state !== 'done');
+  const queued = new Set(live.map((e) => e.bead));
+  const found = new Map();
+  for (const entry of live) {
+    for (const d of beads.get(entry.bead)?.dependencies ?? []) {
+      const id = d.depends_on_id;
+      if (!BLOCKING.has(d.type) || queued.has(id) || !beads.has(id)) continue;
+      if (beads.get(id).status === 'closed' && !hasWorktree({ worktrees, beads }, primary, id)) {
+        continue;
+      }
+      found.set(id, [...(found.get(id) ?? []), entry]);
+    }
+  }
+  return found;
+}
+
+const mergeOf = (pr) => ({ at: pr.mergedAt, sha: pr.mergeCommit?.oid ?? '' });
+
+/** Adds the merged PRs of the blocking beads that have no entry. */
+function readBlockerPrs(ctx, known, merged) {
+  const { beads } = known;
+  const blockers = outsideBlockers(ctx.queue(), known, ctx.primary);
+  if (!blockers.size) return;
+  for (const pr of parseList(read(ctx, 'gh', MERGED_PR_LIST), 'gh pr list')) {
+    const id = beadIdFromBranch(pr.headRefName, beads);
+    if (pr.isCrossRepository !== false || pr.baseRefName !== 'main' || !blockers.has(id)) continue;
+    if (!merged.has(id)) merged.set(id, new Map());
+    merged.get(id).set(pr.number, mergeOf(pr));
+  }
+}
+
 /**
  * What became of the PRs that left the open list, for each entry of the queue.
- * `merged`: the beads whose PR is merged into main. `closedPrs`: the PR of the
- * record of the session, closed without a merge. `unknownPrs`: a number that gh
+ * `merged`: the beads whose PR is merged into main, with each merge. It also has
+ * the blocking beads with no entry. `closedPrs`: a PR closed without a merge,
+ * the one of the record of the session first. `unknownPrs`: a number that gh
  * cannot resolve. It counts as not merged.
  */
-function readLeftPrs(ctx, beads, open) {
-  const merged = new Set();
+function readLeftPrs(ctx, known, open) {
+  const { beads } = known;
+  const merged = new Map();
   const closedPrs = new Map();
   const unknownPrs = [];
   const listed = new Set(open.map((pr) => pr.number));
@@ -129,10 +192,15 @@ function readLeftPrs(ctx, beads, open) {
         view.isCrossRepository === false &&
         beadIdFromBranch(view.headRefName, beads) === entry.bead;
       if (!own) continue;
-      if (view.state === 'MERGED' && view.baseRefName === 'main') merged.add(entry.bead);
-      if (view.state === 'CLOSED' && number === recorded) closedPrs.set(entry.bead, number);
+      if (view.state === 'MERGED' && view.baseRefName === 'main') {
+        if (!merged.has(entry.bead)) merged.set(entry.bead, new Map());
+        merged.get(entry.bead).set(number, mergeOf(view));
+      }
+      // The PR of the record comes last, so it wins.
+      if (view.state === 'CLOSED') closedPrs.set(entry.bead, number);
     }
   }
+  readBlockerPrs(ctx, known, merged);
   return { merged, closedPrs, unknownPrs };
 }
 
@@ -141,7 +209,7 @@ function readLeftPrs(ctx, beads, open) {
  * repository is public, so a PR from a fork is dropped before anything reads it.
  * `unread` marks a PR whose file list is not complete.
  */
-function readPrs(ctx) {
+export function readPrs(ctx) {
   const args = ['pr', 'list', '--state', 'open', '--limit', '1000', '--json', OPEN_PR_FIELDS];
   return parseList(read(ctx, 'gh', args), 'gh pr list')
     .filter((pr) => pr.isCrossRepository === false)
@@ -163,6 +231,7 @@ function readPrs(ctx) {
         areas: addsAdr ? [...paths, 'new-adr'] : paths,
         unread,
         labels: (pr.labels ?? []).map((label) => label.name),
+        changesAt: changesRequestedAt(pr),
         // Sorted, so that only a change of a check gives another list.
         checks: (pr.statusCheckRollup ?? []).map(checkText).sort(),
       };
@@ -278,7 +347,7 @@ export function readSources(ctx) {
   const usage = readUsage(ctx);
   const factoryRoot = join(dirname(ctx.primary), FACTORY_ROOT_NAME);
   const owners = ownerOf({ beads, worktrees, primary: ctx.primary, factoryRoot });
-  const left = readLeftPrs(ctx, beads, prs);
+  const left = readLeftPrs(ctx, { beads, worktrees }, prs);
   return { sessions, beads, codex, prs, worktrees, ...left, usage, owners };
 }
 
