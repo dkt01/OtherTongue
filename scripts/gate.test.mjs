@@ -305,8 +305,9 @@ test('with low memory, a heavy gate waits although a slot is free', async () => 
     join(copy.path, '..', 'gate-room.mjs'),
     'export const room = () => ({ crowded: true, warnings: [] });\n',
   );
-  // Slot names of this test only: above the real slots and those of gate-slots.test.mjs.
-  const space = 33_000 + Math.floor(Math.random() * 1000) * 4;
+  // Slot names of this test only: below the real slots, and below the ports that the system
+  // gives to other programs.
+  const space = 30_100 + Math.floor(Math.random() * 290) * 4;
   const release = await takeSlot('holder', { setting: '3', space });
   const child = spawn(process.execPath, [copy.path, ...script(''), 'test'], {
     env: env({ OT_GATE: 'off', OT_GATE_SLOTS: '3', OT_GATE_SLOT_SPACE: String(space) }),

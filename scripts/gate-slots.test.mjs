@@ -5,7 +5,7 @@ import { createServer } from 'node:net';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { isHeavy, takeSlot } from './gate-slots.mjs';
+import { address, isHeavy, takeSlot } from './gate-slots.mjs';
 
 const gate = fileURLToPath(new URL('gate.mjs', import.meta.url));
 
@@ -23,7 +23,7 @@ function env(space, extra) {
 }
 
 /** Takes a slot in this process and keeps what it prints. */
-function take(command, space, limit, crowded) {
+function take(command, space, limit, crowded, settle) {
   const lines = [];
   const slot = takeSlot(command, {
     setting: String(limit),
@@ -31,6 +31,7 @@ function take(command, space, limit, crowded) {
     log: (line) => lines.push(line),
     poll: 20,
     crowded,
+    settle,
   });
   return { slot, lines };
 }
@@ -120,6 +121,60 @@ test('with low memory, only one of two waiting runs starts', async () => {
   await started[0]();
   await until(() => started.length === 2);
   await started[1]();
+});
+
+test('after a release frees memory, only one of two waiting runs starts at once', async () => {
+  const space = newSpace();
+  const release = await take('holder', space, 3).slot;
+  let low = true;
+  const waiters = [1, 2].map((i) => take(`waiter ${i}`, space, 3, () => low, 60_000));
+  const started = [];
+  for (const waiter of waiters) waiter.slot.then((free) => started.push(free));
+  await until(() => waiters.every((waiter) => waiter.lines.length > 0));
+  low = false;
+  await release();
+  await until(() => started.length === 1);
+  await pause(200);
+  assert.equal(started.length, 1);
+  await started[0]();
+  await until(() => started.length === 2);
+  await started[1]();
+});
+
+test('a run waits for the settle time after another gate starts, then starts', async () => {
+  const space = newSpace();
+  const release = await take('holder', space, 2).slot;
+  const from = Date.now();
+  const waiter = take('waiter', space, 2, () => false, 400);
+  const free = await waiter.slot;
+  // Less than 400: the holder took its slot before `from`.
+  assert.ok(Date.now() - from >= 200);
+  assert.match(waiter.lines[0], /another heavy gate started less than 1 s ago[\s\S]*"holder"/);
+  await free();
+  await release();
+});
+
+test('a holder that does not answer counts as a running gate that is not new', async () => {
+  const space = newSpace();
+  const silent = createServer((socket) => socket.destroy());
+  await new Promise((resolve) => silent.listen(address(space, 1), resolve));
+  try {
+    await (
+      await take('not crowded', space, 2, () => false, 60_000).slot
+    )();
+    const waiter = take('waiter', space, 2, () => true);
+    let got = false;
+    waiter.slot.then(() => (got = true));
+    await until(() => waiter.lines.length > 0);
+    assert.match(waiter.lines[0], /slot 1: unknown \(no answer\)/);
+    assert.ok(!got);
+    await new Promise((resolve) => silent.close(resolve));
+    await (
+      await waiter.slot
+    )();
+  } finally {
+    silent.close();
+  }
 });
 
 test('a waiting run takes a free slot when memory is free again', async () => {
