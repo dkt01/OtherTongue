@@ -118,18 +118,26 @@ class Signals(Stubs):
             self.gain(long, peak=0.0)
 
     def test_encoded_file_check(self):
-        def check(wav, peak, lufs=None):
+        def check(wav, peak, lufs=None, master=None):
             meter = mock.Mock(return_value=lufs)
+            decoded = [48000]
+            master = peak if master is None else master
             with mock.patch.object(audio, "read_master", lambda path: (wav, SR)), \
-                    mock.patch.object(audio, "decode", lambda path, rate: [rate]), \
-                    mock.patch.object(audio, "true_peak", lambda samples: peak), \
-                    mock.patch.object(audio, "lufs", meter):
-                return audio.encoded_ok(Path("m.flac"), Path("r.webm")), meter.called
+                    mock.patch.object(audio, "decode", lambda path, rate: decoded), \
+                    mock.patch.object(audio, "true_peak",
+                                      lambda samples: peak if samples is decoded else master), \
+                    mock.patch.object(audio, "lufs", meter), \
+                    mock.patch("builtins.print") as printed:
+                ok = audio.encoded_ok(Path("m.flac"), Path("r.webm"))
+            self.assertEqual(printed.called, not ok)  # A failed clip prints its values.
+            return ok, meter.called
 
         long, short = wave((500, 0.5)), wave((300, 0.5))
         self.assertEqual(check(long, 10 ** (-3 / 20), -16), (True, True))
         self.assertEqual(check(long, 10 ** (-3 / 20), -20), (False, True))
         self.assertEqual(check(long, 1.0, -16), (False, True))  # 0 dBTP.
+        # The master is at the limit, so a quiet rendition with a low peak passes.
+        self.assertEqual(check(long, 10 ** (-3 / 20), -20, master=10 ** (-1.5 / 20)), (True, True))
         self.assertEqual(check(short, 0.5), (True, False))
         self.assertEqual(check(short, 0.0), (True, False))  # A silent decode has no level.
 

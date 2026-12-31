@@ -46,16 +46,29 @@ class Rule(unittest.TestCase):
         self.assertEqual(list(result["asr"]), ["repo", "revision"])
 
     def test_encoded_file_limits(self):
-        for peak, voiced, lufs, ok in (
-                (-1.5, 1, -16, True), (-3, 1, -15, True), (-3, 1, -17, True),
-                (-0.9, 1, -16, False),  # The true peak is above -1 dBTP.
-                (-3, 1, -18, False), (-3, 1, -14.9, False),
-                (-1.5, 1, -23, True),  # A peaky clip, down to the floor.
-                (-1.5, 1, -23.1, False), (-2.1, 1, -18, False),
-                (-3, 0.3, None, True), (-0.5, 0.3, None, False),  # A short clip: peak only.
-                (-3, 1, None, False)):
-            with self.subTest((peak, voiced, lufs)):
-                self.assertEqual(screening.encode_ok(peak, voiced, lufs), ok)
+        for decoded, master, voiced, lufs, ok in (
+                (-1.5, -1.5, 1, -16, True), (-3, -3, 1, -15, True), (-3, -3, 1, -17, True),
+                (-0.5, -1.5, 1, -16, True),
+                (-0.4, -1.5, 1, -16, False),  # The decoded true peak is above -0.5 dBTP.
+                (-3, -3, 1, -18, False), (-3, -3, 1, -14.9, False),
+                (-1.5, -1.5, 1, -23, True),  # A peaky clip, down to the floor.
+                (-1.5, -1.5, 1, -23.1, False),
+                (-3.2, -2, 1, -18, True),  # The master decides if the clip is peaky.
+                (-1.5, -2.1, 1, -18, False),
+                (-3, -3, 0.3, None, True), (-0.4, -3, 0.3, None, False),  # A short clip: peak only.
+                (-3, -1.5, 1, None, False)):
+            with self.subTest((decoded, master, voiced, lufs)):
+                self.assertEqual(screening.encode_ok(decoded, master, voiced, lufs), ok)
+
+    def test_the_clips_that_the_old_limits_failed_pass(self):
+        # Bead rad1: decoded true peak and LUFS. Each master is at -1.5 dBTP.
+        for key, decoded, lufs in (
+                ("034e7c34", -2.474, -17.005), ("89acbd40", -2.744, -18.642),
+                ("953bfcd9", -0.890, -16.432), ("983c9acd", -2.376, -18.292),
+                ("b7ea7c79", -0.988, -18.210), ("c03d95a2", -3.243, -17.820),
+                ("c99bce43", -0.616, -17.555), ("61ccf186", -2.505, -18.149)):
+            with self.subTest(key):
+                self.assertTrue(screening.encode_ok(decoded, -1.5, 0.42, lufs))
 
 
 def entry(seed=0, **change):
