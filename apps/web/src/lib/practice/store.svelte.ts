@@ -70,7 +70,7 @@ export interface PracticeDeps {
   userId: () => string | undefined;
   /** No sync is due: a guest, or an account made in this page load. */
   dataHere: () => boolean;
-  /** The log of the signed-in user. It throws with no user. */
+  /** The log of the signed-in user or of the guest. It throws with no user and no guest. */
   log: () => EventLog;
   /** The device clock. */
   now: () => number;

@@ -42,9 +42,9 @@ export function rejectedDayNote(events: Iterable<UserEvent>): boolean {
 /**
  * Stores one setting (rules 4 to 7). It writes nothing, and gives `null`, if the value is the
  * value now and the data of the account is ready. It also writes no second `dayNoteSeen`. The
- * data is ready with `dataHere` (a guest, or an account made in this page load) or when a sync of the
- * account ran to its end on this device. The new time is later than that of the event that gives
- * the value now, so the latest choice wins. The reads and the write are one transaction. It
+ * data is ready with `dataHere` (a guest, or an account made in this page load) or when a sync of
+ * the account ran to its end on this device. The new time is later than that of the event that
+ * gives the value now, so the latest choice wins. The reads and the write are one transaction. It
  * rejects if the change is not valid or the database fails.
  */
 export function saveSetting(

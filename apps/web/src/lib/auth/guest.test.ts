@@ -3,7 +3,7 @@
 import 'fake-indexeddb/auto';
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { SessionInfo } from '../api/client';
+import type { SessionInfo, SignupRequest } from '../api/client';
 import { openUserDb, userDbName } from '../events/db';
 import { createEventLog, getEventLog, setEventLogUser } from '../events/log';
 import { PERSIST_KEY } from '../events/persist';
@@ -80,6 +80,13 @@ const eventsOf = async (id: string) => {
   db.close();
   return events;
 };
+
+/** A step that waits until the test opens it. */
+function gate() {
+  let open!: () => void;
+  const opened = new Promise<void>((resolve) => (open = resolve));
+  return { open, opened };
+}
 
 /** The clean-up of the start runs with no wait. */
 const settled = () => withGuestLock(async () => {});
@@ -175,6 +182,42 @@ describe('the start of a guest', () => {
     expect((await restart()).auth.user?.userId).toBe(ASHA.user_id);
   });
 
+  it('gives a second press the answer of the first', async () => {
+    const { auth, reload } = await started();
+    expect(await Promise.all([auth.startGuest(), auth.startGuest()])).toEqual([true, true]);
+    expect(reload).not.toHaveBeenCalled();
+    expect(await userDbs()).toEqual([userDbName(auth.guestId!)]);
+  });
+
+  it('keeps its database when a second page starts during the press', async () => {
+    const request = vi.fn(<T>(_: string, work: () => Promise<T>): Promise<T> => {
+      const done = queue.then(work);
+      queue = done.catch(() => undefined);
+      return done;
+    });
+    let queue: Promise<unknown> = Promise.resolve();
+    vi.stubGlobal('navigator', { locks: { request } });
+    const made = gate();
+    const held = gate();
+    const createGuest = async (id: string) => {
+      await userData.createGuest(id);
+      made.open();
+      await held.opened;
+    };
+    const first = await started({}, { users: { createGuest } });
+    await settled();
+    const press = first.auth.startGuest();
+    await made.opened;
+    const before = request.mock.calls.length;
+    await started();
+    // The clean-up of the second page waits for the lock.
+    await vi.waitFor(() => expect(request.mock.calls.length).toBe(before + 1));
+    held.open();
+    expect(await press).toBe(true);
+    await settled();
+    expect(await userDbs()).toEqual([userDbName(first.auth.guestId!)]);
+  });
+
   it('takes the lock of all tabs when the browser has Web Locks', async () => {
     const request = vi.fn((_: string, work: () => Promise<unknown>) => work());
     vi.stubGlobal('navigator', { locks: { request } });
@@ -219,13 +262,15 @@ describe('a guest', () => {
     const fetch = vi.fn(async () => new Response('{}', { status: 500 }));
     vi.stubGlobal('fetch', fetch);
     const { auth, api } = await guest();
+    // A sync loop opens the database of the log at once, in the effect that makes it.
+    const opened = vi.spyOn(getEventLog(), 'database');
     startSync(auth);
     flushSync();
+    expect(opened).not.toHaveBeenCalled();
     await getEventLog().appendEvent(lesson);
     auth.hear('session');
     await auth.refresh();
     await auth.flushLogout();
-    await new Promise((resolve) => setTimeout(resolve, 50));
     expect(fetch).not.toHaveBeenCalled();
     expect(api.session).not.toHaveBeenCalled();
     expect(api.logout).not.toHaveBeenCalled();
@@ -364,6 +409,38 @@ describe('the discard of a guest', () => {
     expect(await eventsOf(tab.id)).toHaveLength(1);
   });
 
+  it('removes a waiting guest, and the user stays signed in', async () => {
+    const { auth, id } = await guest({ login: async () => ok(ASHA) });
+    await auth.signIn('Asha', 'pw');
+    expect(await auth.discardGuest()).toBe(true);
+    expect([auth.status, auth.guestId, auth.ownerId]).toEqual(['signedIn', null, ASHA.user_id]);
+    expect(await userDbs()).not.toContain(userDbName(id));
+    await expect(getEventLog().appendEvent(lesson)).resolves.toMatchObject({
+      userId: ASHA.user_id,
+    });
+  });
+
+  it('keeps the guest and the log of a user who signs in during the wait for the lock', async () => {
+    const { auth, id, reload } = await guest({ login: async () => ok(ASHA) });
+    const held = gate();
+    const holder = withGuestLock(() => held.opened);
+    const signIn = auth.signIn('Asha', 'pw');
+    // The sign-in saved the user, and now waits for the lock. The page still shows the guest.
+    await vi.waitFor(async () => expect((await readDevice()).userId).toBe(ASHA.user_id));
+    expect(auth.status).toBe('guest');
+    const discard = auth.discardGuest();
+    held.open();
+    await holder;
+    expect(await discard).toBe(false);
+    expect((await signIn).ok).toBe(true);
+    expect([auth.status, auth.guestId]).toEqual(['signedIn', id]);
+    expect(await userDbs()).toContain(userDbName(id));
+    await expect(getEventLog().appendEvent(lesson)).resolves.toMatchObject({
+      userId: ASHA.user_id,
+    });
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps the guest when the change cannot be saved', async () => {
     quiet();
     const device = {
@@ -377,6 +454,59 @@ describe('the discard of a guest', () => {
     expect(await auth.discardGuest()).toBe(false);
     expect([auth.status, auth.guestId]).toEqual(['guest', id]);
     await expect(getEventLog().appendEvent(lesson)).resolves.toMatchObject({ userId: id });
+  });
+});
+
+describe('a change in another tab during a request', () => {
+  it('loads the page only after the answer of a sign-in', async () => {
+    const answer = gate();
+    const login = vi.fn(async () => {
+      await answer.opened;
+      return ok(ASHA);
+    });
+    const { auth, reload } = await started({ login });
+    const signIn = auth.signIn('Asha', 'pw');
+    await vi.waitFor(() => expect(login).toHaveBeenCalled());
+    auth.hear('user');
+    expect(reload).not.toHaveBeenCalled();
+    answer.open();
+    expect((await signIn).ok).toBe(true);
+    expect((await readDevice()).userId).toBe(ASHA.user_id);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the codes of a sign-up, and loads the page when they are gone', async () => {
+    const answer = gate();
+    const signup = vi.fn(async () => {
+      await answer.opened;
+      return ok(['code-1']);
+    });
+    const { auth, reload } = await started({ signup, session: async () => ok(ASHA) });
+    const signUp = auth.signUp({ username: 'Asha', password: 'pw' } as SignupRequest);
+    await vi.waitFor(() => expect(signup).toHaveBeenCalled());
+    auth.hear('user');
+    expect(reload).not.toHaveBeenCalled();
+    answer.open();
+    expect((await signUp).ok).toBe(true);
+    expect((await readDevice()).userId).toBe(ASHA.user_id);
+    expect(auth.newAccount?.codes).toEqual(['code-1']);
+    expect(reload).not.toHaveBeenCalled();
+    auth.dismissCodes();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the user when the sign-out cannot be saved', async () => {
+    const { auth, reload } = await started({ login: async () => ok(ASHA) });
+    await auth.signIn('Asha', 'pw');
+    // Another tab made a guest.
+    await writeDevice({ guestId: 'other' });
+    expect(await auth.signOut()).toBe(false);
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect([auth.status, auth.user?.userId]).toEqual(['signedIn', ASHA.user_id]);
+    expect((await readDevice()).userId).toBe(ASHA.user_id);
+    await expect(getEventLog().appendEvent(lesson)).resolves.toMatchObject({
+      userId: ASHA.user_id,
+    });
   });
 });
 

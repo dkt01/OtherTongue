@@ -84,6 +84,9 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
   let wait = RETRY_MS;
   /** One clean-up of earlier users at a time. */
   let cleaning = Promise.resolve();
+  /** The start and the discard of a guest that run now. A second press gets the same answer. */
+  let starting: Promise<boolean> | undefined;
+  let discarding: Promise<boolean> | undefined;
 
   /** The user and the guest that this tab knows. */
   const known = () => ({ userId: user?.userId ?? null, guestId });
@@ -99,12 +102,12 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
 
   async function sendLogout(): Promise<void> {
     try {
-      const { userId, guestId, pendingLogout } = await device.read();
+      const { userId, guestId: deviceGuestId, pendingLogout } = await device.read();
       if (pendingLogout) {
         const result = await api.logout();
         // `401`: the server has no such session any more.
         if (!result.ok && result.failure.code !== 'unauthenticated') return retryLater();
-        const expect = { userId, guestId };
+        const expect = { userId, guestId: deviceGuestId };
         if (!(await device.write({ pendingLogout: false, expect }))) return retryLater();
       }
       wait = RETRY_MS;
@@ -139,6 +142,9 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
       return result;
     } finally {
       entering = false;
+      // Another tab changed the user or the guest during the request. With codes,
+      // `dismissCodes` loads the page.
+      if (stale && !newAccount) loadAgain();
     }
   }
 
@@ -149,39 +155,40 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
    */
   function cleanUp(): Promise<void> {
     const warn = (error: unknown) => console.warn('auth: cannot clear an earlier user', error);
-    cleaning = cleaning.then(() => withGuestLock(cleanNow)).catch(warn);
+    cleaning = cleaning.then(() => withGuestLock(() => cleanNow(warn))).catch(warn);
     return cleaning;
+  }
 
-    async function cleanNow() {
-      const { userId, guestId, cleanUps, waiting } = await device.read();
-      // A write that does not match leaves its row for the next pass: the tab that changed the user
-      // or the guest tells this one to load again.
-      const expect = { userId, guestId };
-      for (const due of cleanUps) {
-        try {
-          let left = 0;
-          // The data of the current user stays: they signed in again.
-          if (due.userId !== userId) {
-            if (due.keepUnsent) left = await withTimeout(users.keepOnlyUnsent(due.userId));
-            else await withTimeout(users.removeUser(due.userId));
-          }
-          await device.write({
-            expect,
-            cleaned: due.userId,
-            waiting: { userId: due.userId, since: left ? utcNow() : null },
-          });
-        } catch (error) {
-          warn(error);
+  /** One pass of `cleanUp`, for a caller that holds `withGuestLock`. */
+  async function cleanNow(warn: (error: unknown) => void) {
+    const { userId, guestId: deviceGuestId, cleanUps, waiting } = await device.read();
+    // A write that does not match leaves its row for the next pass: the tab that changed the user
+    // or the guest tells this one to load again.
+    const expect = { userId, guestId: deviceGuestId };
+    for (const due of cleanUps) {
+      try {
+        let left = 0;
+        // The data of the current user and guest stays: the user signed in again.
+        if (due.userId !== userId && due.userId !== deviceGuestId) {
+          if (due.keepUnsent) left = await withTimeout(users.keepOnlyUnsent(due.userId));
+          else await withTimeout(users.removeUser(due.userId));
         }
+        await device.write({
+          expect,
+          cleaned: due.userId,
+          waiting: { userId: due.userId, since: left ? utcNow() : null },
+        });
+      } catch (error) {
+        warn(error);
       }
-      for (const old of waiting) {
-        if (old.userId === userId || !tooOld(old.since)) continue;
-        try {
-          await withTimeout(users.removeUser(old.userId));
-          await device.write({ expect, waiting: { userId: old.userId, since: null } });
-        } catch (error) {
-          warn(error);
-        }
+    }
+    for (const old of waiting) {
+      if (old.userId === userId || !tooOld(old.since)) continue;
+      try {
+        await withTimeout(users.removeUser(old.userId));
+        await device.write({ expect, waiting: { userId: old.userId, since: null } });
+      } catch (error) {
+        warn(error);
       }
     }
   }
@@ -274,7 +281,8 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
       const other = previous !== null && previous !== userId ? previous : null;
       if (other) await setEventLogUser(null);
       await withTimeout(users.saveUsername(userId, session.username));
-      // No `expect`: the server accepted the session, so it counts also if another tab made a guest.
+      // No `expect`: the server accepted the session, so it counts also if another tab
+      // made a guest.
       await device.write({
         userId,
         pendingLogout: false,
@@ -383,15 +391,19 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
    * clean-up list while the database has no `currentGuestId`, so a failure or a close between the
    * two steps leaves a database that the app deletes. False: there is no new guest.
    */
-  async function startGuest(): Promise<boolean> {
+  function startGuest(): Promise<boolean> {
+    starting ??= makeGuest().finally(() => (starting = undefined));
+    return starting;
+  }
+
+  async function makeGuest(): Promise<boolean> {
     if (status !== 'signedOut') return false;
     const expect = { userId: null, guestId: null };
-    let id: string | undefined;
+    const id = uuidv4();
     const started = await withGuestLock(async () => {
       try {
         const now = await withTimeout(device.read());
         if (now.userId !== null || now.guestId !== null) return 'outdated';
-        id = uuidv4();
         const due = { userId: id, keepUnsent: false };
         if (!(await device.write({ cleanUp: due, expect }))) return 'outdated';
         await withTimeout(users.createGuest(id));
@@ -402,7 +414,7 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
         return 'failed';
       }
     });
-    if (started !== 'done' || !id) {
+    if (started !== 'done') {
       await cleanUp();
       if (started === 'outdated') outdated();
       return false;
@@ -415,34 +427,57 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
   }
 
   /**
+   * The discard, for a caller that holds `withGuestLock`, which is not re-entrant. `expect`: the
+   * user and the guest that the tab knew when the caller decided. The caller runs `cleanUp` after
+   * it releases the lock. False: nothing changed.
+   */
+  async function discardLocked(expect: { userId: string | null; guestId: string }) {
+    const id = expect.guestId;
+    let closed = false;
+    try {
+      // A sign-in can end during the wait for the lock. Then the log is that of the user.
+      const now = await withTimeout(device.read());
+      if (now.userId !== expect.userId || now.guestId !== id) {
+        outdated();
+        return false;
+      }
+      if (status === 'guest') {
+        closed = true;
+        // No write of this tab goes to the database after this. A slow close must not keep the lock.
+        await withTimeout(setEventLogUser(null)).catch((error: unknown) =>
+          console.warn('auth: cannot close the guest log', error),
+        );
+      }
+      const due = { userId: id, keepUnsent: false };
+      if (await device.write({ guestId: null, cleanUp: due, expect })) return true;
+      outdated();
+    } catch (error) {
+      console.warn('auth: cannot discard the guest', error);
+    }
+    if (closed) await useGuestLog(id);
+    return false;
+  }
+
+  async function removeGuest(): Promise<boolean> {
+    const id = guestId;
+    if (!id) return false;
+    const expect = { ...known(), guestId: id };
+    if (!(await withGuestLock(() => discardLocked(expect)))) return false;
+    await cleanUp();
+    guestId = null;
+    if (status === 'guest') status = 'signedOut';
+    announce('user');
+    return true;
+  }
+
+  /**
    * Discards the current guest and its data (guest-mode.md sections 3 and 4): the answer "discard",
    * and "Delete my progress". The database goes on the clean-up list, so a failed delete is tried
    * again. False: nothing changed.
    */
-  async function discardGuest(): Promise<boolean> {
-    const id = guestId;
-    if (!id) return false;
-    const guestOnly = status === 'guest';
-    const done = await withGuestLock(async () => {
-      const expect = known();
-      try {
-        // No write of this tab goes to the database after this.
-        if (guestOnly) await setEventLogUser(null);
-        const due = { userId: id, keepUnsent: false };
-        if (await device.write({ guestId: null, cleanUp: due, expect })) return true;
-        outdated();
-      } catch (error) {
-        console.warn('auth: cannot discard the guest', error);
-      }
-      if (guestOnly) await useGuestLog(id);
-      return false;
-    });
-    if (!done) return false;
-    guestId = null;
-    await cleanUp();
-    if (guestOnly) status = 'signedOut';
-    announce('user');
-    return true;
+  function discardGuest(): Promise<boolean> {
+    discarding ??= removeGuest().finally(() => (discarding = undefined));
+    return discarding;
   }
 
   /** The number of unsynced changes, or `null` if the app cannot read it. */
@@ -492,7 +527,8 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     signedUpHere = false;
     renewFailure = undefined;
     // A guest that waited for an answer is the guest of the device again.
-    if (guestId) await useGuestLog(guestId);
+    // No wait before the status: the new log is in place at once.
+    if (guestId) void useGuestLog(guestId);
     status = guestId ? 'guest' : 'signedOut';
     announce('user');
     void flushLogout();
@@ -520,8 +556,8 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
   function hear(change: Change) {
     if (change === 'session') return void refresh();
     stale = true;
-    // A load now would lose the codes.
-    if (!newAccount) loadAgain();
+    // A load now would lose the codes, or the answer of a sign-up or sign-in that runs.
+    if (!newAccount && !entering) loadAgain();
   }
 
   /** The codes are gone after this: nothing stores them. */

@@ -182,7 +182,7 @@ describe('a read', () => {
     const noEvents = { ...log(), events: () => Promise.reject(new Error('cannot read')) };
     const broken = [
       () => {
-        throw new Error('event log: no user is signed in');
+        throw new Error('event log: no user or guest');
       },
       () => noDatabase,
       () => noEvents,

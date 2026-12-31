@@ -159,8 +159,9 @@ let shared: { userId: string; log: EventLog } | undefined;
 
 /**
  * Makes the app-wide log the log of this user or guest, or of nobody (ADR-0002, "Local databases"
- * rule 2). The log of a guest never makes a database. With nobody, the app writes no learner event (docs/specs/progress.md section 10,
- * rule 6). The promise ends when the database of the earlier user is closed.
+ * rule 2). The log of a guest never makes a database. With nobody, the app writes no learner
+ * event (docs/specs/progress.md section 10, rule 6). The promise ends when the database of the
+ * earlier user is closed.
  */
 export function setEventLogUser(userId: string | null, { guest = false } = {}): Promise<void> {
   if (shared && shared.userId === userId) return Promise.resolve();
@@ -172,6 +173,6 @@ export function setEventLogUser(userId: string | null, { guest = false } = {}): 
 
 /** The log of the signed-in user or of the guest. Throws when there is none. */
 export function getEventLog(): EventLog {
-  if (!shared) throw new Error('event log: no user is signed in');
+  if (!shared) throw new Error('event log: no user or guest');
   return shared.log;
 }
