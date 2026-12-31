@@ -16,7 +16,7 @@ import { TIMEOUT_MS, type Answer } from '../auth/api';
  * uses this file" of the note gives the same words, and `parse.test.ts` checks that.
  */
 export const NO_CONTACT_ADDRESS =
-  'The contact address is not available now. Try again later. If a person sent you an invite, you can ask that person.';
+  'The contact address is not available now. To show it, the app needs an internet connection. Try again later. If a person sent you an invite, you can ask that person.';
 
 export type SendContact = (options: { signal: AbortSignal }) => PromiseLike<Answer>;
 
