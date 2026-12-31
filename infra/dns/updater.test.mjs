@@ -19,7 +19,7 @@ import {
   killTree,
   run,
   writes,
-} from './updater-fake.mjs';
+} from './fake-dns.mjs';
 
 test('creates the A record when it does not exist', async () => {
   const fake = await startFake();

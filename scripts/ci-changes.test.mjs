@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, posix } from 'node:path';
 import { after, describe, test } from 'node:test';
@@ -25,6 +25,29 @@ function assertRuns(file, jobs) {
   const skip = skipped([file]);
   for (const job of jobs) assert.ok(!skip.includes(job), `${file} must run ${job}`);
 }
+
+// `node --test` with a glob that matches no file passes with 0 tests. These tests are in a
+// different folder than the files that the globs name, so they still run then.
+test('each test glob matches all the test files of its folder', () => {
+  const { scripts } = JSON.parse(read('package.json'));
+  const hook = /- id: hook-tests\n.*\n +entry: node --test (\S+)\n/.exec(
+    read('.pre-commit-config.yaml'),
+  );
+  assert.ok(hook, 'the hook-tests entry');
+  const quoted = (script) => /^node --test "([^"]+)"$/.exec(scripts[script])[1];
+  const hookTests = ['guard-git', 'guard-secrets', 'wiring', 'codex'].map(
+    (name) => `.claude/hooks/test/${name}.test.mjs`,
+  );
+  for (const [glob, folder, needed] of [
+    [quoted('test:hooks'), '.claude/hooks/test/', hookTests],
+    [hook[1], '.claude/hooks/test/', hookTests],
+    [quoted('test:infra'), 'infra/', ['infra/upgrade/upgrade.test.mjs']],
+  ]) {
+    const found = globSync(glob, { cwd: fileURLToPath(root) }).map((f) => f.replaceAll('\\', '/'));
+    const files = tracked.filter((f) => f.startsWith(folder) && f.endsWith('.test.mjs'));
+    for (const file of [...needed, ...files]) assert.ok(found.includes(file), `${glob}: ${file}`);
+  }
+});
 
 describe('filter', () => {
   test('a change of only documents that nothing reads skips every job in the list', () => {

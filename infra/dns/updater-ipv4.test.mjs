@@ -1,7 +1,7 @@
 // Which IPv4 finder replies infra/dns/update.sh accepts. Run: npm run test:infra
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { startFake, run } from './updater-fake.mjs';
+import { startFake, run } from './fake-dns.mjs';
 
 const BAD4 = [
   '10.1.2.3',

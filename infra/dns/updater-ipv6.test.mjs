@@ -1,7 +1,7 @@
 // Which IPv6 finder replies infra/dns/update.sh accepts. Run: npm run test:infra
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { V4, startFake, run, writes } from './updater-fake.mjs';
+import { V4, startFake, run, writes } from './fake-dns.mjs';
 
 for (const good of [
   '3fff:1000::1',

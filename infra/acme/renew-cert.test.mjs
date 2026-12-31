@@ -17,7 +17,9 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
-import { has, keys, RELOADED, job } from './fake-job.mjs';
+import { has, keys, useKeys, RELOADED, job } from './fake-job.mjs';
+
+useKeys();
 
 test('runs the client, publishes both files, tests the proxy config, then reloads', (t) => {
   const j = job(t);

@@ -1,4 +1,4 @@
-// What infra/acme/renew-cert.sh refuses: --check, settings and file access.
+// The --check option of infra/acme/renew-cert.sh, and the settings and file access that it refuses.
 // Run: npm run test:infra
 // Needs sh and openssl on the PATH (Git Bash on Windows).
 import { test } from 'node:test';
@@ -6,7 +6,9 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { chmodSync, copyFileSync, mkdirSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { posixOnly, has, keys, job } from './fake-job.mjs';
+import { posixOnly, has, keys, useKeys, job } from './fake-job.mjs';
+
+useKeys();
 
 test('--check passes only when both published files match, and uses no Docker', (t) => {
   const j = job(t);

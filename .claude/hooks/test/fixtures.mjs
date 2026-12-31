@@ -28,7 +28,10 @@ export const write = (file_path, content) => ({
 });
 export const git = (b, ...a) => run('guard-git.mjs', bash(...a), b);
 
-/** A temporary folder for one test file, with a repository on main and one on a bead branch. */
+/**
+ * A temporary folder for one test file, with a repository on main and one on a bead branch.
+ * They are set only inside a test, after `useTmp()` or `useRepos()`.
+ */
 export let tmp, onMain, onBead;
 
 function initRepo(dir, branch) {
@@ -48,14 +51,21 @@ function initRepo(dir, branch) {
   if (branch !== 'main') g('checkout', '-q', '-b', branch);
 }
 
-/** Make `tmp`, `onMain` and `onBead` before the tests of the file, and remove them after. */
-export function useRepos() {
+/** Make `tmp` before the tests of the file, and remove it after. */
+export function useTmp() {
   before(() => {
     tmp = mkdtempSync(join(tmpdir(), 'ot-hooks-'));
+  });
+  after(() => rmSync(tmp, { recursive: true, force: true }));
+}
+
+/** As `useTmp`, and also make the repositories `onMain` and `onBead`. */
+export function useRepos() {
+  useTmp();
+  before(() => {
     onMain = join(tmp, 'main-repo');
     onBead = join(tmp, 'bead-repo');
     initRepo(onMain, 'main');
     initRepo(onBead, 'bead/x');
   });
-  after(() => rmSync(tmp, { recursive: true, force: true }));
 }

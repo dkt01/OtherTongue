@@ -52,8 +52,10 @@ policy = any
 commonName = supplied
 `;
 
+/** The folder of the throwaway keys and certificates. It is set only inside a test, after `useKeys()`. */
 export let keys;
-before(() => {
+
+function makeKeys() {
   keys = mkdtempSync(join(tmpdir(), 'ot-acme-keys-'));
   const openssl = (command) =>
     execFileSync('openssl', command.split(' '), {
@@ -76,8 +78,13 @@ before(() => {
     'ca -batch -notext -selfsign -config ca.cnf -keyfile a.key -in expired.csr ' +
       '-startdate 20200101000000Z -enddate 20200102000000Z -out expired.crt',
   );
-});
-after(() => rmSync(keys, { recursive: true, force: true }));
+}
+
+/** Make the keys before the tests of the file, and remove them after. */
+export function useKeys() {
+  before(makeKeys);
+  after(() => rmSync(keys, { recursive: true, force: true }));
+}
 
 export function job(t, { settings = {}, rc = {}, cert = 'a', key = 'a' } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'ot-acme-job-'));

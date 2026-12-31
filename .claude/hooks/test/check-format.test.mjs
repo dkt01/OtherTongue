@@ -6,9 +6,9 @@ import { once } from 'node:events';
 import { join } from 'node:path';
 import { mkdtempSync, mkdirSync, rmSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { hooks, useRepos, tmp } from './fixtures.mjs';
+import { hooks, useTmp, tmp } from './fixtures.mjs';
 
-useRepos();
+useTmp();
 
 // ---------- check-format ----------
 
@@ -28,8 +28,8 @@ test('check-format stops loops and passes when no project files exist', () => {
 
 /**
  * Remove a folder that a process can still use. A check that the hook stops can live
- * a short time more, or all of its 60 s if the stop fails on a busy computer. Windows
- * does not remove the folder of a live process (EPERM), and `maxRetries` of rmSync
+ * a short time more. If the stop fails on a busy computer, it can live all of its 60 s.
+ * Windows does not remove the folder of a live process (EPERM), and `maxRetries` of rmSync
  * does not wait for it.
  */
 function removeWhenFree(dir, waitMs = 90_000) {
