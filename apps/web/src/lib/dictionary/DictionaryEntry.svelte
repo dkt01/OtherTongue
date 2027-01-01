@@ -126,7 +126,7 @@
   <p role="status" class="visually-hidden">{status}</p>
 {/if}
 {#if !beside}
-  <button type="button" class="button link" data-focus="back" onclick={onback}>
+  <button type="button" class="button link" onclick={onback}>
     {fromEntry ? 'Back' : fromResults ? 'Back to results' : 'Back to search'}
   </button>
 {/if}

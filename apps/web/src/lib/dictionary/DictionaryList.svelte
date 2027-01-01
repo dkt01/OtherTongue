@@ -359,7 +359,6 @@
       <input
         bind:this={field}
         id="dictionary-search"
-        data-focus="search-field"
         type="search"
         value={query}
         lang={teluguLang(query)}
@@ -390,9 +389,7 @@
 <!-- Above the status region: a message that arrives later must not move the button under a tap. -->
 {#if phase === 'ready' && otherCount > 0}
   <p class="show-all">
-    <button type="button" class="button" data-focus="show-all" onclick={showAll}>
-      Show all words
-    </button>
+    <button type="button" class="button" onclick={showAll}> Show all words </button>
   </p>
 {/if}
 <p class="status-line" role="status">{status}</p>
