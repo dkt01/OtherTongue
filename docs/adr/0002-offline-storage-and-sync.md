@@ -76,7 +76,7 @@ Rules:
 4. The app never shows, folds or pushes the events of another user.
 5. The `deviceId` is a random UUID for each install. Use it only for sync and idempotency. Do not use it for analytics or tracking.
 6. **Guest.** With no current user, a person can choose to use the app without an account. The app then opens the database of that guest, which has a new random guest ID in place of the user ID. The app never pushes the events of a guest, and the offline limit of rule 2 does not apply. A person whose session ended is still the current user, not a guest.
-7. **From guest to account.** After a sign-up or a sign-in, the app asks if it adds the progress of the guest to the account or discards it. "Add" copies the events into the database of the account, with the same IDs and times and with the user ID of the account. It is the one exception to rules 2 and 4. [Guest mode](../specs/guest-mode.md) has the full rules.
+7. **From guest to account.** After a sign-up or a sign-in, the app asks if it adds the progress of the guest to the account or discards it. "Add" copies the events into the database of the account, with the same IDs and times and with the user ID of the account. It is the one exception to rules 2 and 4. The question also has "Sign out", which is a way out and not a third answer. [Guest mode](../specs/guest-mode.md) has the full rules.
 
 Amended 2026-12-29 (bead OtherTongue-oacy.2). The human accepted the decision record of this amendment on 2026-12-29. The question asked if v1 can be simpler. The human selected "Keep all (Recommended)", with the text: "The plan as described. The iPhone rule stops a guest from installing into an empty app." Approval of this text is pending: the human approves it at the merge of the PR of that bead. The amendment makes these changes:
 
@@ -84,6 +84,11 @@ Amended 2026-12-29 (bead OtherTongue-oacy.2). The human accepted the decision re
 - "Storage durability and eviction", rule 1: no install prompt for a guest on iOS (an iPhone or iPad).
 - "Shared devices and sign-out", rule 7 (new).
 - Q1: the lower limit of `occurredAt` is 365 days before the account creation, not 1 day. With 1 day, the move puts all older guest practice on the day before the account creation. The cost: an event from a device with a slow clock can keep a wrong time, up to 365 days before the account creation.
+
+Amended 2027-01-01 (bead OtherTongue-oacy.16). On 2026-12-31 the human answered the question about a way out after a sign-in to the wrong account: "Yes, add a sign out option". Approval of this text is pending: the human approves it at the merge of the PR of that bead. The amendment makes these changes:
+
+- "Local databases", rule 7: the question also has "Sign out".
+- "Shared devices and sign-out", rule 7: "Sign out" on the question cancels a move that is not complete.
 
 ### Content packs
 
@@ -253,7 +258,7 @@ Rules:
 4. **Cancelled sign-out.** If the user cancels, the user stays signed in. Nothing is deleted.
 5. **What sign-out deletes.** The user database, including `kv`. No Cache Storage cache holds personal data now (see "Service worker caching"). If a later feature adds one, sign-out deletes it too. Content packs and their caches stay, because they hold no personal data. `ot-settings` stays too. It holds only device and keyboard preferences (mode, panel hidden, hint seen, color choice). Every user of the device shares it. The `localStorage` key `otTheme` stays too.
 6. **Limit.** A database that waits for a sign-in stays on the device. A person with access to the browser developer tools can read it. The UI never shows it to another user.
-7. **Guest.** A guest has no sign-out. The app deletes the database of a guest after the move, after "discard", or after "Delete my progress" in Settings. Until then, each person who opens the app continues as that guest. A move that is not complete waits for its account, with the maximum age of rule 2.
+7. **Guest.** A guest has no sign-out. The app deletes the database of a guest after the move, after "discard", or after "Delete my progress" in Settings. Until then, each person who opens the app continues as that guest. A move that is not complete waits for its account, with the maximum age of rule 2. "Sign out" on the question about that progress cancels the move, and the person is the guest again. If the device already has a newer guest, the move continues to wait ([guest mode](../specs/guest-mode.md) section 3, "Sign out").
 
 ### Account deletion
 
