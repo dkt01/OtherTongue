@@ -1,8 +1,8 @@
 <!--
   The popup "What's new" (docs/design-standard/components/feedback.md, "What's new";
-  design/OtherTongue-6l7.271.3, option A). It is a sheet that opens by itself: at the bottom of a
-  phone, a side panel on desktop. A native modal dialog keeps the focus in it. It is a lazy chunk
-  with all release texts of the build. When it opens is the business of visit.svelte.ts.
+  design/OtherTongue-6l7.271.3, option A). It is a sheet: at the bottom of a phone, a side panel on
+  desktop. A native modal dialog keeps the focus in it. It is a lazy chunk with all release texts
+  of the build. It opens by itself on home (visit.svelte.ts), or from the row in Settings.
 -->
 <script lang="ts">
   /* global __RELEASE_TEXTS__ -- a constant of the build (vite.config.ts) */
@@ -11,9 +11,11 @@
   import { barStays, latePressGuard } from './sheet';
   import type { PopupProps } from './visit.svelte';
 
-  let { seen, onclose }: PopupProps = $props();
+  let { seen, all = false, onclose }: PopupProps = $props();
 
-  const { texts, more } = untrack(() => textsToShow(__RELEASE_TEXTS__, seen));
+  const { texts, more } = untrack(() =>
+    all ? { texts: __RELEASE_TEXTS__, more: false } : textsToShow(__RELEASE_TEXTS__, seen),
+  );
   const press = latePressGuard(() => performance.now());
 
   let dialog: HTMLDialogElement;

@@ -223,6 +223,8 @@ export const MAP: Record<string, string[] | typeof ALL> = {
     'theme.spec.ts',
     'typing.spec.ts',
     'update.spec.ts',
+    // The row "What's new" of Settings.
+    'whats-new.spec.ts',
   ),
   'apps/web/src/lib/srs/': union(
     ...QUIZ,

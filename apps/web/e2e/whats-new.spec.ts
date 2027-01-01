@@ -444,3 +444,79 @@ test('with forced colors, the edge and the focus ring show', async ({ page, site
   await expect(barClose(page)).toBeFocused();
   await expect(barClose(page)).toHaveCSS('outline-style', 'solid');
 });
+
+const row = (page: Page) => page.getByRole('button', { name: "Show what's new" });
+
+/** Opens Settings on the build with the texts, as an old account that saw `events`. */
+async function openSettings(page: Page, site: Site, ...events: SeedEvent[]) {
+  await oldAccount(page, site, ...events);
+  await page.goto('/settings');
+  await expect(row(page)).toBeVisible();
+}
+
+test('with no release text, Settings has no row', async ({ page }) => {
+  await openHome(page);
+  await page.goto('/settings');
+  await expect(page.getByRole('heading', { level: 2, name: 'About' })).toBeVisible();
+  await expect(page.getByText('The changes in each version of the app.')).toHaveCount(0);
+  await expect(row(page)).toHaveCount(0);
+});
+
+test('the row in Settings opens each release offline, and a close stores the newest', async ({
+  page,
+  context,
+  site,
+}) => {
+  site.deploy();
+  await openHome(page);
+  await waitForServiceWorker(page);
+  await seed(page, [DONE, seen('0.1.0-alpha.5')]);
+  await context.setOffline(true);
+  await page.goto('/settings');
+  await row(page).click();
+  await expect(title(page)).toBeFocused();
+  // Each release of the build, also the ones that the learner saw: no limit of 3.
+  await expect(versions(page)).toHaveText(
+    RELEASE_TEXTS.map((release) => `Version ${release.version}`),
+  );
+  await expect(popup(page).getByText('You can read older changes')).toHaveCount(0);
+  // Nothing is stored on open.
+  expect(await stored(page)).toEqual(['0.1.0-alpha.5']);
+
+  await pastLatePress(page);
+  await mainClose(page).click();
+  await expect(popup(page)).toHaveCount(0);
+  await expect(row(page)).toBeFocused();
+  await expect.poll(() => stored(page)).toEqual(['0.1.0-alpha.5', '0.1.0-alpha.6']);
+  await place(page, 'Learn').click();
+  await expectNoPopup(page);
+});
+
+test(`the row in Settings works with the keys ${BOTH}`, async ({ page, site }) => {
+  await openSettings(page, site, seen('0.1.0-alpha.6'));
+  await row(page).focus();
+  for (const close of ['Escape', 'Enter']) {
+    await page.keyboard.press('Enter');
+    await expect(title(page)).toBeFocused();
+    if (close === 'Enter') await page.keyboard.press('Tab');
+    await page.keyboard.press(close);
+    await expect(popup(page)).toHaveCount(0);
+    await expect(row(page)).toBeFocused();
+  }
+  // The log has the newest version, so no second event.
+  expect(await stored(page)).toEqual(['0.1.0-alpha.6']);
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`the row and its popup have no axe violations in the ${colorScheme} theme`, async ({
+    page,
+    site,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await openSettings(page, site);
+    await expectNoViolations(page);
+    await row(page).click();
+    await expect(title(page)).toBeFocused();
+    await expectNoViolations(page);
+  });
+}
