@@ -85,6 +85,8 @@ beforeEach(() => {
   vi.stubGlobal('innerHeight', 600);
   history.replaceState(null, '', '/');
   history.scrollRestoration = 'auto';
+  // Each test starts as a document that loaded: the entry that shows came from the history.
+  window.dispatchEvent(new PopStateEvent('popstate'));
   box = document.body.appendChild(document.createElement('main'));
   box.tabIndex = -1;
   box.innerHTML = '<h1 tabindex="-1">Learn</h1><a href="/you">You</a>';
@@ -316,6 +318,73 @@ describe('keepScroll restores the position', () => {
     // That position is then the position of the entry.
     vi.advanceTimersByTime(150);
     expect(saved()).toBe(300);
+  });
+
+  it('not in a box that comes after a click: the learner opened that page', () => {
+    pinned();
+    start();
+    const link = box.querySelector('a')!;
+    link.addEventListener('click', () => history.pushState(null, '', '/you'));
+    link.click();
+    // The page shows its loading blocks in this box, and its entry gets its first position.
+    vi.advanceTimersByTime(150);
+    expect(saved()).toBe(0);
+    stop();
+    // The content comes in a new box. The page did a scroll of its own before that.
+    box.scrollTop = 300;
+    start();
+    frame();
+    expect(box.scrollTop).toBe(300);
+    expect(frames.size).toBe(0);
+    // A scroll is saved again.
+    scrollTo(box, 400);
+    vi.advanceTimersByTime(150);
+    expect(saved()).toBe(400);
+  });
+
+  it('not in a second box of an entry that got its first position in this visit', () => {
+    pinned();
+    start();
+    vi.advanceTimersByTime(150);
+    expect(saved()).toBe(0);
+    stop();
+    box.scrollTop = 300;
+    start();
+    frame();
+    expect(box.scrollTop).toBe(300);
+    expect(frames.size).toBe(0);
+  });
+
+  it('in a box that came after a click, when a "Back" follows in the same frame', () => {
+    pinned();
+    start();
+    box.querySelector('a')!.click();
+    stop();
+    history.replaceState({ [SCROLL_KEY]: 640 }, '');
+    // The page of a "Back" can bring its box before the `popstate` gets to this module.
+    start();
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    frame();
+    expect(box.scrollTop).toBe(640);
+  });
+
+  it('in each box that comes after "Back", also when no box was there at the "Back"', () => {
+    pinned();
+    start();
+    const link = box.querySelector('a')!;
+    link.addEventListener('click', () => history.pushState(null, '', '/lesson'));
+    link.click();
+    // The lesson has no page shell.
+    stop();
+    history.replaceState({ [SCROLL_KEY]: 640 }, '', '/');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    // The loading blocks, then the content in a new box.
+    for (const ready of [false, true]) {
+      start(() => ready);
+      frame();
+      expect(box.scrollTop).toBe(ready ? 640 : 0);
+      stop();
+    }
   });
 
   it('as near as the page lets it, each time more content comes', () => {
@@ -805,6 +874,25 @@ describe('keepScroll keeps the focus in view at the restored position', () => {
     vi.advanceTimersByTime(150);
     expect(saved()).toBe(640);
     expect(box.scrollTop).toBe(640);
+  });
+
+  it('keeps the focus on a row that gets it when the content comes, before the goal', () => {
+    const page = pinned(500);
+    history.replaceState({ [SCROLL_KEY]: 640 }, '');
+    start();
+    frame();
+    expect(box.scrollTop).toBe(100);
+    // The page gives the focus to the row when its content comes.
+    const row = box.querySelector('a')!;
+    row.scrollIntoView = vi.fn();
+    row.focus();
+    place(row, 300, 340);
+    page.height = 2000;
+    frame();
+    expect(box.scrollTop).toBe(640);
+    expect(document.activeElement).toBe(row);
+    expect(row.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    expect(frames.size).toBe(1);
   });
 
   it('gives the focus to a box with no name on a page with no title', () => {

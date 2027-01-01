@@ -25,6 +25,8 @@
  *    its list. The entry gets the position of the page as its saved position, `REST_MS` after it
  *    shows (`keep`). An entry shows when the box comes, at `popstate`, and after a click. So each
  *    entry has a position, also when a button of the browser takes the learner away from it.
+ *    That first position is not a goal for a box that comes later in the same visit: a page can
+ *    show its loading blocks in one box and its content in the next one (`returned`).
  * 3. The content of a page can come after the page: a lazy file, or data of the device. The page
  *    does not move while it shows only its loading blocks (`ready`). Then it moves each time its
  *    scroll range changes, as near to the goal as the range lets it. A part that comes above the
@@ -67,6 +69,18 @@ const INPUTS = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const;
 
 /** The boxes in the page. While there is one, the browser restores no scroll position. */
 let boxes = 0;
+
+/**
+ * True while the entry that shows came from the history: the document loaded, or a `popstate`
+ * came. False after a click, and after an entry got its first position: the learner opened the
+ * page, and a box that comes then keeps no goal (rule 2).
+ */
+let returned = true;
+
+/** A `popstate` can come while no box is in the page, so the first box adds this for all time. */
+function cameBack(): void {
+  returned = true;
+}
 
 /**
  * Svelte attachment for the box: `<main {@attach keepScroll(() => content)}>`. It saves the
@@ -140,6 +154,7 @@ function attach(box: HTMLElement, ready: () => boolean): () => void {
     timer = undefined;
     if (typeof history.state?.[SCROLL_KEY] === 'number') return;
     held = -1;
+    returned = false;
     saveNow();
   }
 
@@ -150,6 +165,7 @@ function attach(box: HTMLElement, ready: () => boolean): () => void {
   function clicked(): void {
     finish();
     saveNow();
+    returned = false;
     rest(keep);
   }
 
@@ -190,6 +206,12 @@ function attach(box: HTMLElement, ready: () => boolean): () => void {
   /** One frame of rules 3 and 4. */
   function step(): void {
     if (goal === null) return;
+    if (!returned) {
+      // Rule 2. The learner opened this page, and the box came later. This check is in a frame:
+      // the page of a "Back" can bring its box before the `popstate` gets to `cameBack`.
+      goal = null;
+      return;
+    }
     if (location.href !== address) {
       if (history.state?.[SCROLL_KEY] !== goal) {
         // Rule 5. Another page shows, with no `popstate` and no click.
@@ -250,6 +272,8 @@ function attach(box: HTMLElement, ready: () => boolean): () => void {
   box.addEventListener('scroll', scrolled, on);
   window.addEventListener('scroll', scrolled, on);
   box.addEventListener('blur', unnamed, on);
+  // A second call adds nothing.
+  window.addEventListener('popstate', cameBack, true);
   window.addEventListener('popstate', arrive, on);
   // In the capture phase: before the handler that adds a history entry.
   window.addEventListener('click', clicked, { ...on, capture: true });
