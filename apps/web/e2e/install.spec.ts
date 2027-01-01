@@ -1,7 +1,7 @@
 // The install prompt (design/OtherTongue-6l7.36, option C, screens 8 to 13; bead 6l7.1).
 import { expect, test, type Page } from '@playwright/test';
 import { waitForServiceWorker } from './lib/service-worker';
-import { button, finishLesson, openLesson } from './lib/lesson';
+import { button, finishLesson, heading, openLesson } from './lib/lesson';
 
 const IPHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1';
@@ -20,6 +20,23 @@ async function sendInstallEvent(page: Page) {
 }
 
 const box = (page: Page) => page.getByRole('region', { name: 'Install Other Tongue' });
+
+type PathButtonEvents = { pathButtonEvents: string[] };
+
+/** The page records each press and each key release of "Back to the path", in their order. */
+async function recordPathButton(page: Page) {
+  await button(page, 'Back to the path').evaluate((element) => {
+    const events: string[] = [];
+    (window as unknown as PathButtonEvents).pathButtonEvents = events;
+    for (const type of ['click', 'keyup']) {
+      element.addEventListener(type, () => events.push(type));
+    }
+  });
+}
+
+/** The record stays after the app goes to the path, because the page does not load again. */
+const pathButtonEvents = (page: Page) =>
+  page.evaluate(() => (window as unknown as PathButtonEvents).pathButtonEvents);
 
 test.describe('with an install button', () => {
   test('shows once after the lesson, and "Not now" is remembered', async ({ page }) => {
@@ -42,6 +59,34 @@ test.describe('with an install button', () => {
     await sendInstallEvent(page);
     await finishLesson(page);
     await expect(box(page)).toHaveCount(0);
+  });
+
+  test('a held Enter on "Not now" does not press "Back to the path"', async ({ page }) => {
+    await openLesson(page);
+    await expect(button(page, 'Start lesson')).toBeVisible();
+    await sendInstallEvent(page);
+    await finishLesson(page);
+    await recordPathButton(page);
+    await button(page, 'Not now').focus();
+    await page.keyboard.down('Enter');
+    await expect(box(page)).toHaveCount(0);
+    await expect(button(page, 'Back to the path')).toBeFocused();
+    // A second `down` with no `up` between is a key repeat.
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    // The button leaves the lesson some time after its press, so the screen does not show a press
+    // at once. The record does. The release comes after the repeat: when the record has it, the
+    // page has handled the repeat.
+    await expect.poll(() => pathButtonEvents(page)).toEqual(['keyup']);
+    await expect(heading(page)).toHaveText('Lesson complete');
+    await expect(button(page, 'Back to the path')).toBeFocused();
+
+    // A new press of the key presses the button.
+    await page.keyboard.press('Enter');
+    await expect
+      .poll(async () => (await pathButtonEvents(page)).filter((type) => type === 'click'))
+      .toHaveLength(1);
+    await expect(heading(page)).not.toHaveText('Lesson complete');
   });
 
   test('"Install" opens the browser dialog and moves the focus to "Back to the path"', async ({

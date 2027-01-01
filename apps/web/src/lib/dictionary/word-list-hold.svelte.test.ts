@@ -100,3 +100,38 @@ describe('the empty list', () => {
     expect(document.querySelectorAll('.enter')).toHaveLength(0);
   });
 });
+
+describe('the sheet "Go to a letter"', () => {
+  it('goes away when the page shows another entry, and the heading button does not take the focus', () => {
+    // 20 words, one for each letter: each letter heading is a button.
+    const many = Array.from({ length: 20 }, (_, i) => word(String.fromCharCode(97 + i)));
+    const props = $state({
+      groups: wordList(many, new Set<string>(), false).groups,
+      onlyLearned: false,
+      current: null as string | null,
+      onopen: () => {},
+      onshowall: () => {},
+    });
+    app = mount(WordList, { target: document.body, props });
+    flushSync();
+    const open = () => {
+      document.querySelector<HTMLElement>('.letter-part h2 button')!.click();
+      flushSync();
+      expect(document.querySelector('dialog')!.open).toBe(true);
+    };
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+
+    // A move in the history to an entry: on a phone, the entry page is there in place of the list.
+    open();
+    props.current = 'a';
+    flushSync();
+    expect(document.querySelector('dialog')).toBeNull();
+    // A move to the list with no entry.
+    open();
+    props.current = null;
+    flushSync();
+    expect(document.querySelector('dialog')).toBeNull();
+    // The page gives the focus to its heading or to a row. The list gives it to no control.
+    expect(focus).not.toHaveBeenCalled();
+  });
+});
