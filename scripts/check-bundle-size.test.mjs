@@ -25,13 +25,18 @@ const WHATS_NEW = 'src/lib/whats-new/WhatsNewSheet.svelte';
 const PRACTICE_MODULES = [
   'bar-text.ts',
   'bar.svelte.ts',
+  'card-text.ts',
+  'card.svelte.ts',
   'counts.ts',
+  'DayFlower.svelte',
   'DayNote.svelte',
   'end.ts',
+  'GoalRing.svelte',
   'SmallFlower.svelte',
   'store.svelte.ts',
   'streak.ts',
   'texts.ts',
+  'TodayCard.svelte',
   'TopChips.svelte',
   'view.ts',
 ];
