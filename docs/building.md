@@ -379,7 +379,7 @@ The changed files are the ones that differ from the merge base with `origin/main
 
 The commands are Git Bash syntax. Run them from the repository root, in the listed order. Some need tools, a database or the network, as the table above and the sections of this file say.
 
-- A gate of the API has a `needs:` line with the environment variables that it uses. Set them before you run the command. A value in the line is an example. A variable marked "for the API" is for the API process that you start, not for the command. The [Database](#database) and [Mail tests](#mail-tests) sections tell you how to start the services.
+- A gate that uses environment variables has a `needs:` line with their names. Set them before you run the command. A value in the line is an example. A variable marked "for the API" is for the API process that you start, not for the command. The [Database](#database) and [Mail tests](#mail-tests) sections tell you how to start the services.
 - The migration gate reverts all migrations, so it deletes the data of the `DATABASE_URL` database. Use a database that you can lose.
 - Before the `curl` gate, start the API ([API client](#api-client)).
 - The client gates rewrite `packages/api-client` and add new files there to the git index. The last one fails while a regenerated client is not staged. Read the diff, then `git add packages/api-client`.

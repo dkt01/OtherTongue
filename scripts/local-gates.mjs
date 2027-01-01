@@ -131,23 +131,27 @@ export const GATES = [
 // them under the command. It prints names and example values only, never a value of this shell.
 const OFFLINE = 'SQLX_OFFLINE=true';
 const SMTP = 'OT_TEST_SMTP_HOST=127.0.0.1 (a running Mailpit)';
+const CREATEDB = 'DATABASE_URL (a role with CREATEDB)';
 export const NEEDS = new Map([
   ['node scripts/gate.mjs cargo clippy --all-targets --locked -- -D warnings', [OFFLINE]],
-  [
-    'node scripts/gate.mjs cargo test --locked',
-    [OFFLINE, 'DATABASE_URL (a role with CREATEDB)', SMTP],
-  ],
-  ...GATES.filter(([, command]) => /^(sqlx migrate|cargo sqlx prepare) /.test(command)).map(
-    ([, command]) => [command, ['DATABASE_URL (a database that you can lose)']],
-  ),
+  ['node scripts/gate.mjs cargo test --locked', [OFFLINE, CREATEDB, SMTP]],
+  ...GATES.filter(([, command]) => command.startsWith('sqlx migrate ')).map(([, command]) => [
+    command,
+    ['DATABASE_URL (a database that you can lose)'],
+  ]),
+  ...GATES.filter(([, command]) => command.startsWith('cargo sqlx prepare ')).map(([, command]) => [
+    command,
+    ['DATABASE_URL (a database with the migrations)'],
+  ]),
   ...GATES.filter(([, command]) => command.startsWith('curl ')).map(([, command]) => [
     command,
     [
+      `${OFFLINE} (for the build of the API)`,
       'OT_DATABASE_URL_FILE (for the API: a file that holds the database URL)',
       'OT_PUBLIC_ORIGIN=http://localhost:5173 (for the API)',
     ],
   ]),
-  ['npm run test:e2e:api', ['DATABASE_URL', SMTP]],
+  ['npm run test:e2e:api', [CREATEDB, SMTP]],
 ]);
 
 // `[CI job, CI step, reason]`: the checks of pull request jobs that have no local gate, or that
@@ -224,7 +228,9 @@ function localJobs(file, jobCommentsOnly) {
 
 /**
  * Splits the gates into `run` and `skip` for a list of changed files. Each entry has the command
- * and its reason, and lists in `ciOnly` the checks of CI that no gate does. An empty list of files skips nothing, as in CI.
+ * and its reason, and lists in `ciOnly` the checks of CI that no gate does. A `run` entry can also
+ * have `needs`: the environment variables of the gate (NEEDS). An empty list of files skips nothing,
+ * as in CI.
  */
 export function plan(
   files,
@@ -255,10 +261,10 @@ export function plan(
       .replaceAll('<base>', base)
       .replaceAll('<pr-base>', prBase)
       .replaceAll('<image>', image);
-    if (jobs.length === 0 || jobs.some(needed)) run.push({ command, reason: because(jobs) });
-    else skip.push({ command, reason: unaffected(jobs) });
     const needs = NEEDS.get(text);
-    if (needs && jobs.some(needed)) run.at(-1).needs = needs;
+    if (jobs.length === 0 || jobs.some(needed)) {
+      run.push({ command, reason: because(jobs), ...(needs && { needs }) });
+    } else skip.push({ command, reason: unaffected(jobs) });
   }
   const hooks = [];
   for (const [job, ids] of HOOKS) {

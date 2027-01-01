@@ -61,9 +61,19 @@ describe('environment variables', () => {
     assert.deepEqual(of(RUST), ['SQLX_OFFLINE', 'DATABASE_URL', 'OT_TEST_SMTP_HOST']);
     assert.deepEqual(of('sqlx migrate run'), ['DATABASE_URL']);
     assert.deepEqual(of('cargo sqlx prepare'), ['DATABASE_URL']);
-    assert.deepEqual(of('curl '), ['OT_DATABASE_URL_FILE', 'OT_PUBLIC_ORIGIN']);
+    assert.deepEqual(of('curl '), ['SQLX_OFFLINE', 'OT_DATABASE_URL_FILE', 'OT_PUBLIC_ORIGIN']);
     assert.deepEqual(of('npm run test:e2e:api'), ['DATABASE_URL', 'OT_TEST_SMTP_HOST']);
     assert.deepEqual(of(PRE_COMMIT), ['SQLX_OFFLINE']);
+  });
+
+  test('each database gate says which database it needs', () => {
+    const of = (start) => [...NEEDS].find(([command]) => command.startsWith(start))[1];
+    const database = (start) => of(start).find((need) => need.startsWith('DATABASE_URL '));
+    const createdb = 'DATABASE_URL (a role with CREATEDB)';
+    assert.equal(database(RUST), createdb);
+    assert.equal(database('npm run test:e2e:api'), createdb);
+    assert.equal(database('sqlx migrate'), 'DATABASE_URL (a database that you can lose)');
+    assert.equal(database('cargo sqlx prepare'), 'DATABASE_URL (a database with the migrations)');
   });
 
   test('every key of NEEDS is a gate', () => {
@@ -90,7 +100,7 @@ describe('environment variables', () => {
     const text = report(['apps/api/src/main.rs'], 'abc', 'image', 'abc', 'origin/main');
     assert.match(
       text,
-      / {2}npm run test:e2e:api\n {6}changed: .*\n {6}needs: DATABASE_URL, OT_TEST_SMTP_HOST=127\.0\.0\.1 \(a running Mailpit\)\n/,
+      / {2}npm run test:e2e:api\n {6}changed: .*\n {6}needs: DATABASE_URL \(a role with CREATEDB\), OT_TEST_SMTP_HOST=127\.0\.0\.1 \(a running Mailpit\)\n/,
     );
   });
 
