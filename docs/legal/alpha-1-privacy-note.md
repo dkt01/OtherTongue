@@ -226,7 +226,7 @@ Each fact of the screen text was checked against `origin/main` at `de15bed` (202
 | Guest: the question, or a delete with no question | Spec section 3, first part and "No question" | No, beads OtherTongue-oacy.8 and oacy.10 |
 | Guest: "Add" sends all events with the device code, and then deletes the guest data | Spec section 3, "Add", section 2, rule 1, and section 5, "Requests" | No, beads OtherTongue-oacy.8 and oacy.10 |
 | Guest: for a setting, the latest choice counts | Spec section 3, "Result" | No, bead OtherTongue-oacy.8 |
-| Guest: original times, up to 365 days before the account creation | Spec section 7 | No, bead OtherTongue-oacy.14. The limit is 1 day now |
+| Guest: original times, up to 365 days before the account creation | Spec section 7 | Yes (`apps/api/src/sync/store.rs`, `insert`) |
 | Guest: a copy that is not complete: the app tries again at each start and each sign-in; after 18 months, it deletes the data the next time it opens, or earlier after `410` | Spec section 3, "Add", and section 4, rule 3 | No, bead OtherTongue-oacy.8 |
 | Guest: what "Discard" deletes | Spec section 3, "Discard", and section 4, rule 1 | No, beads OtherTongue-oacy.8 and oacy.10 |
 | Guest: "Delete my progress", and what stays | Spec section 4, rule 1 | No, beads OtherTongue-oacy.7 and oacy.15 |
