@@ -2587,7 +2587,7 @@ node scripts/cleanup-apply.mjs --help       # the options and exit codes
 
 | Exit code | Meaning |
 |---|---|
-| 0 | Done, also if an id of `--bead` has no worktree. |
+| 0 | Done. An id of `--bead` with no worktree also gives 0, but only if `bd` gave no warning. |
 | 1 | A removal failed, or the command could not run. |
 | 2 | Wrong option. |
 | 3 | A worktree of `--bead` is kept, or an id of `--bead` is not known. |
