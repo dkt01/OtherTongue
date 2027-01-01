@@ -23,7 +23,7 @@ export function rows(change: (row: Row) => void = () => {}): Row[] {
 /**
  * Serves one pack version to the installer (pack.ts). In WebKit a route misses the requests of a
  * page that a service worker controls, so `fetch` of the page answers them there (servePack). That
- * answer stays after `page.unroute`, and also with no network.
+ * answer stays after `page.unroute`. It stops while the page has no network.
  */
 export async function serveCourse(page: Page, records: Row[] = rows(), files: Clips = {}) {
   const { manifest, pack } = buildPack(records, 1, files);
