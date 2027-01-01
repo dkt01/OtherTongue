@@ -209,7 +209,7 @@ An overlay for a short task that belongs to the page below: "Report a problem", 
 | Scrim | `--c-color-scrim` on the page below | The same |
 
 1. The sheet is a native modal `dialog`. The page below is inert while it is open.
-2. When it opens, the focus goes to its title or its first control. When it closes, the focus goes back to the control that opened it. If no control opened it (rule 8), the focus goes to the title of the page below: the `h1`, with `tabindex="-1"`. The focus never goes to the body element.
+2. When it opens, the focus goes to its title or its first control. When it closes, the focus goes back to the control that opened it. If no control opened it (rule 8), the focus goes to the title of the page below: the `h1`, with `tabindex="-1"`. The focus never goes to the body element. The one exception is the sheet ["Go to a letter"](content.md#sheet-go-to-a-letter) when the page below changes: its rule 11 gives the focus.
 3. The Escape key and the button "Close" close it. A press on the scrim does not close it. The one exception is the sheet ["Go to a letter"](content.md#sheet-go-to-a-letter): a press on its scrim closes it. Reason: the learner opened that sheet, it has no field, and a close stores nothing and loses nothing. A sheet with a form can lose the text of the learner, and "What's new" stores the release as seen ([R21](../changing-the-standard.md#open-decisions)).
 4. Motion: the sheet moves in from its edge, and the scrim fades in ([Motion](../motion.md#named-motions)).
 5. With forced colors the sheet has an edge of `CanvasText`. The token `--c-color-scrim` is then `Canvas`. The sheet sets an opacity of 70% on its scrim layer, in its own forced-colors rule.

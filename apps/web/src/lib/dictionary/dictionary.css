@@ -238,17 +238,131 @@
   z-index: 3;
 }
 
-/* The letter heading. The side padding does not grow with the text. */
+/*
+ * The letter heading (components/content.md, "Letter heading"). It has the fill of the page, so no
+ * row shows through it while it is pinned. The fill also covers the room at the sides of the
+ * letter part, where the focus ring of a row is. It starts 1px above the heading: the list can be
+ * at a part of a px, and the browser then draws the pinned heading 1px below the top of the part
+ * that scrolls.
+ */
 .path .letter-part h2 {
+  position: relative;
+  z-index: 1;
+  margin: 0 0 var(--c-space-2);
+  background: var(--s-color-bg);
+}
+
+.path .letter-part h2::before {
+  content: '';
+  position: absolute;
+  inset: -1px -6px 0;
+  z-index: -1;
+  background: var(--s-color-bg);
+}
+
+/*
+ * Pinned (layout-navigation.md, "Pinned parts", rule 9): the heading stays at the top of the part
+ * that scrolls while the words of its letter are in view. WordList.svelte sets `pins` only while
+ * the bars and one heading take 50% or less of the visible viewport height. The heading is never
+ * pinned while the bars of the page shell are not.
+ */
+.path[data-pinned='true'] .pins .letter-part h2 {
+  position: sticky;
+  top: 0;
+}
+
+/*
+ * While the bars are pinned, the part that scrolls has a `scroll-padding-top` for the focus ring of
+ * a control (path.css). This margin takes that padding away for 2 parts:
+ * - The heading button. A pinned heading is in that padding. Without the margin, a browser moves
+ *   the list by the padding when a pinned heading button gets the focus. The ring of the button is
+ *   inside it, so the button needs no room.
+ * - The letter part. After a press on a letter of the sheet, its start is at the top of the part
+ *   that scrolls (spec dictionary.md section 16.6, rule 5), also after its heading button has the
+ *   focus.
+ */
+.path[data-pinned='true'] .letter-part,
+.path[data-pinned='true'] button.letter-head {
+  scroll-margin-top: calc(-1 * var(--c-space-2));
+}
+
+/*
+ * The box of the heading: the `h2` of a short list, or the button "Go to a letter" in the `h2`. A
+ * row that wraps: with large text, the action goes to a second line, with the same gap above it.
+ * The side padding does not grow with the text.
+ */
+.path .letter-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--c-space-2);
   min-height: var(--c-size-control);
-  margin: 0 0 var(--c-space-2);
   padding: var(--c-space-1) min(var(--c-space-3), 12px);
+  border: 0;
   border-bottom: var(--c-shape-line-thin) solid var(--s-color-line-soft);
-  background: var(--s-color-bg);
+}
+
+.path button.letter-head {
+  width: 100%;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* The ring is inside the button: the edge of the part that scrolls cuts a ring that is outside. */
+.path button.letter-head:focus-visible {
+  outline-offset: calc(-1 * var(--c-shape-focus-width));
+}
+
+/* The action. The underline is the sign that the heading is a control, also with forced colors. */
+.path .letter-head .go {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--c-space-1);
+  margin-inline-start: auto;
+  color: var(--s-color-accent-text);
+  font-size: var(--c-type-size-small);
+  font-weight: var(--c-type-weight-emphasis);
+  line-height: var(--c-type-leading-heading);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Hover and pressed have one look. The heading does not get smaller: a pinned heading is on top of
+   the rows, and a smaller one shows the rows at its sides. */
+@media (hover: hover) {
+  .path button.letter-head:hover {
+    background: var(--s-color-surface);
+  }
+
+  .path button.letter-head:hover .go {
+    text-decoration-thickness: var(--c-shape-line);
+  }
+}
+
+.path button.letter-head:active {
+  background: var(--s-color-surface);
+}
+
+.path button.letter-head:active .go {
+  text-decoration-thickness: var(--c-shape-line);
+}
+
+/*
+ * The focus ring of a row is fully in view when the row gets the focus: it has room above and
+ * below the row. While the heading is pinned, the room above also has the height of the heading,
+ * so the row stops below it (WCAG 2.4.11). WordList.svelte gives that height.
+ */
+.path .word-list .result {
+  --_ring: calc(var(--c-shape-focus-width) + var(--c-shape-focus-gap));
+  scroll-margin-block: var(--_ring);
+}
+
+.path[data-pinned='true'] .pins .result {
+  scroll-margin-top: calc(var(--_head, var(--c-size-control)) + var(--_ring));
 }
 
 .path .letter-part .letter {
@@ -283,6 +397,262 @@
 
 .path .list-end {
   margin: var(--c-space-4) 0 var(--c-space-2);
+}
+
+/* --- The sheet "Go to a letter" (components/content.md; components/feedback.md, "Sheet and side
+   panel") --- */
+
+/* Its class is `jump`: the class `letters` is the grid of the Script page (../path/path.css). */
+
+/*
+ * At the bottom edge of a phone, and a side panel on desktop. The values are those of the sheet
+ * "Report a problem" (../report/ReportSheet.svelte). Each rule names the class, so that it has more
+ * weight than the rules of a dialog in auth.css.
+ *
+ * WordList.svelte measures the bar and gives its height in `--_head`. The height is not a fixed
+ * value: with large text in a narrow sheet, the title has 3 lines in a wide font. The bar stays at
+ * the top only while it takes 25% of the sheet or less (rule 6 of the sheet). In a lower sheet,
+ * `top` is negative and the bar scrolls away with the letters. A letter that gets the focus does
+ * not stop under the part of the bar that stays.
+ */
+.path dialog.jump {
+  --_bar: var(--_head, 3.6rem);
+  --_low: calc(100% - 4 * var(--_bar));
+  --_ring: calc(var(--c-shape-focus-width) + var(--c-shape-focus-gap));
+  width: 100%;
+  max-width: 100%;
+  max-height: 94dvh;
+  margin: auto 0 0;
+  padding: 0;
+  border: 0;
+  border-top: var(--c-shape-line) solid var(--s-color-line);
+  border-radius: var(--c-shape-radius-card) var(--c-shape-radius-card) 0 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-padding-top: max(0px, min(var(--_bar), var(--_low) + var(--_bar)));
+  background: var(--s-color-bg);
+  color: var(--s-color-text);
+  font-size: var(--c-type-size-body);
+  font-weight: var(--c-type-weight-body);
+  line-height: var(--c-type-leading-body);
+  text-align: start;
+}
+
+/* The bar and the letters fill the sheet: no press in the sheet has the dialog as its target. */
+.path dialog.jump[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+/* An older browser gives `::backdrop` no custom property of the root element (rule 7). */
+.path dialog.jump::backdrop {
+  background: var(--c-color-scrim, #0000008c);
+}
+
+@media (min-width: 48rem) {
+  .path dialog.jump {
+    width: min(var(--c-layout-width-sheet), 100%);
+    height: 100dvh;
+    max-height: none;
+    margin: 0 0 0 auto;
+    border-top: 0;
+    border-left: var(--c-shape-line) solid var(--s-color-line);
+    border-radius: 0;
+  }
+}
+
+/*
+ * The sides do not grow with the text (rule 9 of the sheet). Above and below "Close" is room for
+ * its focus ring: the sheet cuts a ring that is above its top edge.
+ */
+.path .jump .bar {
+  position: sticky;
+  top: min(0px, var(--_low));
+  z-index: 1;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--c-space-2);
+  padding: max(var(--c-space-1), var(--_ring)) min(var(--c-space-3), 12px)
+    max(var(--c-space-1), var(--_ring)) min(var(--c-space-4), 16px);
+  border-bottom: var(--c-shape-line-thin) solid var(--s-color-line-soft);
+  background: var(--s-color-bg);
+}
+
+/*
+ * "Close" has the focus from the keyboard: the bar is fully in view, also in a low sheet where it
+ * scrolls away with the letters (WCAG 2.4.11). Not after a press of a pointer: the bar of a low
+ * sheet then scrolls with the letters, while "Close" still has the focus from the open.
+ */
+.path .jump .bar:has(:focus-visible) {
+  top: 0;
+}
+
+.path .jump h2 {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--c-type-size-section);
+  font-weight: var(--c-type-weight-strong);
+  line-height: var(--c-type-leading-section);
+}
+
+/* Each button has room for its focus ring when it comes into view. */
+.path .jump button {
+  scroll-margin-block: var(--_ring);
+  border: var(--c-shape-line) solid var(--s-color-line);
+  background: var(--s-color-card);
+  color: var(--s-color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* "Close" is a second button (components/actions.md, "Button"). */
+.path .jump .bar button {
+  flex: none;
+  min-width: var(--c-size-target);
+  min-height: var(--c-size-control);
+  padding: var(--c-space-2) min(var(--c-space-4), 16px);
+  border-radius: var(--c-shape-radius-control);
+  font-weight: var(--c-type-weight-control);
+  line-height: var(--c-type-leading-heading);
+}
+
+/*
+ * The letters: columns of 4.25rem or more. In a narrow sheet with large text, 2 columns of that
+ * width do not fit, and each column is then narrower. So the grid always has 2 columns or more.
+ */
+.path .jump ul {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(4.25rem, (100% - var(--c-space-2)) / 2), 1fr)
+  );
+  flex: 1 0 auto;
+  align-content: start;
+  gap: var(--c-space-2);
+  margin: 0;
+  padding: var(--c-space-2) min(var(--c-space-4), 16px) var(--c-space-4);
+  list-style: none;
+}
+
+/* A letter is above its count. A long count wraps, and no button has a fixed width. */
+.path .jump li button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  width: 100%;
+  min-height: var(--c-size-control-large);
+  padding: var(--c-space-1);
+  border-radius: var(--c-shape-radius-small);
+  line-height: var(--c-type-leading-title);
+}
+
+.path .jump .letter {
+  font-size: var(--c-type-size-strong);
+  font-weight: var(--c-type-weight-title);
+}
+
+.path .jump .count {
+  font-size: var(--c-type-size-micro);
+  font-weight: var(--c-type-weight-emphasis);
+  color: var(--s-color-text-muted);
+}
+
+/*
+ * The letter of the heading that opened the sheet. Its underline is the sign that is not a color:
+ * the edge of each other letter is only 1px thinner (rule 10 of the sheet "Go to a letter").
+ */
+.path .jump [aria-current='true'] {
+  border: var(--c-shape-line-strong) solid var(--s-color-accent);
+  background: var(--s-color-accent-soft);
+}
+
+.path .jump [aria-current='true'] .letter {
+  text-decoration: underline;
+  text-decoration-thickness: var(--c-shape-line-strong);
+  text-underline-offset: 0.2em;
+}
+
+.path .jump [aria-current='true'] .count {
+  color: var(--s-color-text);
+}
+
+@media (hover: hover) {
+  .path .jump button:hover {
+    border-color: var(--s-color-text);
+  }
+}
+
+@media (forced-colors: active) {
+  /* The fill of the sheet does not show, so the sheet has an edge on each side. The scrim is
+     `Canvas`, and the page below stays in view through it. */
+  .path dialog.jump {
+    border: var(--c-shape-line) solid CanvasText;
+  }
+
+  .path dialog.jump::backdrop {
+    background: var(--c-color-scrim, Canvas);
+    opacity: 0.7;
+  }
+
+  /* Forced colors paint no fill: the current letter keeps one, with its underline of 3px. Its
+     focus ring has the text color, so the ring shows beside the fill. */
+  .path .jump [aria-current='true'] {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+    outline-color: CanvasText;
+  }
+
+  .path .jump [aria-current='true'] .count {
+    color: inherit;
+  }
+}
+
+/*
+ * Motion 11 (docs/design-standard/motion.md), as in "Report a problem": the sheet moves up from
+ * the bottom edge of a phone, and in from the right edge on desktop. The scrim fades in. The
+ * keyframes are in app.css. To close has no motion: WordList.svelte takes the sheet out of the
+ * page when the dialog closes. Motion 6: a button of the sheet gets smaller while it is pressed.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .path dialog.jump[open] {
+    --_motion-from: translateY(100%);
+    --_motion-o: 1;
+    animation: from var(--c-motion-sheet) var(--c-ease-enter) both;
+  }
+
+  .path dialog.jump[open]::backdrop {
+    animation: fade var(--c-motion-sheet) var(--c-ease-fade) both;
+  }
+
+  .path .jump button {
+    transition: transform var(--c-motion-press) var(--c-ease-enter);
+  }
+
+  .path .jump button:active {
+    transform: scale(var(--c-motion-press-scale));
+  }
+
+  @media (min-width: 48rem) {
+    .path dialog.jump[open] {
+      --_motion-from: translateX(100%);
+    }
+  }
+}
+
+/* Reduced motion: one fade to open. A pressed button has the hover look. */
+@media (prefers-reduced-motion: reduce) {
+  .path dialog.jump[open],
+  .path dialog.jump[open]::backdrop {
+    animation: fade var(--c-motion-fade) var(--c-ease-fade) both;
+  }
+
+  .path .jump button:active {
+    border-color: var(--s-color-text);
+  }
 }
 
 /* The error of the chunk of the word list (components/feedback.md, "Error block", rule 6). */
