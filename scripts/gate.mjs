@@ -10,7 +10,8 @@
 // gate-slots.mjs. While memory is low, it also waits until no other heavy gate runs. It also
 // waits for a short time after another heavy gate starts. Both waits need the memory check of
 // gate-room.mjs. Then it warns if the machine has little free disk or memory.
-// CI does neither. A run that waited 1 s or more says how long, next to its last line.
+// CI does neither. With the short output, a run that waited 1 s or more says how long, next to its
+// last line.
 import { spawn } from 'node:child_process';
 import {
   closeSync,

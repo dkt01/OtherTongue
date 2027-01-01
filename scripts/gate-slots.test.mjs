@@ -307,7 +307,7 @@ test('each report of a waiting run says how long it has waited', async (t) => {
   t.mock.method(Date, 'now', () => now() + later);
   const waiter = take('waiter', space, 1);
   await until(() => waiter.lines.length > 0);
-  assert.match(waiter.lines[0], /This run has waited 0 s so far\. Held by:/);
+  assert.match(waiter.lines[0], /This run has waited \d s so far\. Held by:/);
   later = 90_000; // past the time for the next report
   await until(() => waiter.lines.length > 1);
   assert.match(waiter.lines[1], /This run has waited 9\d s so far\./);

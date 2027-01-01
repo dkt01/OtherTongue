@@ -409,9 +409,9 @@ Each `run:` step of a pull request job in `ci.yml` must be in `GATES`, `CI_ONLY`
 
 | Result | What the command prints |
 |---|---|
-| Pass | `gate: <name> runs. Full log: <path>`, then the output without the lines in the list below, then `gate: <name> passed.` |
-| Failure, log of 25,000 characters or less | The `runs` line, then the whole output, then `gate: <name> FAILED (exit code <n>). Full log: <path>`. |
-| Failure, longer log | The `runs` line, one line that says that passing lines are left out, then the output without them, then the `FAILED` line. Every other line stays as it is, so you do not need a second run. |
+| Pass | `gate: <name> runs. Full log: <path>`, then the output without the lines in the list below, then the wait line (when the run waited 1 s or more), then `gate: <name> passed.` |
+| Failure, log of 25,000 characters or less | The `runs` line, then the whole output, then the wait line (when the run waited 1 s or more), then `gate: <name> FAILED (exit code <n>). Full log: <path>`. |
+| Failure, longer log | The `runs` line, one line that says that passing lines are left out, then the output without them, then the wait line (when the run waited 1 s or more), then the `FAILED` line. Every other line stays as it is, so you do not need a second run. |
 
 A long run, such as `npm test`, needs a longer timeout in an agent tool, or a run in the background ([Test time and shorter runs](#test-time-and-shorter-runs)). The first line that it prints gives the log path.
 
@@ -449,7 +449,7 @@ At most 3 heavy gates run at the same time on one machine, across all sessions a
 - `npm test`, `npm run test:e2e`, `test:e2e:shard`, `test:e2e:select`, `test:e2e:api` and `test:e2e:stack` take a slot. No other action is needed.
 - For Rust and pre-commit, put `node scripts/gate.mjs` before the command, as in [Check and test](#check-and-test).
 - A command that does not run through the script takes no slot. A plain `git commit` and a bare `pre-commit run` take no slot.
-- While all slots are in use, the command waits and prints each holder: process id, start time (UTC), command and worktree. It prints them again each minute. Each of these reports also says how long the run has waited so far. When the wait ends, it says that the command starts now. If the run waited 1 s or more, the [short output](#gate-output) also gives that time immediately before the last line, for a pass and for a failure. The command can also [wait after it gets a slot](#room-for-the-gates). The wait counts toward the timeout of an agent tool. If a tool timeout stops a waiting command, run the same command again.
+- While all slots are in use, the command waits and prints each holder: process id, start time (UTC), command and worktree. It prints them again each minute. Each of these reports also says how long the run has waited so far. When the wait ends, it says that the command starts now. In the [short output](#gate-output), a run that waited 1 s or more also gives that time before the last line. This applies to a pass and to a failure. The command can also [wait after it gets a slot](#room-for-the-gates). The wait counts toward the timeout of an agent tool. If a tool timeout stops a waiting command, run the same command again.
 - The operating system frees the slot when the gate process ends, also when it is killed. A killed gate can leave its command running, so more than 3 can run for that time.
 - [`OT_GATE_SLOTS`](configuration.md#development-and-tests) sets the number of slots. `0` turns the limit off. A wrong value gives 3 and a message. Use the same value in all sessions.
 
