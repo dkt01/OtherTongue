@@ -623,21 +623,39 @@ const expectScrolled = (page: Page, to: number, where = 'the page') =>
 const savedPosition = (page: Page) =>
   page.evaluate((key) => (history.state as Record<string, unknown> | null)?.[key], SCROLL_KEY);
 
-/** The test course with one more word. Its dictionary entry is longer than the window. */
+/** A word with a dictionary entry that is longer than the window. */
 const LONG_WORD = 'te-long';
-const dictionaryRows = () => [
-  ...rows(),
-  {
-    id: LONG_WORD,
-    type: 'lexeme',
-    script: 'పదం',
-    romanization_iso15919: 'padam',
-    romanization_casual: ['padam'],
-    gloss_en: Array.from({ length: 25 }, (_, line) => `sample meaning ${line} of the long word`),
-    part_of_speech: 'noun',
-    verification: 'native-verified',
-  },
-];
+/** The query that finds more results than the window can show. */
+const MANY_QUERY = 'akka';
+
+/**
+ * A dictionary row of the tests. It is test data, and the app does not ship it. No native speaker
+ * reviewed its Telugu text, so the row does not say `native-verified`.
+ */
+const testWord = (id: string, script: unknown, roman: string, gloss: string[]) => ({
+  id,
+  type: 'lexeme',
+  script,
+  romanization_iso15919: roman,
+  romanization_casual: [roman],
+  gloss_en: gloss,
+  part_of_speech: 'noun',
+  verification: 'agent-checked',
+});
+
+/** The test course with the long word, and with 30 more rows for one word of the course. */
+function dictionaryRows() {
+  const course = rows();
+  const { script } = course.find((row) => row.id === 'te-akka')!;
+  const meanings = Array.from({ length: 25 }, (_, line) => `sample meaning ${line} of the word`);
+  return [
+    ...course,
+    testWord(LONG_WORD, 'పదం', 'padam', meanings),
+    ...Array.from({ length: 30 }, (_, row) =>
+      testWord(`te-many-${row}`, script, MANY_QUERY, [`test row ${row}`]),
+    ),
+  ];
+}
 
 /**
  * Where the focus is: on no control, or on a control that shows fully in the window and in the
@@ -838,9 +856,8 @@ for (const [layout, viewport] of [
       await expectScrolled(page, to);
     });
 
-    test('"Back" from a word shows the results of the Dictionary at their top again', async ({
-      page,
-    }) => {
+    /** Opens the Dictionary with the results of a query. The page is at its top. */
+    async function openResults(page: Page, query: string) {
       // "Only learned words" is off, as the learner can set it.
       await page.evaluate(async () => {
         const db = await window.otEventLog!.database();
@@ -850,42 +867,50 @@ for (const [layout, viewport] of [
       await expect(h1(page)).toHaveText('Dictionary');
       await expect(shell(page)).toHaveAttribute('data-pinned', pinned);
       // The query comes with no focus on the field: a focus can scroll the page.
-      await field(page).evaluate((input: HTMLInputElement) => {
-        input.value = 'padam';
+      await field(page).evaluate((input: HTMLInputElement, text) => {
+        input.value = text;
         input.dispatchEvent(new Event('input', { bubbles: true }));
-      });
-      const word = page.locator('.results a').filter({ hasText: 'పదం' });
-      await expect(word).toHaveCount(1);
+      }, query);
+      await expect(page.locator('.results a').first()).toBeVisible();
       await settlePage(page);
       // The learner did not scroll the results.
       expect(await scrolled(page)).toBe(0);
-      // How far the page must scroll from its top to show all of the row. Pinned, the row is in
-      // view at the top. In the small window that pins nothing, it is below the window.
-      const rowNeeds = await word.evaluate((row) => {
-        const view = document.querySelector('main')!.getBoundingClientRect();
-        const end = Math.min(view.bottom, innerHeight);
-        return Math.max(0, Math.ceil(row.getBoundingClientRect().bottom - end));
-      });
-      if (layout === 'pinned') expect(rowNeeds).toBe(0);
+    }
+
+    test('"Back" from a word shows the results of the Dictionary at their top again', async ({
+      page,
+    }) => {
+      await openResults(page, 'padam');
+      const word = page.locator('.results a').filter({ hasText: 'పదం' });
+      await expect(word).toHaveCount(1);
+      // Pinned, all of the row shows while the page is at its top. In the small window that pins
+      // nothing, no part of the row shows there: the row is below the window.
+      const rowShows = layout === 'pinned';
+      if (rowShows) await expect(word).toBeInViewport({ ratio: 1 });
+      else await expect(word).not.toBeInViewport();
+      const main = page.getByRole('main');
       /**
-       * The results show from their top. Pinned, the page is at 0 px. In the small window, the
-       * row that has the focus must be in view: the page scrolled only as far as the row needs.
+       * The results show from their top. The row that opened the word has the focus if it shows
+       * there (dictionary spec, section 11.3, rule 10). If no part of it shows, `main` has the
+       * focus and the name of the page, and the page does not scroll to the row.
        */
       const expectResultsAtTop = async () => {
         await expect(h1(page)).toHaveText('Dictionary');
-        await expect(word).toBeFocused();
-        await expect.poll(() => focusPlace(page)).toBe('in view');
-        if (rowNeeds === 0) return expectScrolled(page, 0, 'the results');
-        // 16 px: the page keeps a small space between the row and the end of the part in view.
-        await expect.poll(() => scrolled(page), 'the results').toBeLessThanOrEqual(rowNeeds + 16);
+        await expect(rowShows ? word : main).toBeFocused();
+        if (rowShows) expect(await focusPlace(page)).toBe('in view');
+        else await expect(main).toHaveAccessibleName('Dictionary');
+        await expectScrolled(page, 0, 'the results');
       };
 
+      // With no scroll to the row: the small window must stay at the top of the results.
       await leave(word);
       await expect(page).toHaveURL(`/dictionary/${LONG_WORD}`);
       await expect(h1(page)).toHaveText('పదం');
       await expect(h1(page)).toBeFocused();
-      const to = await scrollPage(page, rowNeeds + 300);
-      expect(to).toBe(rowNeeds + 300);
+      // The title has the focus before the word loads. The last meaning comes with the word.
+      await expect(main).toContainText('sample meaning 24 of the word');
+      const to = await scrollPage(page, 300);
+      expect(to).toBe(300);
       await expect.poll(() => savedPosition(page)).toBe(to);
       await expect(h1(page)).not.toBeInViewport();
 
@@ -899,10 +924,68 @@ for (const [layout, viewport] of [
       await page.goForward();
       await expect(h1(page)).toHaveText('పదం');
       await expectScrolled(page, to, 'the word');
-      await expect(page.getByRole('main')).toBeFocused();
-      await expect(page.getByRole('main')).toHaveAccessibleName('పదం');
+      await expect(main).toBeFocused();
+      await expect(main).toHaveAccessibleName('పదం');
       await page.goBack();
       await expectResultsAtTop();
+    });
+
+    test('"Back" to the results keeps their position, also far from the row that opened a word', async ({
+      page,
+    }) => {
+      await openResults(page, MANY_QUERY);
+      const word = page.locator('.results a').first();
+      const main = page.getByRole('main');
+      // The learner brings the row into view, as for a press. The small window scrolls for it.
+      await word.scrollIntoViewIfNeeded();
+      await expect(word).toBeInViewport({ ratio: 1 });
+      const at = await scrolled(page);
+      await expect.poll(() => savedPosition(page)).toBe(at);
+      const address = await word.getAttribute('href');
+      await word.click();
+      await expect(page).toHaveURL(address!);
+      await expect(h1(page)).toBeFocused();
+
+      // The row shows at the saved position, so it gets the focus (dictionary spec, section
+      // 11.3, rule 10). "Forward" and a second "Back" do the same.
+      for (const again of [false, true]) {
+        if (again) {
+          await page.goForward();
+          await expect(page).toHaveURL(address!);
+          await expect(h1(page)).toBeFocused();
+        }
+        await page.goBack();
+        await expect(h1(page)).toHaveText('Dictionary');
+        await expect(word).toBeFocused();
+        await expect(word).toBeInViewport({ ratio: 1 });
+        expect(await focusPlace(page)).toBe('in view');
+        await expectScrolled(page, at, 'the results');
+      }
+
+      // The learner scrolls far from that row, and goes to another place. The wheel ends the
+      // return to the position, as each input of the learner does.
+      await page.mouse.move(180, 150);
+      await page.mouse.wheel(0, 40);
+      await expect.poll(() => scrolled(page)).toBeGreaterThan(at);
+      const far = await scrollPage(page, at + 900);
+      expect(far).toBe(at + 900);
+      await expect(word).not.toBeInViewport();
+      await expect.poll(() => savedPosition(page)).toBe(far);
+      await leave(place(page, 'You'));
+      await expect(h1(page)).toHaveText('You');
+
+      // The Dictionary still has the mark of the row. No part of the row shows at the saved
+      // position, so the page stays there, and `main` has the focus and the name of the page.
+      await page.goBack();
+      await expect(h1(page)).toHaveText('Dictionary');
+      await expectScrolled(page, far, 'the results');
+      await expect(main).toBeFocused();
+      await expect(main).toHaveAccessibleName('Dictionary');
+      await settlePage(page);
+      await expectScrolled(page, far, 'the results');
+      await expect(main).toBeFocused();
+      await expect(word).not.toBeInViewport();
+      await expect.poll(() => savedPosition(page)).toBe(far);
     });
 
     test.describe('with the service worker', () => {

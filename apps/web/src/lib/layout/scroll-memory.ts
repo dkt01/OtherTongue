@@ -34,12 +34,15 @@
  *    `WAIT_MS` after its start at the latest.
  * 5. The learner wins. A key, a wheel, a touch that moves, a press of a pointer or a click ends
  *    the goal. Assistive technology can send a click with no key and no press of a pointer. The
- *    goal also ends when the address changes: it is the goal of another entry.
+ *    goal also ends when another page shows with no click and no `popstate`: the address is new,
+ *    and the entry does not have the position of the goal. An entry that gets a new address and
+ *    keeps its state is the same entry, and its goal stays.
  * 6. While a goal is there, no position is saved: the scroll events are from this module, or from
  *    content that arrives. When the goal ends, the position of the page is saved. If the goal
- *    ends before its content is there, the saved position stays until the next scroll (`held`).
- * 7. The control that has the focus is in view when the page is at the goal (`showFocused`;
- *    docs/design-standard/accessibility.md, "Focus", rule 12).
+ *    ends before its content is there, the saved position stays until the learner scrolls the
+ *    page away from the position where the goal ended (`held`).
+ * 7. The focus is in view when the page is at the goal, and the page stays at the goal
+ *    (`showFocused`; docs/design-standard/accessibility.md, "Focus", rule 12).
  * 8. A scroll that the page makes itself is not undone while the range stays the same. So a title
  *    that gets the focus comes into view (docs/design-standard/accessibility.md, "Focus", rule 4).
  */
@@ -94,8 +97,8 @@ function attach(box: HTMLElement, ready: () => boolean): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   /** The address of the entry that the position is for. It is not saved to another entry. */
   let address = '';
-  /** The goal ended before its content was there (rule 6). */
-  let held = false;
+  /** Where the page was when a goal ended before its content was there (rule 6). Else -1. */
+  let held = -1;
 
   function save(): void {
     clearTimeout(timer);
@@ -117,15 +120,17 @@ function attach(box: HTMLElement, ready: () => boolean): () => void {
   }
 
   function scrolled(): void {
-    if (goal !== null) return;
-    held = false;
+    // Rule 6. The scroll event of `showFocused` comes after the goal ended. It is not a scroll
+    // of the learner: the page is where the goal ended.
+    if (goal !== null || position() === held) return;
+    held = -1;
     address = location.href;
     rest(save);
   }
 
   /** Saves the position for the entry that shows, with no rest: the learner can leave it now. */
   function saveNow(): void {
-    if (goal !== null || held) return;
+    if (goal !== null || held >= 0) return;
     address = location.href;
     save();
   }
@@ -134,7 +139,7 @@ function attach(box: HTMLElement, ready: () => boolean): () => void {
   function keep(): void {
     timer = undefined;
     if (typeof history.state?.[SCROLL_KEY] === 'number') return;
-    held = false;
+    held = -1;
     saveNow();
   }
 
@@ -150,40 +155,50 @@ function attach(box: HTMLElement, ready: () => boolean): () => void {
 
   /**
    * Rule 7. After "Back", a page gives the focus to its title, or to the control that opened the
-   * page before. At the goal, that control can be out of view.
-   * - No part of the title shows: the box takes the focus, and the title gives the box its name
-   *   for that time. The box is in view at each position, and it is the target of "Skip to
-   *   content". The page does not go back to its top for a title.
-   * - Each other case: the control keeps the focus. It comes fully into view, with the smallest
-   *   scroll.
+   * page before: the row of a word. At the goal, that control can be out of view.
+   * - A part of the control shows: it keeps the focus. It comes fully into view, with the
+   *   smallest scroll.
+   * - No part of it shows: the box takes the focus, and the title gives the box its name for that
+   *   time. The box is in view at each position, and it is the target of "Skip to content". The
+   *   page does not leave the goal for a title, or for a row that the learner scrolled away from.
    */
   function showFocused(): void {
     const control = document.activeElement;
     if (!control || control === box || !box.contains(control)) return;
-    const title = box.querySelector('h1');
-    if (control === title) {
-      const view = box.getBoundingClientRect();
-      const { top, bottom } = title.getBoundingClientRect();
-      if (bottom <= Math.max(view.top, 0) || top >= Math.min(view.bottom, window.innerHeight)) {
-        title.id ||= TITLE_ID;
-        box.setAttribute('aria-labelledby', title.id);
-        // A later page in this box can have another title.
-        box.addEventListener('blur', () => box.removeAttribute('aria-labelledby'), { once: true });
-        box.focus({ preventScroll: true });
-        return;
-      }
+    const view = box.getBoundingClientRect();
+    const { top, bottom } = control.getBoundingClientRect();
+    if (bottom > Math.max(view.top, 0) && top < Math.min(view.bottom, window.innerHeight)) {
+      control.scrollIntoView({ block: 'nearest' });
+      return;
     }
-    control.scrollIntoView({ block: 'nearest' });
+    const title = box.querySelector('h1');
+    if (title) {
+      title.id ||= TITLE_ID;
+      box.setAttribute('aria-labelledby', title.id);
+    }
+    box.focus({ preventScroll: true });
+  }
+
+  /**
+   * The box loses the focus: a later page in this box can have another title. The event also
+   * comes when the window loses the focus. The box is the active element then, and keeps its name.
+   */
+  function unnamed(): void {
+    if (document.activeElement !== box) box.removeAttribute('aria-labelledby');
   }
 
   /** One frame of rules 3 and 4. */
   function step(): void {
     if (goal === null) return;
     if (location.href !== address) {
-      // Rule 5. Another entry shows, with no `popstate` and no click.
-      goal = null;
-      rest(keep);
-      return;
+      if (history.state?.[SCROLL_KEY] !== goal) {
+        // Rule 5. Another page shows, with no `popstate` and no click.
+        goal = null;
+        rest(keep);
+        return;
+      }
+      // The same entry has a new address: a word of the Dictionary got the address of its lexeme.
+      address = location.href;
     }
     const time = performance.now();
     let complete = false;
@@ -210,9 +225,9 @@ function attach(box: HTMLElement, ready: () => boolean): () => void {
   /** The goal ends: rule 6. The page can be at another position than the saved one. */
   function finish(): void {
     if (goal === null) return;
-    held = !ready() || range() < goal;
+    held = !ready() || range() < goal ? position() : -1;
     goal = null;
-    if (!held) scrolled();
+    if (held < 0) scrolled();
   }
 
   /** A history entry shows. The first move is in the next frame, after the focus of the page. */
@@ -220,7 +235,7 @@ function attach(box: HTMLElement, ready: () => boolean): () => void {
     // A position that waits for its rest is of the entry before. This entry gets one: rule 2.
     rest(keep);
     cancelAnimationFrame(frame);
-    held = false;
+    held = -1;
     address = location.href;
     const saved: unknown = history.state?.[SCROLL_KEY];
     goal = typeof saved === 'number' ? saved : null;
@@ -234,6 +249,7 @@ function attach(box: HTMLElement, ready: () => boolean): () => void {
   const on = { signal: end.signal, passive: true };
   box.addEventListener('scroll', scrolled, on);
   window.addEventListener('scroll', scrolled, on);
+  box.addEventListener('blur', unnamed, on);
   window.addEventListener('popstate', arrive, on);
   // In the capture phase: before the handler that adds a history entry.
   window.addEventListener('click', clicked, { ...on, capture: true });

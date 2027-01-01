@@ -592,6 +592,43 @@ describe('keepScroll restores the position', () => {
     expect(saved()).toBe(100);
   });
 
+  it('not after the app put another page in the entry, with a new address and no state', () => {
+    const page = pinned(500);
+    history.replaceState({ [SCROLL_KEY]: 640 }, '');
+    start();
+    frame();
+    // "Back to the path" with no entry to go back to (App.svelte).
+    history.replaceState(null, '', '/script');
+    page.height = 2000;
+    frame();
+    expect(box.scrollTop).toBe(100);
+    expect(frames.size).toBe(0);
+    vi.advanceTimersByTime(150);
+    expect(saved()).toBe(100);
+  });
+
+  it('also after the entry got a new address and kept its state', () => {
+    const page = pinned(500);
+    history.replaceState({ otFromResults: true, [SCROLL_KEY]: 640 }, '');
+    start();
+    frame();
+    expect(box.scrollTop).toBe(100);
+    // A word of the Dictionary gets the address of its lexeme (DictionaryEntry.svelte).
+    history.replaceState(history.state, '', '/dictionary/te-word');
+    page.height = 2000;
+    frame();
+    expect(box.scrollTop).toBe(640);
+    expect(frames.size).toBe(1);
+    // The goal ends as each other one. A later scroll is saved under the new address.
+    clock = 500;
+    frame();
+    expect(frames.size).toBe(0);
+    scrollTo(box, 700);
+    vi.advanceTimersByTime(150);
+    expect(history.state).toEqual({ otFromResults: true, [SCROLL_KEY]: 700 });
+    expect(location.pathname).toBe('/dictionary/te-word');
+  });
+
   it('and drops a position that waited for its rest at "Back"', () => {
     pinned();
     start();
@@ -664,6 +701,19 @@ describe('keepScroll keeps the focus in view at the restored position', () => {
     expect(box.hasAttribute('aria-labelledby')).toBe(false);
   });
 
+  it('keeps the name of the box while the window does not have the focus', () => {
+    arriveWithTitleAt(-540, -500);
+    // The learner goes to another window. The box gets the event and stays the active element.
+    box.dispatchEvent(new FocusEvent('blur'));
+    expect(document.activeElement).toBe(box);
+    expect(box.getAttribute('aria-labelledby')).toBe(title.id);
+    // The listener is there for each later time. The name goes when another control has the focus.
+    box.dispatchEvent(new FocusEvent('blur'));
+    expect(box.getAttribute('aria-labelledby')).toBe(title.id);
+    title.focus();
+    expect(box.hasAttribute('aria-labelledby')).toBe(false);
+  });
+
   it('keeps the id of a title that has one', () => {
     box.querySelector('h1')!.id = 'dictionary-title';
     arriveWithTitleAt(-540, -500);
@@ -713,20 +763,60 @@ describe('keepScroll keeps the focus in view at the restored position', () => {
     expect(document.activeElement).toBe(box);
   });
 
-  it('keeps the focus on a control that is not the title, and brings it into view', () => {
-    const focus = vi.spyOn(box, 'focus');
+  /** The page comes back at 640 px with the focus on the row of a word, which opened a page. */
+  function arriveWithRowAt(top: number, bottom: number) {
     pinned();
     history.replaceState({ [SCROLL_KEY]: 640 }, '');
-    // The row of a word that opened the page before. No part of it shows at the position.
-    const link = box.querySelector('a')!;
-    link.scrollIntoView = vi.fn();
+    const row = box.querySelector('a')!;
+    row.scrollIntoView = vi.fn();
     start();
-    link.focus();
-    place(link, 900, 940);
+    row.focus();
+    place(row, top, bottom);
     frame();
-    expect(document.activeElement).toBe(link);
-    expect(link.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    return row;
+  }
+
+  it('keeps the focus on a row that shows partly, and brings it fully into view', () => {
+    const focus = vi.spyOn(box, 'focus');
+    // The last 20 px of the row are below the box, which ends at 500 px.
+    const row = arriveWithRowAt(480, 520);
+    expect(document.activeElement).toBe(row);
+    expect(row.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
     expect(focus).not.toHaveBeenCalled();
+    expect(box.hasAttribute('aria-labelledby')).toBe(false);
+  });
+
+  it.each([
+    ['below', 900, 940],
+    ['above', -300, -260],
+  ])('gives the focus to the box, with no scroll, when the row is %s the part in view', (...at) => {
+    // The learner scrolled away from the row before they left the page.
+    const row = arriveWithRowAt(at[1], at[2]);
+    expect(document.activeElement).toBe(box);
+    expect(row.scrollIntoView).not.toHaveBeenCalled();
+    expect(box.scrollTop).toBe(640);
+    // The box has the name of the page.
+    const title = box.querySelector('h1')!;
+    expect(title.id).not.toBe('');
+    expect(box.getAttribute('aria-labelledby')).toBe(title.id);
+    // The position stays the saved one.
+    clock = 500;
+    frame();
+    vi.advanceTimersByTime(150);
+    expect(saved()).toBe(640);
+    expect(box.scrollTop).toBe(640);
+  });
+
+  it('gives the focus to a box with no name on a page with no title', () => {
+    pinned();
+    history.replaceState({ [SCROLL_KEY]: 640 }, '');
+    box.querySelector('h1')!.remove();
+    const row = box.querySelector('a')!;
+    start();
+    row.focus();
+    place(row, 900, 940);
+    frame();
+    expect(document.activeElement).toBe(box);
     expect(box.hasAttribute('aria-labelledby')).toBe(false);
   });
 
@@ -763,6 +853,39 @@ describe('keepScroll keeps the focus in view at the restored position', () => {
     frame();
     expect(document.activeElement).toBe(box);
     expect(page.height).toBe(500);
+  });
+
+  it('and keeps the saved position when the content did not come in time and the title moves the page', () => {
+    pinned(500);
+    history.replaceState({ [SCROLL_KEY]: 640 }, '');
+    title = box.querySelector('h1')!;
+    start();
+    title.focus();
+    // The page is too short for the position: it stops at 100 px. A part of the title shows.
+    place(title, 80, 120);
+    // The browser sends the scroll event of the move after the call.
+    let sent = false;
+    title.scrollIntoView = () => {
+      box.scrollTop = 80;
+      sent = true;
+    };
+    frame();
+    expect(box.scrollTop).toBe(100);
+    expect(sent).toBe(false);
+    clock = 3000;
+    frame();
+    expect(sent).toBe(true);
+    expect(frames.size).toBe(0);
+    box.dispatchEvent(new Event('scroll'));
+    vi.advanceTimersByTime(150);
+    // The position of the short page does not replace the saved one.
+    expect(saved()).toBe(640);
+    window.dispatchEvent(new Event('pagehide'));
+    expect(saved()).toBe(640);
+    // The learner scrolls: that position is saved.
+    scrollTo(box, 40);
+    vi.advanceTimersByTime(150);
+    expect(saved()).toBe(40);
   });
 });
 
