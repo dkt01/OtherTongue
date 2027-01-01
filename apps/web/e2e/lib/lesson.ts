@@ -62,8 +62,9 @@ interface ServedPack {
  * Runs in the page: `fetch` answers the pack requests itself. A route of Playwright does not do
  * this job. In WebKit it does not see the requests of a page that a service worker controls, and
  * the worker of the app takes control at any time of a first visit (bead OtherTongue-gm6r).
+ * `serveCourse` (course.ts) uses it too.
  */
-function servePack({ version, manifest, pack, files }: ServedPack) {
+export function servePack({ version, manifest, pack, files }: ServedPack) {
   const network = window.fetch.bind(window);
   window.fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : input, location.href);

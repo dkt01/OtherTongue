@@ -18,7 +18,7 @@ const liveRegions = (page: Page) => page.locator('[aria-live="polite"][aria-atom
 /**
  * Adds the fields after the home screen has its lessons or its load error. The load error takes the
  * focus, and that can happen after a field got it. So each test serves the test course before it
- * opens the app. In WebKit the test course does not load. The keyboard does not need it.
+ * opens the app. The keyboard does not need the course itself.
  */
 async function addFields(page: Page) {
   await expect(

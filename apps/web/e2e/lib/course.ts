@@ -5,7 +5,7 @@
 import { expect, type Page } from '@playwright/test';
 import { PACK_ID } from '../../src/lib/packs/id';
 import { courseRows } from '../../src/test/course-fixtures';
-import { press } from './lesson';
+import { press, servePack } from './lesson';
 import { buildPack, type Clips } from './pack';
 
 export type { Clips };
@@ -20,7 +20,11 @@ export function rows(change: (row: Row) => void = () => {}): Row[] {
   });
 }
 
-/** Serves one pack version to the installer (pack.ts). */
+/**
+ * Serves one pack version to the installer (pack.ts). In WebKit a route misses the requests of a
+ * page that a service worker controls, so `fetch` of the page answers them there (servePack). That
+ * answer stays after `page.unroute`, and also with no network.
+ */
 export async function serveCourse(page: Page, records: Row[] = rows(), files: Clips = {}) {
   const { manifest, pack } = buildPack(records, 1, files);
   await page.route(`**/packs/${PACK_ID}/**`, (route) => {
@@ -32,6 +36,21 @@ export async function serveCourse(page: Page, records: Row[] = rows(), files: Cl
     }
     return route.fulfill({ status: 200, body: url.endsWith('manifest.json') ? manifest : pack });
   });
+  if (page.context().browser()?.browserType().name() !== 'webkit') return;
+  const served = {
+    version: 1,
+    manifest,
+    pack,
+    files: Object.fromEntries(
+      Object.entries(files).map(([path, file]) => [
+        path,
+        ('body' in file ? file.body : file).toString('base64'),
+      ]),
+    ),
+  };
+  await page.addInitScript(servePack, served);
+  // A page that is open already gets no init script before its next load.
+  await page.evaluate(servePack, served);
 }
 
 export const PHONE = { width: 360, height: 740 };
