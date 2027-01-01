@@ -292,10 +292,28 @@ test('a run waits for a slot, names the holders and starts after a release', asy
 
   await second();
   await until(() => got);
-  assert.match(third.lines.at(-1), /got heavy gate slot 2/);
+  assert.match(third.lines.at(-1), /got heavy gate slot 2 after \d+ s\. The command starts now\./);
   await first();
   await (
     await third.slot
+  )();
+});
+
+test('each report of a waiting run says how long it has waited', async (t) => {
+  const space = newSpace();
+  const release = await take('holder', space, 1).slot;
+  const now = Date.now;
+  let later = 0;
+  t.mock.method(Date, 'now', () => now() + later);
+  const waiter = take('waiter', space, 1);
+  await until(() => waiter.lines.length > 0);
+  assert.match(waiter.lines[0], /This run has waited \d s so far\. Held by:/);
+  later = 90_000; // past the time for the next report
+  await until(() => waiter.lines.length > 1);
+  assert.match(waiter.lines[1], /This run has waited 9\d s so far\./);
+  await release();
+  await (
+    await waiter.slot
   )();
 });
 

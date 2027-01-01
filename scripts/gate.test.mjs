@@ -153,6 +153,7 @@ test('a pass prints the short output and the log path, and the log has all of it
   assert.ok(run.stdout.includes('TTI run 1'));
   assert.ok(run.stdout.includes('to stderr'));
   assert.match(run.stdout, /passed\.\n$/);
+  assert.doesNotMatch(run.stdout, /gate: waited/);
   assert.equal(run.stdout.match(/Full log: .*\.log\n/g).length, 1);
 });
 
@@ -299,15 +300,49 @@ for (const [name, args, extra, status, count] of [
   });
 }
 
+// Slot names of one test only: below the real slots, and below the ports that the system gives
+// to other programs.
+const newSpace = () => 30_100 + Math.floor(Math.random() * 290) * 4;
+
+for (const [result, status] of [
+  ['passed', 0],
+  ['FAILED \\(exit code 7\\)', 7],
+]) {
+  test(`a gate that waited for a slot says how long, exit code ${status}`, async () => {
+    const copy = install();
+    const space = newSpace();
+    const release = await takeSlot('holder', { setting: '1', space });
+    const child = spawn(
+      process.execPath,
+      [copy.path, ...script(`process.exitCode = ${status}`), 'test'],
+      { env: env({ OT_GATE_SLOTS: '1', OT_GATE_SLOT_SPACE: String(space) }) },
+    );
+    let output = '';
+    child.stdout.on('data', (data) => (output += data));
+    const closed = new Promise((done) => child.on('close', done));
+    try {
+      for (let tries = 0; tries < 500 && !output.includes('waits for'); tries++) {
+        await new Promise((done) => setTimeout(done, 20));
+      }
+      // The gate says nothing about a wait of less than 1 s.
+      await new Promise((done) => setTimeout(done, 1100));
+    } finally {
+      await release();
+    }
+    assert.equal(await closed, status, output);
+    const end = `\ngate: waited \\d+ s for a heavy gate slot before the command started\\.\ngate: .* ${result}`;
+    assert.match(output, new RegExp(end));
+    assert.match(output.trimEnd().split('\n').at(-1), new RegExp(`^gate: .* ${result}`));
+  });
+}
+
 test('with low memory, a heavy gate waits although a slot is free', async () => {
   const copy = install();
   writeFileSync(
     join(copy.path, '..', 'gate-room.mjs'),
     'export const room = () => ({ crowded: true, warnings: [] });\n',
   );
-  // Slot names of this test only: below the real slots, and below the ports that the system
-  // gives to other programs.
-  const space = 30_100 + Math.floor(Math.random() * 290) * 4;
+  const space = newSpace();
   const release = await takeSlot('holder', { setting: '3', space });
   const child = spawn(process.execPath, [copy.path, ...script(''), 'test'], {
     env: env({ OT_GATE: 'off', OT_GATE_SLOTS: '3', OT_GATE_SLOT_SPACE: String(space) }),
