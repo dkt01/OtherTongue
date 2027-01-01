@@ -1371,6 +1371,80 @@ test.describe('word list', () => {
     expect(await offset(page)).toBeLessThanOrEqual(none);
   });
 
+  // Spec section 16.5, rule 7.8. At 800 px the page has 1 column and the places are a rail. On a
+  // phone, the places are a bar too.
+  const NARROW = { width: 800, height: DESKTOP.height };
+
+  test('from 2 columns to 1, the focus of a list control goes to the heading of the entry', async ({
+    page,
+  }) => {
+    await page.setViewportSize(DESKTOP);
+    await openList(page);
+    await listRows(page).first().click();
+    await expect(h1(page)).toBeFocused();
+    // The button of a letter heading has no `data-focus`.
+    const letter = wordList(page).getByRole('button', { name: /^Letter B, \d+ words\. Go to/ });
+    for (const [control, viewport] of [
+      [listRows(page).nth(1), NARROW],
+      [field(page), NARROW],
+      [onlyLearned(page), PHONE],
+      [letter, NARROW],
+    ] as const) {
+      await control.focus();
+      await expect(control).toBeFocused();
+      await page.setViewportSize(viewport);
+      await expect(wordList(page)).toBeHidden();
+      await expect(h1(page)).toBeFocused();
+      await expect(h1(page)).toBeInViewport({ ratio: 1 });
+      // Back at 2 columns, the heading keeps the focus.
+      await page.setViewportSize(DESKTOP);
+      await expect(wordList(page)).toBeVisible();
+      await expect(h1(page)).toBeFocused();
+    }
+
+    // From 1 column to 2, the button that goes back is not there any more.
+    await page.setViewportSize(NARROW);
+    const back = page.getByRole('button', { name: 'Back to results' });
+    await back.focus();
+    await expect(back).toBeFocused();
+    await page.setViewportSize(DESKTOP);
+    await expect(back).toHaveCount(0);
+    await expect(h1(page)).toBeFocused();
+  });
+
+  test('a change between 2 columns and 1 keeps a focused control of the entry or of the report form in view', async ({
+    page,
+  }) => {
+    await page.setViewportSize(DESKTOP);
+    // The entry is higher than the window, and its synonym link is its last control.
+    await openList(page, [
+      ...long(),
+      word('te-high', 'పదం', 'zz', meanings, { synonyms: ['te-amma'] }),
+    ]);
+    await expect(listRows(page).last()).toHaveAttribute('href', '/dictionary/te-high');
+    await listRows(page).last().click();
+    await expect(h1(page)).toBeFocused();
+    const inView = async (control: Locator) => {
+      await control.focus();
+      await expect(control).toBeInViewport({ ratio: 1 });
+      for (const viewport of [NARROW, DESKTOP, PHONE, DESKTOP]) {
+        await page.setViewportSize(viewport);
+        await expect(page.locator('.panes')).toHaveCount(viewport === DESKTOP ? 1 : 0);
+        const at = `at ${viewport.width} px`;
+        await expect(control, at).toBeFocused();
+        await restingTop(control);
+        await expect(control, at).toBeInViewport({ ratio: 1 });
+      }
+    };
+
+    await inView(column(page).getByRole('link', { name: /అమ్మ/ }));
+    // The button is below the list and the entry.
+    const report = page.getByRole('button', { name: 'Report a problem' });
+    await inView(report);
+    await report.click();
+    await inView(page.getByRole('dialog').getByLabel('What happened?'));
+  });
+
   test('beside the list, a scroll down keeps the entry in view and the report button free', async ({
     page,
   }) => {
