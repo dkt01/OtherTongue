@@ -111,10 +111,12 @@ A test run or a server can continue after its session ends. It then uses CPU and
 
    The command excludes only its own PowerShell process. The list can contain a parent of that process, for example your session. To find your parents, start at `$PID` (Linux and macOS: `$$`) and follow `ParentProcessId` (`ppid`) upward.
 
+   Windows can keep an ended process in this list until a restart. `Get-Process -Id <pid>` then gives `HasExited: True`, and a stop changes nothing. The plan lists such a process under `Ended processes`. It is not rogue: never ask about it. Report it. A worktree that it names stays.
 2. A process is rogue only if all of these are true:
    - The folder name after `OtherTongue-wt` identifies its bead, and that bead is closed. For a folder `stack-<bottom-id>`, each bead of the stack is closed and no layer has an open PR (see condition 1 of "Check each worktree"). If the command line names more than one folder, each folder must meet these conditions.
    - No live session uses the folder or belongs to the bead (check 5 of "Check each worktree"). Step 3 tells how to match a session to a bead.
    - It is not your own process or one of your parents.
+   - It has not ended. If you cannot read its state, it runs.
 
    A child of a rogue process can have a command line that names no folder. Such a child has the bead of its parent. Apply the three conditions to it. Step 1 does not list it. To find it, run this for each rogue PID, and again for each child that you find:
 
@@ -130,7 +132,7 @@ A test run or a server can continue after its session ends. It then uses CPU and
 
    A session that a bead started often has its `cwd` in the primary checkout. So do not use `cwd` alone. If you cannot ask, stop nothing and report the processes.
 4. After a yes, run `claude stop <id>` for each named session. A stopped session can leave its processes. So run step 1 and the child command of step 2 again. A PID can be used again. Stop a process only if you named it to the human, and its PID and start time are the same as before. The start time is `CreationDate` (Linux and macOS: `lstart`). Use `Stop-Process -Id <pid>` (Linux and macOS: `kill <pid>`).
-5. Run step 1 and the child command of step 2 again. Report each process that stays.
+5. Run step 1 and the child command of step 2 again. For each process that stays, run `(Get-Process -Id <pid>).HasExited` on Windows. `True` means that the stop worked and that a restart clears the entry. Report each process that stays, one time, with this state. Do not ask about it again.
 
 A process of an open bead, or of an unknown folder, is report-only: never offer to stop it. This is on purpose, also when no session is live, because the work can continue later. A folder is unknown if its name identifies no bead. A process with a path that the plan cannot read is also report-only, and the plan keeps every worktree while it runs. So is a process of a stack folder whose checked-out branch is unknown. Report these processes in each run, with or without arguments.
 

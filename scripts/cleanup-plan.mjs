@@ -39,6 +39,18 @@ export const WINDOWS_PROCESSES = [
     "@{n='CpuSeconds';e={[int](($_.KernelModeTime + $_.UserModeTime) / 1e7)}},CommandLine | " +
     'ConvertTo-Json -Compress',
 ];
+/**
+ * The ids of the processes that have ended. Windows can keep the entry of an ended process in
+ * both process lists until a restart. A state that cannot be read is not "true" here, so such a
+ * process counts as running.
+ */
+export const WINDOWS_EXITED = [
+  '-NoProfile',
+  '-NonInteractive',
+  '-Command',
+  'ConvertTo-Json -Compress -InputObject @(Get-Process -ErrorAction Stop | ' +
+    'Where-Object { $_.HasExited } | ForEach-Object { $_.Id })',
+];
 export const POSIX_PROCESSES = ['-eo', 'pid=,ppid=,lstart=,time=,args='];
 const LS_REMOTE = [...GIT, 'ls-remote', '--heads', 'origin', 'refs/heads/bead/*'];
 const MERGED_REFS = [
@@ -55,7 +67,7 @@ const IMAGE_LIST = ['image', 'ls', IMAGE, '--format', '{{.Tag}}'];
 const EXTRA = {
   git: [LS_REMOTE],
   docker: [IMAGE_LIST],
-  'powershell.exe': [WINDOWS_PROCESSES],
+  'powershell.exe': [WINDOWS_PROCESSES, WINDOWS_EXITED],
   ps: [POSIX_PROCESSES],
 };
 
@@ -134,6 +146,13 @@ export function parseWindowsProcesses(out) {
     cpuSeconds: p.CpuSeconds ?? null,
     commandLine: p.CommandLine ?? '',
   }));
+}
+
+/** Throws for output that is not a list of ids, so that no process then counts as ended. */
+function parseExited(out) {
+  const ids = JSON.parse(out);
+  if (!Array.isArray(ids) || !ids.every(Number.isInteger)) throw new Error('not a list of ids');
+  return new Set(ids);
 }
 
 /** The `time` column of ps, as seconds: [days-]hours:minutes:seconds or minutes:seconds. */
@@ -326,6 +345,13 @@ export async function plan({
       ? await read('processes', 'powershell.exe', WINDOWS_PROCESSES, parseWindowsProcesses)
       : await read('processes', 'ps', POSIX_PROCESSES, parsePosixProcesses);
 
+  // One call, and only if a process names the factory root. No answer: each process runs.
+  const mentionsRoot = (p) => factoryMentions(p.commandLine, platform).length > 0;
+  const exited =
+    (platform === 'win32' && processes?.some(mentionsRoot)
+      ? await read('ended processes', 'powershell.exe', WINDOWS_EXITED, parseExited)
+      : null) ?? new Set();
+
   const failed = (pattern) => warnings.find((w) => pattern.test(w)) ?? null;
   const coreWarning = failed(CORE);
   const core = coreWarning && `source unknown (${coreWarning})`;
@@ -416,6 +442,8 @@ export async function plan({
   // --- Processes -----------------------------------------------------------
 
   const processItems = [];
+  /** Processes that ended. Nothing can stop them, so they are no items to act on. */
+  const ended = [];
   /** The processes that name the factory root. */
   const users = [];
   if (processes) {
@@ -437,6 +465,7 @@ export async function plan({
       const unreadable = mentions.some((m) => m.unreadable);
       users.push({
         pid: p.pid,
+        ended: exited.has(p.pid),
         folders: new Set([...folders.keys()].map((f) => f.toLowerCase())),
         unreadable,
       });
@@ -462,8 +491,11 @@ export async function plan({
       };
       const name = `${p.pid} ${p.name}`;
       const reason = core ?? noSessions ?? blocked;
-      if (reason) processItems.push(fail(name, reason, item));
-      else {
+      // An ended process can have live children, so they are read as for a rogue process.
+      if (reason) {
+        if (exited.has(p.pid)) ended.push({ name, pid: p.pid, bead: item.bead, path: item.path });
+        else processItems.push(fail(name, reason, item));
+      } else {
         item.doneSessions = (allAgents ?? [])
           .filter((s) => s.state === 'done' && !own(s) && groups.some((id) => belongs(s, id)))
           .map((s) => s.id ?? s.sessionId);
@@ -495,7 +527,9 @@ export async function plan({
     }
     for (const item of rogue) {
       delete item.process;
-      processItems.push(item);
+      const { name, pid: id, bead, path } = item;
+      if (exited.has(id)) ended.push({ name, pid: id, bead, path });
+      else processItems.push(item);
     }
   }
 
@@ -578,13 +612,19 @@ export async function plan({
       noSessions ?? sessionUse(group, w.path, removalSessions(agents ?? [], allAgents ?? []));
     if (used) return fail(folder, used, extra);
     if (!processes) return fail(folder, 'processes unknown', extra);
-    const holding = users.filter((u) => u.folders.has(folder.toLowerCase())).map((u) => u.pid);
+    // A running process is the reason before an ended one: a human can stop it.
+    const holding = users.filter((u) => u.folders.has(folder.toLowerCase()));
+    const running = holding.filter((u) => !u.ended);
+    const pids = (list) => list.map((u) => u.pid).join(', ');
+    if (running.length) return fail(folder, `process ${pids(running)} names the folder`, extra);
     if (holding.length) {
-      return fail(folder, `process ${holding.join(', ')} names the folder`, extra);
+      const reason = `ended process ${pids(holding)} still names the folder: a restart clears it`;
+      return fail(folder, reason, extra);
     }
-    const unreadable = users.find((u) => u.unreadable);
+    const unreadable = users.find((u) => u.unreadable && !u.ended) ?? users.find((u) => u.unreadable);
     if (unreadable) {
-      return fail(folder, `process ${unreadable.pid} has a path that cannot be read`, extra);
+      const kind = unreadable.ended ? 'ended process' : 'process';
+      return fail(folder, `${kind} ${unreadable.pid} has a path that cannot be read`, extra);
     }
     if (w.ignored.some((path) => path.startsWith('scratchpad/'))) extra.archiveScratchpad = true;
     // For the apply mode: it cannot ask, so it keeps these two.
@@ -693,6 +733,7 @@ export async function plan({
     images,
     // Null means unknown, not "no process".
     processes: processes ? processItems : null,
+    endedProcesses: processes ? ended : null,
     leftoverFolders: status.leftoverFolders,
     unmappedPrs: status.mergedPrs.filter((p) => !p.beadId).map((p) => p.number),
     codexProcesses: codexProcesses.map((s) => ({
@@ -766,6 +807,15 @@ export function formatText(data, limit = TEXT_LIMIT) {
     if (reasons.size) {
       kept.push('', `${title}: kept`);
       for (const [reason, names] of reasons) kept.push(`  fail (${reason}): ${names.join(', ')}`);
+    }
+  }
+  if (data.endedProcesses?.length) {
+    out.push('', 'Ended processes (nothing to stop, do not ask)');
+    for (const p of data.endedProcesses) {
+      const bead = p.bead ? shortId(p.bead) : '?';
+      out.push(
+        `  ${p.name}  bead ${bead}  ${p.path}  - ended, Windows still lists it; a restart clears it`,
+      );
     }
   }
   const list = (values) => (values.length ? values.join(', ') : 'none');
