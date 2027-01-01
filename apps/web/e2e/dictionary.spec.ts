@@ -377,6 +377,57 @@ test.describe('when the place "Dictionary" is pressed before the file of the scr
     return [screens, index] as const;
   }
 
+  /**
+   * Lets the file of the screens arrive. It returns the ID of the element that has the focus when
+   * the screens replace the loading page: at the first change of the page that has the search
+   * field. The observer runs before the browser does other work, so this is the focus from that
+   * moment on.
+   */
+  async function showScreens(page: Page, screens: () => void) {
+    await page.evaluate(() => {
+      const seen = { focus: undefined as string | undefined };
+      Object.assign(window, { otSwap: seen });
+      const observer = new MutationObserver(() => {
+        if (!document.getElementById('dictionary-search')) return;
+        observer.disconnect();
+        seen.focus = document.activeElement?.id || document.activeElement?.localName;
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
+    screens();
+    await expect(field(page)).toBeVisible();
+    return page.evaluate(() => (window as unknown as { otSwap: { focus?: string } }).otSwap.focus);
+  }
+
+  test('the title keeps the focus when the screens come, while the words still load', async ({
+    page,
+  }) => {
+    const [screens] = await openLoadingPage(page);
+    // The new title has the focus in the change of the page: the focus is never on `body`.
+    expect(await showScreens(page, screens)).toBe('dictionary-title');
+    // The index code does not arrive, so the words still load.
+    await expect(page.locator('main .contents .skeleton').first()).toBeVisible();
+    await expect(h1(page)).toHaveText('Dictionary');
+    await expect(h1(page)).toBeFocused();
+    await expect(field(page)).not.toBeFocused();
+  });
+
+  test('the new title does not take the focus when the learner left the title of the loading page', async ({
+    page,
+  }) => {
+    const [screens] = await openLoadingPage(page);
+    // The learner goes to another control before the screens come. The screens bring a new place
+    // navigation, so this test does not say where the focus is then: only that the title did not
+    // take it.
+    await page
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('link', { name: 'Learn' })
+      .focus();
+    expect(await showScreens(page, screens)).not.toBe('dictionary-title');
+    await expect(page.locator('main .contents .skeleton').first()).toBeVisible();
+    await expect(h1(page)).not.toBeFocused();
+  });
+
   test('the title has the focus again when the screens and the words come', async ({ page }) => {
     const [screens, index] = await openLoadingPage(page);
     screens();

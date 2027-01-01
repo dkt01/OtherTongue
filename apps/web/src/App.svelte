@@ -108,8 +108,17 @@
     void import('./lib/dictionary/screen').then(
       (module) => {
         // The loading page is in view: the screens take its place with no second motion.
-        if (!dictionary && isDictionaryPath(path)) document.documentElement.dataset.waited = '';
+        const waited = !dictionary && isDictionaryPath(path);
+        if (waited) document.documentElement.dataset.waited = '';
+        // The screens have a title of their own. It takes the focus of the title that goes away, in
+        // the same step: the focus does not wait on `body` for the words (spec dictionary.md 11.3,
+        // rule 7, "No field"). It does not take the focus from another control.
+        const held = waited && document.activeElement?.id === 'dictionary-title';
         dictionary = module;
+        if (held) {
+          flushSync();
+          focusTitle();
+        }
       },
       () => (dictionaryFailed = true),
     );
