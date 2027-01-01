@@ -54,8 +54,8 @@ pub struct StoredEvent {
     /// The payload version.
     v: i16,
     /// The client time as `YYYY-MM-DDTHH:MM:SS.sssZ`, at most 5 minutes after
-    /// the server got the event and at least the account creation time minus 1
-    /// day.
+    /// the server got the event and at least the account creation time minus 365
+    /// days.
     occurred_at: String,
     /// The payload of this `(type, v)`.
     #[schema(value_type = Object)]
@@ -271,7 +271,7 @@ async fn insert(
          SELECT u.id, n.id, $2 + n.ord, n.device_id, n.type, n.v, n.occurred_at,
                 date_trunc('milliseconds', GREATEST(
                     LEAST(n.occurred_at::timestamptz, now() + interval '5 minutes'),
-                    u.created_at - interval '1 day')),
+                    u.created_at - interval '365 days')),
                 n.payload
          FROM users u
          CROSS JOIN UNNEST($3::uuid[], $4::uuid[], $5::text[], $6::int2[], $7::text[], $8::jsonb[])
