@@ -1,6 +1,6 @@
 # Other Tongue design standard
 
-- **Version:** 17 (2027-01-01). [Change log](changing-the-standard.md#change-log).
+- **Version:** 18 (2027-01-01). [Change log](changing-the-standard.md#change-log).
 - **Origin:** option B "Word path" of bead OtherTongue-cdta.1. The mockups are in [design/OtherTongue-cdta.1](../../design/OtherTongue-cdta.1/README.md).
 - **Readers:** each designer and each builder of the app. A later design bead starts from this standard and extends it. It does not start a new style.
 - **Language text:** each Telugu word, festival name, greeting and culture note in this standard is a draft. No native speaker has verified it. No native speaker has confirmed a festival drawing or a festival color. The Hindi, Tamil, Japanese and Spanish words are sample text.
@@ -77,7 +77,7 @@ A view shows the standard. It is never a source. If a view and a chapter differ,
 
 | View | Path | State |
 | --- | --- | --- |
-| [Static reference page](../../design/standard/index.html): colors, type, components and motion, with the token names of this standard | `design/standard/index.html`, with [its README](../../design/standard/README.md) | Made by hand from these chapters. It shows version 3, and 2 parts of version 9: the 8 festival skins of Telugu (their colors and their drawings) and the narrow festival notice. Thus it does not show the retype of version 4, the answers of version 5, the streak, the named exception of version 6, "What's new" of version 7, the design of the streak of version 8, the other festival rules of version 9, the dictionary word list of version 10, the correction of the day line of version 11, the parts in the window of motion 16 of version 12, rule 8 of the quiz choice of version 13, the badge pages of version 14, the method of the letter heading of version 15, focus rule 12 of version 16 or the nouns of the review line and of the table of words of version 17. Bead OtherTongue-cdta.79 updates the page. The Telugu colors on the page are the colors of this standard, not the colors of the mockups |
+| [Static reference page](../../design/standard/index.html): colors, type, components and motion, with the token names of this standard | `design/standard/index.html`, with [its README](../../design/standard/README.md) | Made by hand from these chapters. It shows version 3, and 2 parts of version 9: the 8 festival skins of Telugu (their colors and their drawings) and the narrow festival notice. Thus it does not show the retype of version 4, the answers of version 5, the streak, the named exception of version 6, "What's new" of version 7, the design of the streak of version 8, the other festival rules of version 9, the dictionary word list of version 10, the correction of the day line of version 11, the parts in the window of motion 16 of version 12, rule 8 of the quiz choice of version 13, the badge pages of version 14, the method of the letter heading of version 15, focus rule 12 of version 16, the nouns of the review line and of the table of words of version 17 or the icon of a sync state in the place "You" of version 18. Bead OtherTongue-cdta.79 updates the page. The Telugu colors on the page are the colors of this standard, not the colors of the mockups |
 
 The reference page shows the version and the date of the standard that it shows.
 

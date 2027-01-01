@@ -74,17 +74,12 @@ body {
   }
 
   /*
-   * An inner edge that path.css draws with `box-shadow`: the Help button on the Help page, and
-   * the place "You" when the sync state needs the learner. A browser removes each shadow with
-   * forced colors, so an outline draws the edge. The focus ring is an outline also: it stays.
+   * An inner edge that path.css draws with `box-shadow`: the Help button on the Help page. A
+   * browser removes each shadow with forced colors, so an outline draws the edge. The focus ring
+   * is an outline also: it stays.
    */
   html .path .help[aria-current='page']:not(:focus-visible) {
     outline: var(--c-shape-line) solid Highlight;
-    outline-offset: calc(-1 * var(--c-shape-line));
-  }
-
-  html .path .place.warn:not(:focus-visible) {
-    outline: var(--c-shape-line) solid CanvasText;
     outline-offset: calc(-1 * var(--c-shape-line));
   }
 

@@ -1,15 +1,22 @@
 // The frame of a main page: the order of its parts on a phone and on desktop, the current place,
-// the name of "You", and "Skip to places". A real browser checks the layout
-// (e2e/places.spec.ts).
+// the name of "You", the icon of a sync state that needs the learner, and "Skip to places". A real
+// browser checks the layout (e2e/places.spec.ts).
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import Icon from '../player/Icon.svelte';
+import { needsLearner, syncWords, type SyncState, type SyncWords } from '../sync/words';
 import PageShell from './PageShell.svelte';
 import type { Place } from './places';
 
-const sync = vi.hoisted(() => ({
-  view: null as { short: string; newNotice: boolean; warn: boolean } | null,
-}));
+type View = Pick<SyncWords, 'short' | 'icon'> & { newNotice: boolean; needsLearner: boolean };
+const sync = vi.hoisted(() => ({ view: null as View | null }));
 vi.mock('../sync/view', () => ({ syncView: () => sync.view }));
+
+/** What `syncView` gives the shell for a state: the words and the icon of the app. */
+function viewOf(state: SyncState, { pending = 0, newNotice = false } = {}): View {
+  const { short, icon } = syncWords(state, pending, '2026-12-13T10:00:00.000Z');
+  return { short, icon, newNotice, needsLearner: needsLearner(state) };
+}
 
 let cleanup = () => {};
 afterEach(() => {
@@ -52,6 +59,15 @@ function words(link: Element) {
   const copy = link.cloneNode(true) as Element;
   for (const hidden of copy.querySelectorAll('[aria-hidden]')) hidden.remove();
   return copy.textContent!.trim();
+}
+/** The drawing of an icon of the app: the `d` of its path. */
+function drawing(name: SyncWords['icon']) {
+  const target = document.createElement('div');
+  const icon = mount(Icon, { target, props: { name } });
+  flushSync();
+  const d = target.querySelector('path')!.getAttribute('d');
+  void unmount(icon);
+  return d;
 }
 /** The parts of the page, in the DOM order. */
 const order = (target: Element) =>
@@ -102,19 +118,66 @@ describe('PageShell', () => {
   });
 
   it('says the sync state in the second line of "You", and in its name', () => {
-    sync.view = { short: 'Offline', newNotice: false, warn: false };
+    sync.view = viewOf('offline');
     const you = places(render({ place: 'learn' }).target)[3]!;
     expect(you.querySelector('small')!.textContent).toBe('Offline');
     expect(you.getAttribute('aria-label')).toBe('You, Offline');
-    expect(you.classList.contains('warn')).toBe(false);
   });
 
-  it('marks a sync state that needs the learner, and a new notice', () => {
-    sync.view = { short: 'Sign in', newNotice: true, warn: true };
-    const you = places(render({ place: 'learn' }).target)[3]!;
-    expect(you.getAttribute('aria-label')).toBe('You, Sign in, 1 new notice');
-    expect(you.classList.contains('warn')).toBe(true);
-    expect(you.querySelector('.newmark')!.getAttribute('aria-hidden')).toBe('true');
+  // Design standard, "Place bar and rail", rule 2.
+  describe('the icon of the sync state in the second line of "You"', () => {
+    it.each([
+      ['signIn', 'Sign in', 'alert'],
+      ['update', 'Update needed', 'update'],
+    ] as const)('shows for the state %s, before the words', (state, short, icon) => {
+      sync.view = viewOf(state);
+      const you = places(render({ place: 'learn' }).target)[3]!;
+      const line = you.querySelector('small')!;
+      const icons = [...line.querySelectorAll('svg')];
+      expect(icons).toHaveLength(1);
+      expect(icons[0]!.querySelector('path')!.getAttribute('d')).toBe(drawing(icon));
+      // The icon, then the words. The text of the line is the words only.
+      expect(line.firstChild).toBe(icons[0]);
+      expect(line.textContent).toBe(short);
+      // The icon is a decoration. The name and the words do not change.
+      expect(icons[0]!.getAttribute('aria-hidden')).toBe('true');
+      expect(you.getAttribute('aria-label')).toBe('You, ' + short);
+      expect(words(you).split(/\s+/).join(' ')).toBe('You ' + short);
+    });
+
+    it.each([
+      ['offline', 0, 'Offline'],
+      ['offline', 3, 'Offline'],
+      ['syncing', 1, 'Syncing'],
+      ['waiting', 3, '3 waiting'],
+      ['waiting', 0, 'Not synced'],
+      ['synced', 0, 'Synced'],
+    ] as const)('does not show for the state %s with %i waiting', (state, pending, short) => {
+      sync.view = viewOf(state, { pending });
+      const you = places(render({ place: 'learn' }).target)[3]!;
+      const line = you.querySelector('small')!;
+      expect(line.textContent).toBe(short);
+      expect(line.querySelector('svg')).toBeNull();
+    });
+
+    it.each(['learn', 'you'] as const)(
+      'gives the place no class of its own on the page %s: it is current or not, as each place',
+      (place) => {
+        sync.view = viewOf('signIn');
+        const you = places(render({ place }).target)[3]!;
+        expect(you.className).toBe('place');
+        expect(you.getAttribute('aria-current')).toBe(place === 'you' ? 'page' : null);
+        expect(you.querySelectorAll('small svg')).toHaveLength(1);
+      },
+    );
+
+    it('shows with the mark of a new notice: the 2 are decorations, and the name says each', () => {
+      sync.view = viewOf('signIn', { newNotice: true });
+      const you = places(render({ place: 'learn' }).target)[3]!;
+      expect(you.getAttribute('aria-label')).toBe('You, Sign in, 1 new notice');
+      expect(you.querySelector('.newmark')!.getAttribute('aria-hidden')).toBe('true');
+      expect(you.querySelector('small svg')!.getAttribute('aria-hidden')).toBe('true');
+    });
   });
 
   it('gives a plain click to the app, and leaves a click with a modifier key to the browser', () => {

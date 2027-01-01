@@ -16,7 +16,7 @@ Rules:
 1. **A language has 3 or 4 places.** Learn, Dictionary and You are in each language. The language skin says if the Script place is there, and gives its name ("Script", "Writing"). A language with no new script has 3 places.
 2. A place label is 1 word. The bar passes the check at 320 px with a label that is 40% longer ([Words](words.md#text-budgets)).
 3. The current place has `aria-current="page"`. Its look is a fill of `--s-color-accent` with text of `--s-color-on-accent`.
-4. The sync state is the second line of the label "You": "Synced" or "Offline". It is the same words as in Settings.
+4. The sync state is the second line of the label "You", for example "Synced" or "Offline". It is the same words as in Settings. [Place bar and rail](components/navigation.md#place-bar-and-rail), rule 2, gives the 2 states that have an icon.
 5. "Help" is a button at the top of each main page. "Settings" is in the place "You".
 6. The review portal is not a place. The way in is "You", then Settings, then "Review queue". It shows only for a reviewer.
 7. A lesson, a review, a sign-in page and the review portal have no place navigation.

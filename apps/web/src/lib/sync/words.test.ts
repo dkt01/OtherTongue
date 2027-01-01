@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { rejectedWords, syncState, syncTime, syncWords } from './words';
+import { needsLearner, rejectedWords, syncState, syncTime, syncWords } from './words';
 
 const base = {
   updateNeeded: false,
@@ -23,6 +23,13 @@ describe('syncState', () => {
 
   it('is not "synced" before the first sync', () => {
     expect(syncState({ ...base, lastSuccessAt: null })).toBe('waiting');
+  });
+});
+
+describe('needsLearner', () => {
+  it('is true only when the learner must sign in again or update the app', () => {
+    const states = ['update', 'signIn', 'offline', 'syncing', 'waiting', 'synced'] as const;
+    expect(states.filter(needsLearner)).toEqual(['update', 'signIn']);
   });
 });
 

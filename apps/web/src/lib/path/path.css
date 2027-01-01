@@ -688,21 +688,23 @@
   font-weight: var(--c-type-weight-strong);
 }
 
+/* A sync state that needs the learner ("Sign in", "Update needed") has the icon of the sync panel
+   before its words, in the color of the words. The place has no look of its own for the state.
+   The gap to the words is a margin and not a space. Thus, with forced colors, the underline of the
+   current place starts at the words. The icon is higher than its line: 1.25em in a line of 1.2em.
+   The block margins keep the height of the line, so the bar keeps its height when the state
+   changes. The lower edge of the icon is 0.25em below the baseline of the words. */
+.path .place small .icon {
+  width: var(--c-icon-size-text);
+  height: var(--c-icon-size-text);
+  margin-block: -0.125em;
+  margin-inline-end: 0.25em;
+  vertical-align: -0.125em;
+}
+
 .path .place[aria-current='page'] {
   background: var(--s-color-accent);
   color: var(--s-color-on-accent);
-}
-
-/* A sync state that needs the learner: sign in again, or update. */
-.path .place.warn {
-  background: var(--c-color-draft-fill);
-  box-shadow: inset 0 0 0 var(--c-shape-line) var(--c-color-draft);
-  color: var(--c-color-draft);
-}
-
-.path .place.warn[aria-current='page'] {
-  box-shadow: inset 0 0 0 var(--c-shape-line-strong) var(--c-color-draft);
-  text-decoration: underline;
 }
 
 /* The rail of desktop: the logo tile and the app name, then the places. */

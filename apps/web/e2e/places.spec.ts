@@ -485,6 +485,12 @@ test.describe('with no service worker', () => {
     const notice = page.getByRole('status').filter({ hasText: 'Update needed.' });
     await expect(notice).toBeVisible();
     await expect(place(page, 'You')).toHaveAccessibleName('You, Update needed');
+    // The update icon of the sync panel is before the words of the place (design standard,
+    // "Place bar and rail", rule 2). PageShell.test.ts checks its drawing.
+    const stateIcon = place(page, 'You').locator('small svg');
+    await expect(stateIcon).toHaveCount(1);
+    await expect(stateIcon).toBeVisible();
+    await expect(stateIcon).toHaveCSS('width', '15px');
     // The notice is the first item of `main`, so it is not a part of a pinned bar.
     expect(
       await notice.evaluate((text) =>
