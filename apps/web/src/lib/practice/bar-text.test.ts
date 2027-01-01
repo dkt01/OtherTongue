@@ -1,15 +1,7 @@
-// The texts of the chips of the top bar (docs/design-standard/words.md, "Texts of the day counts
-// and the daily goal") and the fill of the ring.
+// The 2 numbers of the goal (docs/design-standard/words.md, "Texts of the day counts and the daily
+// goal") and the fill of the ring. texts.test.ts has the words of the counts.
 import { describe, expect, it } from 'vitest';
-import { daysText, goalText, RING_RADIUS, ringDash } from './bar-text';
-
-describe('daysText', () => {
-  it('has the singular for a count of 1', () => {
-    expect(daysText(1)).toBe('1 day');
-    expect(daysText(2)).toBe('2 days');
-    expect(daysText(143)).toBe('143 days');
-  });
-});
+import { goalText, RING_RADIUS, ringDash } from './bar-text';
 
 describe('goalText', () => {
   it('does not limit the count to the goal', () => {

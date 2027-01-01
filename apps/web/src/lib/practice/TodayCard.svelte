@@ -15,13 +15,13 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { viewStartsNow } from './bar.svelte';
-  import { daysText, goalText } from './bar-text';
+  import { goalText } from './bar-text';
   import { createCard } from './card.svelte';
   import { lastFacts } from './card-text';
   import DayFlower from './DayFlower.svelte';
   import GoalRing from './GoalRing.svelte';
   import { getPractice } from './store.svelte';
-  import { IN_A_ROW } from './texts';
+  import { ANSWERS_TODAY, daysText, IN_A_ROW, PRACTICED } from './texts';
 
   let {
     inReview,
@@ -72,7 +72,7 @@
         <GoalRing {answers} {of} card />
         <span class="text">
           <strong>{goalText(answers, of)}</strong>
-          <span class="quiet">answers today</span>
+          <span class="quiet">{ANSWERS_TODAY}</span>
         </span>
       </p>
     {/if}
@@ -90,7 +90,7 @@
              text. -->
         <span class="text">
           <strong>{daysText(view.days)}</strong>
-          <span class="quiet">practiced</span>{#if streak}<span class="comma">,</span>
+          <span class="quiet">{PRACTICED}</span>{#if streak}<span class="comma">,</span>
             <span class="k">
               {#if change.kind === 'none'}
                 <span class="num">{streak.count}</span>
