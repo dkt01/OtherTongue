@@ -219,14 +219,26 @@
    * heading (dictionary.css). Firefox does not read a scroll margin when the focus moves, and it
    * does not show a control in a letter part that it did not draw yet. So the list asks for the
    * scroll, for each control of the list and of the sheet. A press of a pointer does not move the
-   * list under the pointer.
+   * list under the pointer. A close of the sheet does not move it too: the heading button then takes
+   * the focus again while the sheet is not open and `from` still has its letter.
    */
   function reveal(event: FocusEvent) {
     const control = event.target as HTMLElement;
-    if (!control.matches(':focus-visible')) return;
-    const heading = control.closest('.letter-part')?.firstElementChild as HTMLElement | null;
-    if (heading) control.style.setProperty('--_head', `${heading.offsetHeight}px`);
+    if (!control.matches(':focus-visible') || (from && !sheet.open)) return;
+    const part = control.closest<HTMLElement>('.letter-part');
+    if (part) measure(part);
     control.scrollIntoView({ block: 'nearest' });
+  }
+
+  /**
+   * Writes the height of the first element of a part to `--_head`, for dictionary.css: the heading
+   * of a letter part, or the bar of the sheet. Not `offsetHeight`, which is a whole number: at 200%
+   * text the heights have decimal places. A part that is not drawn gives 0.
+   */
+  function measure(part: HTMLElement) {
+    const { height } = part.firstElementChild!.getBoundingClientRect();
+    part.style.setProperty('--_head', `${height}px`);
+    return height;
   }
 
   /** The letter of the heading that opened the sheet "Go to a letter". Empty: no sheet. */
@@ -239,6 +251,19 @@
    * gives the dialog.
    */
   let pressed: EventTarget | null;
+
+  /**
+   * An open sheet keeps the page inert, also when the list is not in view. So the sheet goes away
+   * when the page shows another entry or no entry: after a move in the history, the entry page of
+   * a phone is there in place of the list (spec section 16.6, rule 4). It goes away in the step of
+   * that change, with no event `close`: the new page then gives the focus to its heading or to a
+   * row, and the heading button does not take it. A listener for `popstate` would come too late:
+   * the page reads the new address first, and its focus would go to an inert page.
+   */
+  $effect.pre(() => {
+    void current;
+    from = '';
+  });
 
   /**
    * A press on a letter of the sheet. The start of the letter part goes to the top of the part
@@ -257,17 +282,14 @@
   }
 
   /** "Skip the word list": to the first control after the last word (spec 16.6, rule 6). */
-  function skip() {
-    const last = links().at(-1)!;
-    [...document.querySelectorAll<HTMLElement>('a[href], button, input')]
-      .find(
-        (control) =>
-          last.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING &&
-          !last.contains(control) &&
-          control.checkVisibility?.() !== false,
-      )
+  const skip = plainClick(() => {
+    // Each word is a link with an address, so the last word is in this list.
+    const controls = [...document.querySelectorAll<HTMLElement>('a[href], button, input')];
+    controls
+      .slice(controls.indexOf(links().at(-1)!) + 1)
+      .find((control) => control.checkVisibility?.() !== false)
       ?.focus();
-  }
+  });
 </script>
 
 <!-- A screen reader does not say one capital letter clearly, so the name has "Letter". The name is
@@ -289,7 +311,7 @@
     {@attach entrance}
     {@attach pin}
   >
-    <a class="button skip" href="#content" onclick={plainClick(skip)}>Skip the word list</a>
+    <a class="button skip" href="#content" onclick={skip}>Skip the word list</a>
     {#each parts as { letter, count, shown } (letter)}
       <div class="letter-part" style:--_words={count}>
         <!-- A list with fewer than 20 words has plain letter headings: it needs no way to a far
@@ -334,7 +356,7 @@
     {/each}
     {#if onlyLearned}
       <p class="muted list-end">Words that you learn in a lesson come here.</p>
-      <button type="button" class="button" data-focus="show-all-end" onclick={onshowall}>
+      <button type="button" class="button" data-focus="show-all-end" onclick={() => onshowall()}>
         Show all words
       </button>
     {/if}
@@ -344,17 +366,35 @@
         key, "Close" and a press that starts and ends on the scrim close it. Then the heading button
         has the focus again, and the list did not move. The target of a `click` does not say where
         a press ended: it is also the dialog after a press that starts on the scrim and ends in the
-        sheet. So the sheet reads the 2 ends of the press. A tap gives the same 2 events.
+        sheet. So the sheet reads the 2 ends of the press. A tap gives the same 2 events. Only the
+        main button of a mouse closes the sheet.
+
+        The sheet measures its bar at each change of the size of the bar, for the style sheet. A
+        bar with no height is not drawn: the window got narrow, and the page now has the entry in
+        place of the list. The sheet then closes. The heading button is not in view and cannot take
+        the focus, so the title of the page takes it, as for each control that a change of the
+        layout takes away (DictionaryPage.svelte).
       -->
       <dialog
         class="jump"
         aria-labelledby="letters"
-        {@attach (dialog) => (sheet = dialog).showModal()}
+        {@attach (dialog) => {
+          (sheet = dialog).showModal();
+          const sizes = new ResizeObserver(() => {
+            // A sheet that is not open has no height too: the learner closed it.
+            if (measure(dialog) || !dialog.open) return;
+            dialog.close();
+            document.querySelector<HTMLElement>('main h1')?.focus();
+          });
+          sizes.observe(dialog.firstElementChild!);
+          return () => sizes.disconnect();
+        }}
         onmousedown={(event) => (pressed = event.target)}
-        onmouseup={(event) => pressed === sheet && event.target === sheet && sheet.close()}
+        onmouseup={(event) =>
+          !event.button && pressed === sheet && event.target === sheet && sheet.close()}
         onclose={() => {
-          from = '';
           opener.focus({ preventScroll: true });
+          from = '';
         }}
       >
         <div class="bar">
@@ -375,7 +415,7 @@
   </div>
 {:else if onlyLearned}
   <!-- No heading, no zero and no empty box: the status line says why (spec section 16.4). -->
-  <button type="button" class="button" data-focus="show-all-empty" onclick={onshowall}>
+  <button type="button" class="button" data-focus="show-all-empty" onclick={() => onshowall()}>
     Show all words
   </button>
 {/if}

@@ -85,7 +85,7 @@ A letter heading is the heading of one letter part. It shows the letter and the 
 | Part | Value |
 | --- | --- |
 | Element | An `h2`. With 20 words or more in the list, it holds one `button` over its full width. With fewer words, the heading is plain text and has no control |
-| Box | A row that wraps, with a gap of `--c-space-2` between its parts. Smallest height `--c-size-control`. Padding `--c-space-1` up and down, and `--c-space-3` at the sides. The side padding does not grow with the text ([Large text and 200%](../type.md#large-text-and-200)). Fill `--s-color-bg`. A bottom edge of `--c-shape-line-thin` in `--s-color-line-soft`. No radius and no other edge |
+| Box | A row that wraps, with a gap of `--c-space-2` between its parts and between its lines. Smallest height `--c-size-control`. Padding `--c-space-1` up and down, and `--c-space-3` at the sides. The side padding does not grow with the text: it is 12 px at most ([Large text and 200%](../type.md#large-text-and-200)). Fill `--s-color-bg`. A bottom edge of `--c-shape-line-thin` in `--s-color-line-soft`. No radius and no other edge |
 | Letter | The capital letter, in `--c-type-size-heading`, `--c-type-weight-title`, `--c-type-leading-title` and `--s-color-text`. Smallest width 1.5 rem, so the counts of 2 headings start at the same place |
 | Count | "31 words", in `--c-type-size-meta`, `--c-type-weight-strong` and `--s-color-text-muted` |
 | Action (only in the button) | At the end of the row: the grid icon, then the text "Go to a letter". `--c-type-size-small`, `--c-type-weight-emphasis`, `--c-type-leading-heading`. The icon and the text are `--s-color-accent-text`. The text has an underline, 0.2 em below it |
@@ -114,7 +114,7 @@ The sheet shows each letter that has a word in the list, with its count. A press
 
 | Part | Value |
 | --- | --- |
-| Bar | The title "Go to a letter" (`h2`) and the second button "Close". The title gives the dialog its name (`aria-labelledby`) |
+| Bar | The title "Go to a letter" (`h2`) and the second button "Close". The title gives the dialog its name (`aria-labelledby`). Padding up and down: `--c-space-1`, or the width plus the gap of the focus ring if that is more. Thus the sheet does not cut the focus ring of "Close" at its top edge. The side padding is that of rule 9 of the sheet |
 | Body | A `ul` with `role="list"`: a grid with columns of 4.25 rem or more (rule 8 has the one exception), and a gap of `--c-space-2`. One `button` for each letter that has a word in the list, from A to Z |
 | Letter button | Smallest height `--c-size-control-large`. Padding `--c-space-1`. Fill `--s-color-card`. Edge of `--c-shape-line` in `--s-color-line`. `--c-shape-radius-small`. The letter is above its count, in the middle |
 | Letter | `--c-type-size-strong`, `--c-type-weight-title`, `--s-color-text` |
@@ -128,9 +128,10 @@ The sheet shows each letter that has a word in the list, with its count. A press
 5. The jump moves the letter part, not its heading. Reason: a heading that is pinned is not at its place in the list. The focus then goes to the heading button, and the list does not move a second time ([Pinned parts](../layout-navigation.md#pinned-parts), rule 9).
 6. The sheet opens and closes with motion 11 ([Motion](../motion.md#named-motions)). With reduced motion, it gets one fade when it opens.
 7. With forced colors, the rules of the sheet apply. The current letter has `Highlight`, `HighlightText` and an underline of 3 px ([Forced colors](../color/README.md#forced-colors), rule 4).
-8. At 200% text, each text of a letter button wraps and no button has a fixed width. The grid has 2 columns or more in a window of 320 px, also at 200% text. At that size, 2 columns of 4.25 rem and their gap take the full width of the body, so an edge or a scroll bar leaves too little room for them. Thus, where 2 columns of 4.25 rem do not fit, each column is narrower than 4.25 rem. The sheet scrolls up and down inside, and rule 6 of the sheet applies to its bar. The sheet has no sideways scroll at 320 px with 200% text.
+8. At 200% text, each text of a letter button wraps and no button has a fixed width. The grid has 2 columns or more in a window of 320 px, also at 200% text. At that size, 2 columns of 4.25 rem and their gap take the full width of the body, so an edge or a scroll bar leaves too little room for them. Thus, where 2 columns of 4.25 rem do not fit, each column is narrower than 4.25 rem. The sheet scrolls up and down inside, and rule 6 of the sheet applies to its bar. The build measures the bar for that rule, because its height is not fixed. At 320 px with 200% text, the title has 3 lines in a wide font. While "Close" has the focus from the keyboard, the whole bar is in view. This is also true in a low sheet, where the bar scrolls with the body. The sheet has no sideways scroll at 320 px with 200% text.
 9. The sheet opens only after a press on a letter heading. It does not open by itself (rule 8 of the sheet).
 10. **The current letter has a sign that is not a color: the underline of its letter.** The fill and the edge alone are a weak mark, because the edge of each other letter button is only 1 px thinner. The underline is the sign that the current letter has with forced colors (rule 7). It has the color of the letter, so its pair is pair 12 of [the pair list](../color/pairs.md#the-list). The mockups do not draw it ([R25](../changing-the-standard.md#open-decisions)).
+11. **The sheet does not stay open on a page that does not show the list.** The page below is inert while the sheet is open (rule 1 of the sheet). Thus the sheet closes when a move in the history shows another page. It also closes when the list goes out of view in a window that gets narrow. These are not closes by the learner, which rule 3 lists. The heading button does not take the focus then. The focus goes to the heading or to the row that has it on the new page with no sheet. This is an exception to rule 2 of the sheet, which gives the focus back to the control that opened the sheet. The [dictionary spec](../../specs/dictionary.md) has the 2 cases (its section 16.6, rule 4).
 
 ### States of the word list
 
@@ -170,8 +171,9 @@ The list gets the checks of these tests of [Accessibility](../accessibility.md#t
 3. **No pinned part covers the focus:** [Tests for pinned parts](../accessibility.md#tests-for-pinned-parts), rule 5.
 4. **No part moves:** a Playwright test measures a layout shift of 0.05 or less from the first paint of the page to the ready list.
 5. **The entrance:** the motion plays one time. It does not play after "Back", after a change of the check box, after a search or after an emptied field. A row takes a press and the focus while it moves. Only `opacity` and `transform` change.
-6. **The sheet at large text:** at 360 px and at 320 px with 200% text, the sheet has no sideways scroll, each letter button can come into view, and no part covers the control that has the focus.
+6. **The sheet at large text:** at 360 px and at 320 px with 200% text, the sheet has no sideways scroll, each letter button can come into view, and no part covers the control that has the focus. The same test runs in a low sheet, at 740 by 360 px with 200% text. There the bar scrolls with the body. "Close" is fully in view when it gets the focus after the last letter. The test reads the height of the bar from the page.
 7. **NVDA and TalkBack:** the arrival, the letter headings with their names, one row, the jump with the sheet, the status line after a change of the check box, and "Back" from a word.
+8. **The sheet and another page:** a Playwright test opens the sheet and moves in the history, on a phone and on desktop. A second step makes the window narrow while the sheet is open beside an entry. After each step the sheet is closed, and the focus is on the heading or the row of the new page. The page then takes a press (rule 11 of the sheet "Go to a letter").
 
 ## Dictionary entry
 

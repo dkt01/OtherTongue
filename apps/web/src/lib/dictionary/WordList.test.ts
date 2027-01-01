@@ -56,11 +56,23 @@ const press = (control: HTMLElement) => {
  * A press of a pointer that starts on one element and ends on a second one. The scrim is the
  * backdrop of the dialog, so a place on the scrim gives the dialog.
  */
-function pressScrim(start: Element, end: Element) {
-  start.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-  end.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
-  // The `click` of such a press is on the element that holds the 2 elements.
+function pressScrim(start: Element, end: Element, button = 0) {
+  start.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button }));
+  end.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, button }));
+  // The `click` of such a press is on the element that holds the 2 elements. Only the main
+  // button gives a `click`.
+  if (button) return;
   (start.contains(end) ? start : end).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+}
+/** The focus comes to a control. The test page has no layout, so the test says how it came. */
+const focusIn = (control: Element) =>
+  control.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+/** Says if a control that has the focus got it from the keyboard (`:focus-visible`). */
+function focusFrom(source: 'keyboard' | 'pointer') {
+  const matches = Element.prototype.matches;
+  vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector) {
+    return selector === ':focus-visible' ? source === 'keyboard' : matches.call(this, selector);
+  });
 }
 
 describe('the word list', () => {
@@ -227,8 +239,62 @@ describe('the word list', () => {
     // on the scrim has a `click` on the dialog also.
     pressScrim(title, dialog);
     pressScrim(dialog, title);
+    // A press on the scrim with the second button or the middle button.
+    pressScrim(dialog, dialog, 2);
+    pressScrim(dialog, dialog, 1);
     flushSync();
     expect(dialog.open).toBe(true);
+  });
+
+  it('moves the list only for a focus that comes from the keyboard', () => {
+    show(60, false);
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    const row = document.querySelector<HTMLElement>('a.result')!;
+    const part = row.closest<HTMLElement>('.letter-part')!;
+
+    // A press of a pointer does not move the list under the pointer.
+    focusFrom('pointer');
+    focusIn(row);
+    expect(scroll).not.toHaveBeenCalled();
+    expect(part.style.getPropertyValue('--_head')).toBe('');
+
+    // From the keyboard, the row asks for the nearest place, and its letter part gets the height of
+    // its heading for the style sheet.
+    vi.restoreAllMocks();
+    focusFrom('keyboard');
+    focusIn(row);
+    expect(scroll.mock.contexts).toEqual([row]);
+    expect(scroll.mock.calls).toEqual([[{ block: 'nearest' }]]);
+    expect(part.style.getPropertyValue('--_head')).toBe('0px');
+    // The number of the words of the letter stays in the style of the part.
+    expect(part.style.getPropertyValue('--_words')).toBe('3');
+  });
+
+  it('does not move the list when the sheet closes with the Escape key', () => {
+    show(60, false);
+    press(headButton('C'));
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    focusFrom('keyboard');
+    // In a browser, a heading button that takes the focus gets the event.
+    vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (this: HTMLElement) {
+      focusIn(this);
+    });
+    const dialog = document.querySelector('dialog')!;
+    // A control of the open sheet asks for the nearest place.
+    focusIn(dialog.querySelector('li button')!);
+    expect(scroll).toHaveBeenCalledTimes(1);
+    scroll.mockClear();
+
+    // The heading button takes the focus again, with `preventScroll`.
+    dialog.close();
+    flushSync();
+    expect(document.querySelector('dialog')).toBeNull();
+    expect(scroll).not.toHaveBeenCalled();
+    // After the close, the heading button is a control as each other one.
+    focusIn(headButton('C'));
+    expect(scroll.mock.contexts).toEqual([headButton('C')]);
   });
 
   it('shows the rows of a far letter in the task of the jump, and gives its heading the focus', () => {

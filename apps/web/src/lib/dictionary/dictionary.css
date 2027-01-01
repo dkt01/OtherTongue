@@ -288,14 +288,14 @@
 
 /*
  * The box of the heading: the `h2` of a short list, or the button "Go to a letter" in the `h2`. A
- * row that wraps: with large text, the action goes to a second line. The side padding does not
- * grow with the text.
+ * row that wraps: with large text, the action goes to a second line, with the same gap above it.
+ * The side padding does not grow with the text.
  */
 .path .letter-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 var(--c-space-2);
+  gap: var(--c-space-2);
   min-height: var(--c-size-control);
   padding: var(--c-space-1) min(var(--c-space-3), 12px);
   border: 0;
@@ -399,7 +399,8 @@
   margin: var(--c-space-4) 0 var(--c-space-2);
 }
 
-/* --- The sheet "Go to a letter" (components/content.md; feedback.md, "Sheet and side panel") --- */
+/* --- The sheet "Go to a letter" (components/content.md; components/feedback.md, "Sheet and side
+   panel") --- */
 
 /* Its class is `jump`: the class `letters` is the grid of the Script page (../path/path.css). */
 
@@ -408,14 +409,16 @@
  * "Report a problem" (../report/ReportSheet.svelte). Each rule names the class, so that it has more
  * weight than the rules of a dialog in auth.css.
  *
- * The bar is 3.6rem high or less: a title of 2 lines is lower than the button "Close". It stays at
- * the top only in a sheet of 14.5rem or more, so it takes 25% of the sheet or less (rule 6 of the
- * sheet). In a lower sheet, `top` is negative and the bar scrolls away with the letters. A letter
- * that gets the focus does not stop under the part of the bar that stays.
+ * WordList.svelte measures the bar and gives its height in `--_head`. The height is not a fixed
+ * value: with large text in a narrow sheet, the title has 3 lines in a wide font. The bar stays at
+ * the top only while it takes 25% of the sheet or less (rule 6 of the sheet). In a lower sheet,
+ * `top` is negative and the bar scrolls away with the letters. A letter that gets the focus does
+ * not stop under the part of the bar that stays.
  */
 .path dialog.jump {
-  --_bar: 3.6rem;
-  --_low: calc(100% - 14.5rem);
+  --_bar: var(--_head, 3.6rem);
+  --_low: calc(100% - 4 * var(--_bar));
+  --_ring: calc(var(--c-shape-focus-width) + var(--c-shape-focus-gap));
   width: 100%;
   max-width: 100%;
   max-height: 94dvh;
@@ -458,7 +461,10 @@
   }
 }
 
-/* The sides do not grow with the text (rule 9 of the sheet). */
+/*
+ * The sides do not grow with the text (rule 9 of the sheet). Above and below "Close" is room for
+ * its focus ring: the sheet cuts a ring that is above its top edge.
+ */
 .path .jump .bar {
   position: sticky;
   top: min(0px, var(--_low));
@@ -468,9 +474,19 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--c-space-2);
-  padding: var(--c-space-1) min(var(--c-space-3), 12px) var(--c-space-1) min(var(--c-space-4), 16px);
+  padding: max(var(--c-space-1), var(--_ring)) min(var(--c-space-3), 12px)
+    max(var(--c-space-1), var(--_ring)) min(var(--c-space-4), 16px);
   border-bottom: var(--c-shape-line-thin) solid var(--s-color-line-soft);
   background: var(--s-color-bg);
+}
+
+/*
+ * "Close" has the focus from the keyboard: the bar is fully in view, also in a low sheet where it
+ * scrolls away with the letters (WCAG 2.4.11). Not after a press of a pointer: the bar of a low
+ * sheet then scrolls with the letters, while "Close" still has the focus from the open.
+ */
+.path .jump .bar:has(:focus-visible) {
+  top: 0;
 }
 
 .path .jump h2 {
@@ -481,7 +497,9 @@
   line-height: var(--c-type-leading-section);
 }
 
+/* Each button has room for its focus ring when it comes into view. */
 .path .jump button {
+  scroll-margin-block: var(--_ring);
   border: var(--c-shape-line) solid var(--s-color-line);
   background: var(--s-color-card);
   color: var(--s-color-text);
@@ -528,7 +546,6 @@
   padding: var(--c-space-1);
   border-radius: var(--c-shape-radius-small);
   line-height: var(--c-type-leading-title);
-  scroll-margin-block: calc(var(--c-shape-focus-width) + var(--c-shape-focus-gap));
 }
 
 .path .jump .letter {

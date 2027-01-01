@@ -971,6 +971,12 @@ test.describe('word list', () => {
     ),
   ];
   const listRows = (page: Page) => wordList(page).locator('a.result');
+  /** The text size of the page, as a percentage of the size of the browser. */
+  const setTextSize = (page: Page, size: string) =>
+    page.addStyleTag({ content: `html { font-size: ${size} !important; }` });
+  /** The text spacing of WCAG 1.4.12. */
+  const TEXT_SPACING =
+    '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }';
   /** The top of an element in the window. */
   const top = (locator: Locator) =>
     locator.evaluate((element) => element.getBoundingClientRect().top);
@@ -1444,7 +1450,7 @@ test.describe('word list', () => {
       [360, '200%'],
     ] as const) {
       await page.setViewportSize({ width, height: 640 });
-      await page.addStyleTag({ content: `html { font-size: ${size} !important; }` });
+      await setTextSize(page, size);
       const wide = await boxes('enimidondalu');
       expect(wide.tags.y).toBeGreaterThanOrEqual(wide.word.y + wide.word.height - 1);
       expect(wide.line.y).toBeGreaterThanOrEqual(wide.tags.y + wide.tags.height - 1);
@@ -1469,15 +1475,12 @@ test.describe('word list', () => {
     };
     await page.setViewportSize({ width: 320, height: 640 });
     await check();
-    const spacing = await page.addStyleTag({
-      content:
-        '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }',
-    });
+    const spacing = await page.addStyleTag({ content: TEXT_SPACING });
     await check();
     // Each rule is its own case: the text spacing goes before the large text.
     await spacing.evaluate((style) => (style as Element).remove());
     await page.setViewportSize(PHONE);
-    await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+    await setTextSize(page, '200%');
     await check();
   });
 
@@ -1495,7 +1498,7 @@ test.describe('word list', () => {
 
   /**
    * The letter headings and the sheet "Go to a letter" (spec dictionary.md section 16.6;
-   * docs/design-standard/components/content.md, "Tests of the word list", tests 2, 3 and 6). The
+   * docs/design-standard/components/content.md, "Tests of the word list", tests 2, 3, 6 and 8). The
    * list of `long` has 20 words or more, so each letter heading is a button.
    */
   test.describe('letter headings and the sheet "Go to a letter"', () => {
@@ -1523,8 +1526,6 @@ test.describe('word list', () => {
             : 0;
         return element.getBoundingClientRect().top - edge;
       });
-    const setTextSize = (page: Page, size: string) =>
-      page.addStyleTag({ content: `html { font-size: ${size} !important; }` });
     /**
      * The faults of the width: a box that scrolls sideways, and a text of a letter button that is
      * cut or is outside its button. No fault gives an empty list.
@@ -1664,6 +1665,13 @@ test.describe('word list', () => {
         await expect(sheet(page).locator('[aria-current="true"]')).toHaveAccessibleName(
           'Letter G, 10 words',
         );
+        // The focus ring of "Close" is outside the button: 3 px wide, with a gap of 2 px. The sheet
+        // cuts what is above its top edge, so the ring must be below that edge.
+        const room = await sheet(page).evaluate((dialog) => {
+          const close = dialog.querySelector('.bar button')!.getBoundingClientRect();
+          return close.top - (dialog.getBoundingClientRect().top + dialog.clientTop);
+        });
+        expect(room).toBeGreaterThanOrEqual(5);
       };
       /** The sheet is away, the heading button has the focus again, and the list did not move. */
       const closed = async () => {
@@ -1778,6 +1786,89 @@ test.describe('word list', () => {
       await sheetLetter(page, 'P').press('Enter');
       await expect(headButton(page, 'P')).toBeFocused();
       await expect(part(page, 'P').locator('a.result').first()).toBeInViewport();
+    });
+
+    // Spec dictionary.md section 16.6, rule 4: an open sheet in a list that is not in view would
+    // keep the page inert, and no press would work.
+    test('on a phone, a move in the history closes the sheet, and the entry page takes a press', async ({
+      page,
+    }) => {
+      await page.setViewportSize(PHONE);
+      await openList(page);
+      // An entry page, then the list again as a new history entry.
+      const row = listRows(page).first();
+      const href = (await row.getAttribute('href'))!;
+      await row.click();
+      await expect(page).toHaveURL(href);
+      await expect(h1(page)).toBeFocused();
+      await dictionaryPlace(page).click();
+      await expect(page).toHaveURL('/dictionary');
+      await headButton(page, 'B').press('Enter');
+      await expect(sheet(page).getByRole('button', { name: 'Close' })).toBeFocused();
+
+      // Back to the entry page, with the sheet open. The sheet closes, and the heading of the entry
+      // takes the focus.
+      await page.goBack();
+      await expect(page).toHaveURL(href);
+      await expect(wordList(page)).toBeHidden();
+      await expect(wordList(page).locator('dialog')).toHaveCount(0);
+      await expect(h1(page)).toBeFocused();
+      await page.getByRole('button', { name: 'Back to results' }).click();
+      await expect(page).toHaveURL('/dictionary');
+      await expect(row).toBeFocused();
+
+      // Forward to the entry page, with the sheet open again.
+      await headButton(page, 'B').press('Enter');
+      await expect(sheet(page).getByRole('button', { name: 'Close' })).toBeFocused();
+      await page.goForward();
+      await expect(page).toHaveURL(href);
+      await expect(wordList(page).locator('dialog')).toHaveCount(0);
+      await expect(h1(page)).toBeFocused();
+      await page.getByRole('button', { name: 'Back to results' }).click();
+      await expect(row).toBeFocused();
+      // The list takes a press, and the sheet opens again.
+      await headButton(page, 'B').click();
+      await expect(sheet(page)).toBeVisible();
+    });
+
+    test('beside an entry, the sheet closes at a move in the history and when the window gets narrow', async ({
+      page,
+    }) => {
+      await page.setViewportSize(DESKTOP);
+      await openList(page);
+      const row = listRows(page).first();
+      await row.click();
+      await expect(h1(page)).toBeFocused();
+      await headButton(page, 'B').press('Enter');
+      await expect(sheet(page).getByRole('button', { name: 'Close' })).toBeFocused();
+
+      // Back to the list with no entry. The focus goes to the row that opened the entry, as with
+      // no sheet. It does not go to the heading button.
+      await page.goBack();
+      await expect(page).toHaveURL('/dictionary');
+      await expect(wordList(page).locator('dialog')).toHaveCount(0);
+      await expect(row).toBeFocused();
+
+      // Forward to the entry, with the sheet open: the heading of the entry takes the focus.
+      await headButton(page, 'B').press('Enter');
+      await expect(sheet(page).getByRole('button', { name: 'Close' })).toBeFocused();
+      await page.goForward();
+      await expect(wordList(page).locator('dialog')).toHaveCount(0);
+      await expect(h1(page)).toBeFocused();
+
+      // The window gets narrow with the sheet open: the page has 1 column, and the list is not in
+      // view.
+      await headButton(page, 'B').press('Enter');
+      await expect(sheet(page).getByRole('button', { name: 'Close' })).toBeFocused();
+      await page.setViewportSize(PHONE);
+      await expect(wordList(page)).toBeHidden();
+      await expect(wordList(page).locator('dialog')).toHaveCount(0);
+      // The heading button is not in view, so the heading of the entry takes the focus. The page
+      // takes a press.
+      await expect(h1(page)).toBeFocused();
+      await page.getByRole('button', { name: 'Back to results' }).click();
+      await expect(page).toHaveURL('/dictionary');
+      await expect(listRows(page).first()).toBeVisible();
     });
 
     // docs/design-standard/accessibility.md, "Tests for pinned parts", rule 5.
@@ -1903,21 +1994,32 @@ test.describe('word list', () => {
       });
     }
 
-    for (const width of [360, 320]) {
-      test(`at ${width} px with 200% text, each letter of the sheet comes into view with the keyboard`, async ({
+    // The sheet at 200% text. Run 3 is a low sheet: its bar scrolls away with the letters. In Linux
+    // the title of the bar has 3 lines at 320 px, so no run assumes the height of the bar.
+    for (const [run, viewport] of [
+      ['run 1', { width: 360, height: 640 }],
+      ['run 2', { width: 320, height: 640 }],
+      ['run 3', { width: 740, height: 360 }],
+    ] as const) {
+      test(`${run}: at ${viewport.width} by ${viewport.height} px with 200% text, each control of the sheet comes into view with the keyboard`, async ({
         page,
       }) => {
-        await page.setViewportSize({ width, height: 640 });
+        await page.setViewportSize(viewport);
         await openList(page);
         await setTextSize(page, '200%');
-        // The heading has 2 lines: the action is below the letter and the count.
         await headButton(page, 'B').scrollIntoViewIfNeeded();
-        const go = (await headButton(page, 'B').locator('.go').boundingBox())!;
-        const count = (await headButton(page, 'B').locator('.count').boundingBox())!;
-        expect(go.y).toBeGreaterThanOrEqual(count.y + count.height - 1);
-        // The example of the design standard: 107 px at 360 px (Pinned parts, rule 9).
+        if (viewport.width <= 360) {
+          // The heading has 2 lines: the action is below the letter and the count, with a gap of
+          // `--c-space-2`, which is 16 px at 200% text.
+          const go = (await headButton(page, 'B').locator('.go').boundingBox())!;
+          const count = (await headButton(page, 'B').locator('.count').boundingBox())!;
+          const letter = (await headButton(page, 'B').locator('.letter').boundingBox())!;
+          expect(go.y).toBeGreaterThanOrEqual(count.y + count.height - 1);
+          expect(go.y).toBeGreaterThanOrEqual(letter.y + letter.height + 16 - 1);
+        }
+        // The example of the design standard: 123 px at 360 px (Pinned parts, rule 9).
         const high = (await headButton(page, 'B').boundingBox())!.height;
-        if (width === 360) expect(Math.abs(high - 107)).toBeLessThanOrEqual(1);
+        if (viewport.width === 360) expect(Math.abs(high - 123)).toBeLessThanOrEqual(1);
         expect(await widthFaults(page)).toEqual([]);
         await headButton(page, 'B').press('Enter');
         await expect(sheet(page).getByRole('button', { name: 'Close' })).toBeFocused();
@@ -1935,36 +2037,87 @@ test.describe('word list', () => {
           ]),
         ).toEqual([0, 0]);
 
+        /** The control that has the focus, and the bar, measured in the part of the sheet that shows. */
+        const focusedInSheet = () =>
+          page.evaluate(() => {
+            const active = document.activeElement as HTMLElement;
+            const dialog = active.closest('dialog')!;
+            // Without the edge of the sheet: the sheet cuts a focus ring there.
+            const top = dialog.getBoundingClientRect().top + dialog.clientTop;
+            const bottom = top + dialog.clientHeight;
+            const bar = dialog.querySelector('.bar')!.getBoundingClientRect();
+            const box = active.getBoundingClientRect();
+            const inBar = !!active.closest('.bar');
+            // The ring of a button is outside it: 3 px wide, with a gap of 2 px. The edges are not
+            // at whole px at 200% text, so each check has a tolerance of 0.5 px.
+            return {
+              text: active.textContent!.replace(/\s+/g, ' ').trim(),
+              inBar,
+              inView: box.top - 5 >= top - 0.5 && box.bottom + 5 <= bottom + 0.5,
+              covered: !inBar && bar.bottom > box.top - 5 + 0.5 && bar.top < box.bottom + 5 - 0.5,
+              hit: active.contains(
+                document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2),
+              ),
+              /** The share of the height of the sheet that the bar takes (rule 6 of the sheet). */
+              barShare:
+                Math.max(0, Math.min(bar.bottom, bottom) - Math.max(bar.top, top)) /
+                dialog.clientHeight,
+              /** The bar is away from its place at the start of the sheet: it stays at the top. */
+              barStays: bar.top - (top - dialog.scrollTop) > 0.5,
+              /** The bar as a whole takes 25% of the sheet or less. */
+              barFits: bar.height <= dialog.clientHeight / 4,
+            };
+          });
+        const close = sheet(page).getByRole('button', { name: 'Close' });
+        /**
+         * Presses a key until a control at the other end of the sheet has the focus. Between the
+         * 2 ends, the focus leaves the page, and a browser can give it to the sheet itself.
+         */
+        const pressTo = async (key: string, control: Locator) => {
+          for (let press = 0; press < 3; press += 1) {
+            await page.keyboard.press(key);
+            if (await control.evaluate((element) => element === document.activeElement)) break;
+          }
+          await expect(control).toBeFocused();
+        };
+
+        // Tab goes from "Close" through each letter. Shift+Tab goes the same way back.
         const stops = await letters.count();
+        let away = 0;
         for (const key of ['Tab', 'Shift+Tab']) {
           for (let press = 0; press < stops; press += 1) {
             await page.keyboard.press(key);
-            const state = await page.evaluate(() => {
-              const active = document.activeElement as HTMLElement;
-              const dialog = active.closest('dialog')!;
-              const view = dialog.getBoundingClientRect();
-              const bar = dialog.querySelector('.bar')!.getBoundingClientRect();
-              const box = active.getBoundingClientRect();
-              const inBar = !!active.closest('.bar');
-              // The ring of a button is outside it: 3 px wide, with a gap of 2 px.
-              return {
-                text: active.textContent!.replace(/\s+/g, ' ').trim(),
-                // At 200% text, the edges of the sheet are not at whole px.
-                inView: box.top - 5 >= view.top - 0.5 && box.bottom + 5 <= view.bottom + 0.5,
-                covered: !inBar && bar.bottom > box.top - 5 && bar.top < box.bottom + 5,
-                hit: active.contains(
-                  document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2),
-                ),
-              };
-            });
-            expect(state, `${key} ${press + 1}: ${state.text}`).toMatchObject({
+            const state = await focusedInSheet();
+            const step = `${key} ${press + 1}: ${JSON.stringify(state)}`;
+            expect(state, step).toMatchObject({ inView: true, covered: false, hit: true });
+            // The bar stays at the top only while it takes 25% of the sheet or less (rule 6 of the
+            // sheet). A bar that fits stays as a whole.
+            if (state.barStays && !state.inBar) {
+              expect(state.barShare, step).toBeLessThanOrEqual(0.25 + 0.002);
+            }
+            if (state.barFits) expect(state.barShare, step).toBeGreaterThan(0);
+            if (state.barShare === 0) away += 1;
+          }
+          if (key === 'Tab') {
+            // After the last letter, the focus leaves the page of the test browser. The next press
+            // gives it to "Close", at the other end of the sheet. "Close" is then fully in view,
+            // also in a low sheet where the bar went away with the letters.
+            await expect(letters.last()).toBeFocused();
+            await pressTo('Tab', close);
+            expect(await focusedInSheet()).toMatchObject({ inBar: true, inView: true, hit: true });
+            // Shift+Tab goes the same way back to the last letter.
+            await pressTo('Shift+Tab', letters.last());
+            expect(await focusedInSheet()).toMatchObject({
               inView: true,
               covered: false,
               hit: true,
             });
           }
         }
-        await expect(sheet(page).getByRole('button', { name: 'Close' })).toBeFocused();
+        await expect(close).toBeFocused();
+        expect(await focusedInSheet()).toMatchObject({ inBar: true, inView: true, hit: true });
+        // In the low sheet of run 3, the bar went away with the letters.
+        if (run === 'run 3') expect(away).toBeGreaterThan(0);
       });
     }
 
@@ -1973,10 +2126,7 @@ test.describe('word list', () => {
     }) => {
       await page.setViewportSize({ width: 320, height: 640 });
       await openList(page);
-      await page.addStyleTag({
-        content:
-          '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }',
-      });
+      await page.addStyleTag({ content: TEXT_SPACING });
       await expect(headButton(page, 'B')).toBeVisible();
       expect(await widthFaults(page)).toEqual([]);
       await headButton(page, 'B').press('Enter');
