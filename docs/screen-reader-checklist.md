@@ -8,11 +8,11 @@ A person runs these checks with VoiceOver (iOS and macOS), JAWS and a braille di
   - the popup "What's new" (section 5, "What's new popup")
   - the day counts in the top bar (section 5, "Day counts in the top bar")
   - the review audio card (section 13)
-  - the "Today" card (section 5, the steps J1 to J6)
+  - the "Today" card (section 5, the steps J3 to J6; an NVDA test does J1 and J2)
   - the day counts at the end of a lesson (section 6.9)
   - the group "Motivation" of Settings (section 10, the steps V1 to V9)
 
-  The "Today" card is not in the layout of a phone, so only step J6 of its steps is for TalkBack. The Telugu keyboard has its own tests ([keyboard spec, section 12.4](specs/keyboard.md#124-screen-reader-and-device-tests)).
+  The "Today" card is not in the layout of a phone, so only step J6 of its steps is for TalkBack. NVDA tests do the steps F1 to F7 of section 5 in the wide layout. A person runs those steps with TalkBack. The Telugu keyboard has its own tests ([keyboard spec, section 12.4](specs/keyboard.md#124-screen-reader-and-device-tests)).
 - **Source of the expected results:** The app code on 2026-12-24. Nobody has run these steps with these screen readers yet. If the app is correct and a step is wrong, correct this file.
 
 ## 1. Before you start
@@ -101,6 +101,20 @@ These rules apply to each step. A step fails if a rule fails.
 | H17 | Activate "Start again from scratch". | A dialog "Start this lesson again from scratch?" opens. The focus is on "Cancel". The reader cannot leave the dialog. |
 | H18 | Activate "Cancel". | The focus is on "Start again from scratch". |
 
+### Next-lesson card, word tile and focus after a lesson
+
+The NVDA tests in `apps/web/screenreader/nvda/learn-script.sr.ts` do steps F1 to F7 in the wide layout. Run them by hand with TalkBack on Android, and with the screen readers of section 1. Use a new account for F1 to F5. For F6 and F7, each place must have a next lesson.
+
+| ID | Do | Expected result |
+|---|---|---|
+| F1 | Open "Learn". Read from the heading "Learn" to the end of the next-lesson card. | The card is as step H6 says: the line with the unit and lesson number, the first new word, its romanization and meaning, the title as a heading of level 2, the draft text if the lesson is a draft, and the link. The large letter behind the text is not read. |
+| F2 | Open "Script". Read from the heading "Script" to the end of the next-lesson card. | The line "Next script lesson" with the unit and lesson number, the letters of the lesson, their romanizations and names, the title as a heading of level 2, the draft text if the lesson is a draft, and the link "Open script lesson". |
+| F3 | On "Learn", activate a tile that is not "Next". Open its unit first if it is closed. Use no other key or touch. | The reader says the title of the lesson by itself, as a heading. Phone: the lesson page opens, and the heading has level 1. Wide: the lesson shows beside the path, and the heading has level 2. |
+| F4 | Activate "Back to the path". | The focus is on the same tile, and the reader says the tile by itself. Wide: it also says that the tile is the current item. |
+| F5 | On "Script", do F3 and F4. | As in F3 and F4. |
+| F6 | On "Learn", activate the link of the next-lesson card. Finish the lesson (section 6). Activate "Back to the path". Use no other key or touch. | The reader says the heading "Learn" of level 1 by itself. |
+| F7 | Do F6 on "Script". | The reader says the heading "Script" of level 1 by itself. |
+
 ### Day counts in the top bar
 
 Run these steps with NVDA on Windows and with TalkBack on Android. Also run them with the screen readers of section 1. The automated screen reader tests do not have these steps. Row 89 of the [practice days spec](specs/practice-days.md#10-case-table) asks for a manual test. Steps K1, K7 and K8 are that test.
@@ -120,7 +134,7 @@ The top bar shows the day counts only when the data of the account is on the dev
 
 ### The "Today" card on desktop
 
-Run steps J1 to J6 with NVDA on Windows, and with the screen readers of section 1 that have the wide layout. With TalkBack on Android, run only step J6. The automated screen reader tests do not have these steps. Row 89 of the [practice days spec](specs/practice-days.md#10-case-table) asks for a manual test of the card too. Steps J4 and J5 are that test.
+Run steps J1 to J6 with NVDA on Windows, and with the screen readers of section 1 that have the wide layout. With TalkBack on Android, run only step J6. An NVDA test does steps J1 and J2 for an account with practice and a daily goal. The automated screen reader tests do not have the other steps. Row 89 of the [practice days spec](specs/practice-days.md#10-case-table) asks for a manual test of the card too. Steps J4 and J5 are that test.
 
 The card is only on "Learn", and only in the wide layout: the window is 960 px wide or more at 100% text. The card shows when the top bar shows a day count or the daily goal. Do steps K1 and K2 first. Use an account with practice.
 
