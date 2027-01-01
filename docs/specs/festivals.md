@@ -239,6 +239,7 @@ The look, the parts and the texts are in the standard ([The notice](../design-st
     - Each part of a note from "What it is" to "Read it again" has an `h2`.
     - On a new route, the focus moves to the `h1`.
     - "Back" puts the focus on the row, the link or the button that opened the note. If that item is gone, the focus goes to the `h1`.
+    - After "Back" and "Forward", a route shows the part that it showed before. If no part of the `h1` that gets the focus shows there, `main` takes the focus ([focus rule 12](../design-standard/accessibility.md#focus) of the design standard).
     - Each row of the list is one link. Its name has the name in the script, the romanization and `name_en`.
 
 ## 9. The setting and the data on the device

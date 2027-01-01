@@ -1,7 +1,7 @@
 // The 4 places and the frame of each main page (docs/design-standard/layout-navigation.md): the
 // place bar of a phone and the rail of desktop, the pinned parts, "Skip to places", small windows
 // and large text. Bead OtherTongue-cdta.12.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { DATE_ORDERS_SENTENCE } from '../src/lib/settings/about';
 import { answer, expectNoViolations, SESSION } from './lib/account';
 import { DESKTOP, h1, link, openHome, PHONE, place, serveCourse, settleHome } from './lib/course';
@@ -549,6 +549,262 @@ test('at 200% text at 360 px, nothing is pinned and "Skip to places" is the firs
   await expect(shell(page)).toHaveAttribute('data-pinned', 'true');
   await expect(skip).toHaveCount(0);
 });
+
+// --- The place in a long page after "Back" and a reload --------------------------------------
+// Bead OtherTongue-cdta.64 (src/lib/layout/scroll-memory.ts; design standard, accessibility.md,
+// "Focus", rule 12).
+
+/** How far the page is from its top: `main` scrolls while the bars are pinned, else the document. */
+const scrolled = (page: Page) =>
+  page.evaluate(() => Math.round(document.querySelector('main')!.scrollTop + window.scrollY));
+
+/**
+ * Scrolls the part that scrolls now, and gives the new place. It stops 30 px before the end of a
+ * short page, so that a small change of a height does not move the page.
+ */
+async function scrollPage(page: Page, to: number) {
+  await page.evaluate((top) => {
+    const main = document.querySelector('main')!;
+    const part = main.scrollHeight > main.clientHeight + 1 ? main : document.documentElement;
+    part.scrollTop = Math.min(top, part.scrollHeight - part.clientHeight - 30);
+  }, to);
+  return scrolled(page);
+}
+
+/**
+ * The page has each of its parts: its content is there, no request is open, and its height stays
+ * the same. The path of Learn comes after the card. A part that comes above the part in view
+ * moves the page in some browsers (their scroll anchor).
+ */
+async function settlePage(page: Page) {
+  const path = new URL(page.url()).pathname;
+  if (path === '/' || path === '/script') await settleHome(page);
+  if (path === '/you') await expect(page.getByText('Loading your progress…')).toHaveCount(0);
+  await page.waitForLoadState('networkidle');
+  let before = -1;
+  await expect
+    .poll(
+      async () => {
+        const was = before;
+        before = await page.evaluate(() => document.querySelector('main')!.scrollHeight);
+        return before === was;
+      },
+      { intervals: [400] },
+    )
+    .toBe(true);
+}
+
+/**
+ * Opens the page of a link in a bar, with no scroll before it. While nothing is pinned, the bars
+ * are at the 2 ends of the page: a real click first scrolls to the link, and that place is then
+ * the saved one. So the click is an event there.
+ */
+const leaveBy = (link: Locator, pinned: boolean) =>
+  pinned ? link.click() : link.dispatchEvent('click');
+
+/** The page is at this place. A browser can round a part of a pixel. */
+const expectScrolled = (page: Page, to: number, where = 'the page') =>
+  expect
+    .poll(async () => Math.abs((await scrolled(page)) - to), `${where} is at ${to} px`)
+    .toBeLessThan(2);
+
+/** The place that the app saved for the history entry, when the scroll came to rest. */
+const savedPlace = (page: Page) =>
+  page.evaluate(() => (history.state as { otScroll?: number } | null)?.otScroll);
+
+/**
+ * Where the focus is: on no control, or on a control that shows fully in the window and in the
+ * part of `main` between the bars, or on a control that does not.
+ */
+const focusPlace = (page: Page) =>
+  page.evaluate(() => {
+    const active = document.activeElement!;
+    if (active === document.body) return 'no control';
+    const view = document.querySelector('main')!.getBoundingClientRect();
+    const { top, bottom } = active.getBoundingClientRect();
+    const shows =
+      top >= Math.max(view.top, 0) - 1 && bottom <= Math.min(view.bottom, innerHeight) + 1;
+    return shows ? 'in view' : 'out of view';
+  });
+
+for (const [layout, viewport] of [
+  ['pinned', { width: 360, height: 553 }],
+  // The bars take more than half of this height, so nothing is pinned, also after a reload.
+  ['not pinned', { width: 360, height: 200 }],
+] as const) {
+  test.describe(`on a phone, ${layout}`, () => {
+    // In WebKit, the route of the test pack can lose its request to the service worker, and then
+    // the lessons do not load (bead OtherTongue-3o2q). So these tests have no worker there, as
+    // smoke.spec.ts. The test with no network needs the worker.
+    test.use({
+      viewport,
+      serviceWorkers: async ({ browserName }, use) =>
+        use(browserName === 'webkit' ? 'block' : 'allow'),
+    });
+    const pinned = String(layout === 'pinned');
+    const leave = (link: Locator) => leaveBy(link, layout === 'pinned');
+
+    test.beforeEach(async ({ page }) => {
+      await openHome(page);
+      await expect(shell(page)).toHaveAttribute('data-pinned', pinned);
+      await settlePage(page);
+    });
+
+    test('each main page shows the same part after "Back", "Forward" and a reload', async ({
+      page,
+    }) => {
+      for (const [path, title] of [
+        ['/', 'Learn'],
+        ['/script', 'Script'],
+        ['/you', 'You'],
+        ['/settings', 'Settings'],
+      ] as const) {
+        await page.goto(path);
+        await expect(h1(page)).toHaveText(title);
+        await expect(shell(page)).toHaveAttribute('data-pinned', pinned);
+        await settlePage(page);
+        const to = await scrollPage(page, 260);
+        expect(to, path).toBeGreaterThan(40);
+        await expect.poll(() => savedPlace(page), path).toBe(to);
+        // A short page cannot scroll its title out of view. Learn and Settings are long.
+        const titleShows = await h1(page).evaluate((heading) => {
+          const view = document.querySelector('main')!.getBoundingClientRect();
+          const { top, bottom } = heading.getBoundingClientRect();
+          return bottom > Math.max(view.top, 0) && top < Math.min(view.bottom, innerHeight);
+        });
+        if (path === '/' || path === '/settings') expect(titleShows, path).toBe(false);
+
+        // To another page and back. The file of "You" and of Settings loads again each time.
+        await leave(page.getByRole('banner').getByRole('link', { name: 'Help' }));
+        await expect(h1(page)).toHaveText('Help');
+        await expect(h1(page)).toBeFocused();
+        await expect(h1(page)).toBeInViewport({ ratio: 1 });
+        await page.goBack();
+        await expect(h1(page)).toHaveText(title);
+        if (titleShows) {
+          // A part of the title showed: it keeps the focus and comes fully into view.
+          await expect(h1(page), path).toBeFocused();
+          await expect(h1(page), path).toBeInViewport({ ratio: 1 });
+          expect(await scrolled(page), path).toBeLessThanOrEqual(to);
+          continue;
+        }
+        await expectScrolled(page, to, path);
+        // The title is above the part in view, so `main` has the focus: the focus is in view.
+        await expect(page.getByRole('main'), path).toBeFocused();
+        await expect(h1(page), path).not.toBeInViewport();
+
+        await page.goForward();
+        await expect(h1(page)).toHaveText('Help');
+        await expect(h1(page)).toBeInViewport({ ratio: 1 });
+        expect(await focusPlace(page), 'Help').toBe('in view');
+        await page.goBack();
+        await expect(h1(page)).toHaveText(title);
+        await expectScrolled(page, to, path);
+
+        // A reload moves no focus.
+        await page.reload();
+        await expect(h1(page)).toHaveText(title);
+        await expectScrolled(page, to, path);
+        expect(await focusPlace(page), path).toBe('no control');
+        // The page stays there when its last parts come.
+        await settlePage(page);
+        await expectScrolled(page, to, path);
+        // The learner scrolls on, and the app saves the new place.
+        await page.mouse.move(180, 150);
+        await page.mouse.wheel(0, -50);
+        await expect.poll(() => scrolled(page), path).toBeLessThan(to - 20);
+        await expect
+          .poll(async () => (await savedPlace(page)) === (await scrolled(page)), path)
+          .toBe(true);
+      }
+    });
+
+    test('a click just after a scroll saves the place', async ({ page }) => {
+      const to = await scrollPage(page, 300);
+      // No wait for the rest of the scroll: the click saves the place before it opens the page.
+      await leave(place(page, 'You'));
+      await expect(h1(page)).toHaveText('You');
+      await page.goBack();
+      await expect(h1(page)).toHaveText('Learn');
+      await expectScrolled(page, to);
+      // The page stays there when the path comes after the card.
+      await settlePage(page);
+      await expectScrolled(page, to);
+    });
+
+    test('a title that still shows partly keeps the focus, and comes fully into view', async ({
+      page,
+    }) => {
+      // 10 px of the title "Learn" are above the part in view at this place.
+      const near = await h1(page).evaluate((title, inMain) => {
+        const main = document.querySelector('main')!;
+        const view = inMain ? main.getBoundingClientRect().top : 0;
+        const top = title.getBoundingClientRect().top - view + main.scrollTop + window.scrollY;
+        return Math.round(top + 10);
+      }, layout === 'pinned');
+      expect(await scrollPage(page, near)).toBe(near);
+      await expect.poll(() => savedPlace(page)).toBe(near);
+      await leave(place(page, 'You'));
+      await expect(h1(page)).toHaveText('You');
+      await page.goBack();
+      await expect(h1(page)).toHaveText('Learn');
+      await expect(h1(page)).toBeFocused();
+      await expect(h1(page)).toBeInViewport({ ratio: 1 });
+      expect(await focusPlace(page)).toBe('in view');
+      expect(await scrolled(page)).toBeLessThan(near);
+      // The place of the title is the saved one.
+      await expect.poll(async () => (await savedPlace(page)) === (await scrolled(page))).toBe(true);
+      await expect(h1(page)).toBeInViewport({ ratio: 1 });
+    });
+
+    test('a title that gets the focus later comes into view, and the place does not come back', async ({
+      page,
+    }) => {
+      const to = await scrollPage(page, 300);
+      await expect.poll(() => savedPlace(page)).toBe(to);
+      await leave(place(page, 'You'));
+      await expect(h1(page)).toHaveText('You');
+      await page.goBack();
+      await expectScrolled(page, to);
+      await expect(page.getByRole('main')).toBeFocused();
+      // The place of the page in view moves the focus to the title.
+      await place(page, 'Learn').click();
+      await expect(h1(page)).toBeFocused();
+      await expect(h1(page)).toBeInViewport({ ratio: 1 });
+      expect(await focusPlace(page)).toBe('in view');
+      // The page stays there, and that place is the saved one.
+      const top = await scrolled(page);
+      expect(top).toBeLessThan(to);
+      await expect.poll(() => savedPlace(page)).toBe(top);
+      expect(await scrolled(page)).toBe(top);
+    });
+
+    test.describe('with the service worker', () => {
+      test.use({ serviceWorkers: 'allow' });
+
+      test('with no network, "Back" and a reload show the same part', async ({ page, context }) => {
+        await waitForServiceWorker(page);
+        await settleHome(page);
+        await settlePage(page);
+        // With a route of the test in place, Firefox does not give a request to the service worker.
+        await page.unroute('**/packs/te-core/**');
+        await context.setOffline(true);
+        const to = await scrollPage(page, 240);
+        await expect.poll(() => savedPlace(page)).toBe(to);
+        await leave(place(page, 'You'));
+        await expect(h1(page)).toHaveText('You');
+        await page.goBack();
+        await expect(h1(page)).toHaveText('Learn');
+        await expectScrolled(page, to);
+        await page.reload();
+        await expect(h1(page)).toHaveText('Learn');
+        await expectScrolled(page, to);
+        await settlePage(page);
+        await expectScrolled(page, to);
+      });
+    });
+  });
+}
 
 // --- Small windows and large text -----------------------------------------------------------
 

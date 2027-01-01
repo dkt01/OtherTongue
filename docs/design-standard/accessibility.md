@@ -26,7 +26,7 @@ This chapter collects the rules and the checks. A rule that belongs to one topic
 1. Each control takes the focus with the keyboard, in the DOM order. The DOM order is the visual order. One part that is not a control is the exception: the tags of a [dictionary result](components/content.md#dictionary-result) (its rule 4).
 2. The focus ring shows with `:focus-visible`. No component removes the outline.
 3. **No part covers the control that has the focus** (WCAG 2.4.11). A pinned bar is beside the part that scrolls, not on top of it. The page has a `scroll-padding-bottom` for the keyboard panel ([Pinned parts](layout-navigation.md#pinned-parts)). The letter heading of the dictionary word list is pinned on top of the list. A row that gets the focus stops below the pinned heading, and its focus ring is fully in view. A pinned heading button that gets the focus does not move the list (Pinned parts, rule 9, which also gives one method).
-4. **After a change of page or step, the focus moves to the title of the new page or step.** The title is then fully in view, also at 200% text. Do not use `preventScroll` for this focus, unless the code then scrolls the title into view.
+4. **After a change of page or step, the focus moves to the title of the new page or step.** The title is then fully in view, also at 200% text. Do not use `preventScroll` for this focus, unless the code then scrolls the title into view. Rule 12 has the one exception: a main page that shows again at a saved position where no part of its title shows.
 5. **When a result shows, the focus moves to the heading of the result.** The heading is an `h2` with `tabindex="-1"`. The result is not in a live region.
 6. "Next word" and "Back" in a "new words" step keep the focus on the button. A polite status line says the new word. The page scrolls to the new word only if the button stays fully in view.
 7. When a sheet opens, the focus goes into the sheet. When it closes, the focus goes back to the control that opened it. If no control opened it, the focus goes to the title of the page below, and rule 4 applies to that title. The focus never goes to the body element. Only ["What's new"](components/feedback.md#open-and-close) opens with no press of a control.
@@ -38,6 +38,16 @@ This chapter collects the rules and the checks. A rule that belongs to one topic
     - When the sheet "Go to a letter" closes with no jump, the focus goes back to the heading button that opened it. The list does not move.
     - A change of the check box does not move the focus, and the page does not scroll. The same applies to a change of the search field ([Search field](components/input.md#search-field), rule 5).
     - The [dictionary spec](../specs/dictionary.md) has the other focus rules of the list, in its sections 16.4 to 16.6: the arrival, "Show all words", "Try again" and the return from a word.
+12. **A main page that shows again shows the part that it showed before.** A main page is a page with the place navigation. The rule applies after "Back", after "Forward" and after a reload, while the bars are pinned and while they are not. The human has not approved this rule ([R28](changing-the-standard.md#decisions-of-the-designer-for-review)).
+    - After a reload, the focus does not move.
+    - After "Back" and "Forward", the page gives the focus as it did before this rule: to its title (rule 4), or to the control that the learner used to leave the page, for example the row of a word ([dictionary spec](../specs/dictionary.md), section 11.3, rule 10). The page then goes to its saved position.
+    - If a part of the control that has the focus shows at that position, the control comes fully into view, with the smallest scroll, and it keeps the focus.
+    - If no part of that control shows at that position, `main` takes the focus, and the page stays at the position. This is the one exception to rule 4. The focus is on a part that is in view, and it is not on the body element.
+    - A history entry with no saved position starts as rule 4 says. A page that the learner opens with a place or a link is a new history entry, so it has no saved position.
+    - The learner wins. A key, a wheel, a touch that moves or a press of a pointer ends the return to the position. The return also ends when the content of the page is complete.
+    - After that, a move of the focus to a title brings that title into view, as rule 4 says. The page does not go back to the position.
+    - The position is a distance from the top of the page, in px. For the [dictionary word list](components/content.md#dictionary-word-list), the [dictionary spec](../specs/dictionary.md) asks for the row of a word and not for a number of px (its section 16.5). Bead OtherTongue-cdta.73.9 builds that.
+    - A Playwright test checks this rule on a phone, while the bars are pinned and while they are not, in Chromium, Firefox and WebKit (`apps/web/e2e/places.spec.ts`).
 
 ## Structure for a screen reader
 

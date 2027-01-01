@@ -4,6 +4,8 @@
   phone and a rail at the left on desktop. They are in the page one time, in the DOM order of the
   layout in use. The bars stay pinned only while they take half of the viewport height or less
   (../layout/pinned.ts). Pinned, the page scrolls in `main`. Not pinned, the document scrolls.
+  After "Back", "Forward" and a reload, the page shows the part that it showed before
+  (../layout/scroll-memory.ts).
 
   The top bar has a slot for the chips of the day counts (../practice/TopChips.svelte). Their code
   is a lazy chunk: the first page shell loads it, and each later one has it from its start. If the
@@ -16,6 +18,7 @@
 <script lang="ts">
   import { onMount, tick, untrack, type Snippet } from 'svelte';
   import { pinnedParts } from '../layout/pinned';
+  import { keepScroll } from '../layout/scroll-memory';
   import { sendScrollKey } from '../layout/scroll-keys';
   import Icon from '../player/Icon.svelte';
   import UpdateNeededNotice from '../pwa/UpdateNeededNotice.svelte';
@@ -188,7 +191,13 @@
         Help
       </a>
     </header>
-    <main id="content" tabindex="-1" bind:this={main} onfocusin={reveal}>
+    <main
+      id="content"
+      tabindex="-1"
+      bind:this={main}
+      onfocusin={reveal}
+      {@attach keepScroll(() => content)}
+    >
       <!-- A notice is the first item of `main`, not a part of the top bar: it scrolls with the
            page, so its height does not count for the pinned bars. -->
       {#if updateNeeded.active}

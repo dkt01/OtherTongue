@@ -1,6 +1,6 @@
 # Other Tongue design standard
 
-- **Version:** 14 (2026-12-31). [Change log](changing-the-standard.md#change-log).
+- **Version:** 15 (2026-12-31). [Change log](changing-the-standard.md#change-log).
 - **Origin:** option B "Word path" of bead OtherTongue-cdta.1. The mockups are in [design/OtherTongue-cdta.1](../../design/OtherTongue-cdta.1/README.md).
 - **Readers:** each designer and each builder of the app. A later design bead starts from this standard and extends it. It does not start a new style.
 - **Language text:** each Telugu word, festival name, greeting and culture note in this standard is a draft. No native speaker has verified it. No native speaker has confirmed a festival drawing or a festival color. The Hindi, Tamil, Japanese and Spanish words are sample text.

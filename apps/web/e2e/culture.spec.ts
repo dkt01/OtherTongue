@@ -398,10 +398,24 @@ test.describe('a culture note', () => {
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(LIST);
     await expect(row(page, 'Harvest Days')).toBeFocused();
-    // The mark of the word was for one return: the note now has the focus on its title.
+    // The mark of the word was for one return: the word does not get the focus again. The note
+    // shows the part that it showed before. The title has the focus if a part of it shows there,
+    // and `main` has it if not (design standard, accessibility.md, "Focus", rule 12).
     await page.goForward();
     await expect(h1(page)).toHaveText('Harvest Days');
-    await expect(h1(page)).toBeFocused();
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const title = document.querySelector('h1')!;
+          const box = document.querySelector('main')!;
+          const view = box.getBoundingClientRect();
+          const { top, bottom } = title.getBoundingClientRect();
+          const shows = bottom > Math.max(view.top, 0) && top < Math.min(view.bottom, innerHeight);
+          return document.activeElement === (shows ? title : box);
+        }),
+      )
+      .toBe(true);
+    await expect(word).not.toBeFocused();
 
     // The link to Settings. "Back" puts the focus on that link.
     const toSettings = link(page, 'Turn festival decorations off in Settings');
