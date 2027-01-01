@@ -34,7 +34,7 @@ Each file has 2 parts, "Phone: the place bar" and "Desktop: the rail". Each part
 | 3 | "Sign in". The learner is on You, so "You" is the current place. The page shows the sync panel of today |
 | 4 | "Update needed", the longest words. The phone of this row is 320 px wide |
 
-The frame "Forced colors" is a drawing with the 4 colors of one dark contrast theme. If your system forces the colors, each frame shows your system colors. The Telugu word నమస్కారం is from `content/`. It is a draft: no native speaker has verified it.
+The frame "Forced colors" is a drawing with the 4 colors of one dark contrast theme. Only this column shows the forced-colors look of the app: if your system forces the colors, the light and dark frames lose some marks that the app keeps. The Telugu word నమస్కారం is from `content/`. It is a draft: no native speaker has verified it.
 
 ## The options in one table
 
@@ -212,7 +212,22 @@ Choose **B** if the smallest change matters most and a quiet sign is sufficient.
 - Forced colors: Chromium with `forced-colors: active`, on options A and C. For option A, I compared the real state with the frame "Forced colors": they show the same parts.
 - Color vision: the emulation of Chromium for protanopia, deuteranopia, tritanopia and achromatopsia, on the phone frames of option A. It is a model. No person with a color vision deficiency looked at the options.
 
-**Not tested:** 200% text, a real phone, a real Windows contrast theme, Firefox and WebKit, a screen reader. The options do not change the name of the place or its announcement.
+**Not tested:** 200% text in the built app (the accessibility review tested the mockups), a real phone, a real Windows contrast theme, Firefox and WebKit, a screen reader. The options do not change the name of the place or its announcement.
+
+## Accessibility review
+
+Review of 2027-01-01 by the `accessibility` agent, on commit 5ebb9e84. All 3 options can meet WCAG 2.2 AA. Ranking: C (accept), B (reject), A (reject as drawn). The 2 rejections are beyond WCAG.
+
+| Option | Finding |
+| --- | --- |
+| A | Major. On the page "You", no place has the accent fill, so the mark of the current place is weak. To correct it, keep the accent fill on the current place, or use C |
+| A | Minor. The forced-colors underline defect above is real. Use `text-decoration-line: underline`, and add a test |
+| B | Major. The change from "Synced" to "Sign in" is the one visual change on Learn, Script and Dictionary. A learner can miss that the sync stopped |
+| C | Minor. With a change that could not sync, "You" can show the "!" mark and the alert icon at the same time: 2 warning marks with 2 meanings. Check this state in the build |
+
+Notes for the build of C: the icon has `aria-hidden="true"` and the accessible name does not change. The size rule is `.path .place small .icon`. A test shows the icon only for "Sign in" and "Update needed". The sentence in the standard names the 2 icons.
+
+The review also set 200% text on the mockups at 1280 and 320 px: no sideways scroll and no overflow. Text spacing overrides gave no overflow.
 
 ## Seen, and not a part of this question
 
