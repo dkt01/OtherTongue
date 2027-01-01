@@ -58,7 +58,7 @@ Beads oacy.4 to oacy.6 write the text of the question. It shows the username of 
 
 At each start and each sign-in, the app first completes steps 2 to 4 for each `guestMove` row of the current user. The steps do not need the network or the first pull.
 
-**Failed copy.** If step 1, 2 or 3 fails, the question shows with an error. If step 1 fails, `currentGuestId` stays, so the state is that before an answer. If the write of step 4 fails, the account already has the progress. Then the app continues with step 5, and the `guestMove` row stays for the next start or sign-in.
+**Failed copy.** If step 1, 2 or 3 fails, the question shows with an error. If step 1 fails, `currentGuestId` stays, so the state is that before an answer. If the write of step 4 fails, the account already has the progress. Then the app continues with step 5, and the `guestMove` row stays for the next start or sign-in. A **retry** is a later run of steps 2 to 4 for a `guestMove` row that stayed. It occurs at a start, at a sign-in, or after "add" on the question with the error.
 
 **Discard.** In one write, remove `currentGuestId` (or `guestMove:<guestId>`, after a failed copy) and put the guest database on the clean-up list. Then delete it. Then show the result page.
 
@@ -76,14 +76,19 @@ At each start and each sign-in, the app first completes steps 2 to 4 for each `g
 
    The result is that of rule 2. The progress does not wait for the wrong account. The next sign-in to that account copies nothing before an answer. The order is necessary: after this write, the guest must be able to store events.
 6. **Another guest.** After a failed copy, `currentGuestId` can already name a newer guest of this device. Then the sign-out does not do the 2 steps of rule 5. The newer guest is the guest again, and the `guestMove` row waits for its account (section 4, rule 3). So no guest progress is lost. An account can also have more than one `guestMove` row. The sign-out changes only the row of the guest that the question is about. Each other row stays and waits for its account.
-7. **Failure.** If the app cannot do a step or save the sign-out, the person stays signed in, and the question shows with an error. No guest progress is lost. If the app closes before it saved the sign-out, the person is still signed in at the next start. Before an answer, the question then shows again. After a failed copy, that start tries the "add" again.
+7. **Failure.** If the app cannot do a step or save the sign-out, the person stays signed in, and the question shows with an error. No guest progress is lost. If the app closes before it saved the sign-out, the person is still signed in at the next start. If the person gave no answer before the sign-out, that start shows the question. After a failed copy, that start does a retry.
 8. **During a copy or a discard.** "Sign out" is off in the tab that adds or discards. In another tab, it waits for the Web Lock. Then it signs out only if the checks of "One at a time" pass.
 
 Only "Sign out" on the question cancels an "add". A sign-out in Settings does not change a `guestMove` row. A `410` is not a press on "Sign out": section 4, rule 3 applies.
 
-**Known limit.** This limit is a choice of the author, not an answer of the human. The human accepts it at the merge of the PR of bead oacy.16. One run can complete step 3, and a later run can fail before step 4. The account then has the progress, but the question shows as after a failed copy. After "Sign out", the guest also has that progress, and the server can have it too. The person had selected "add" for that account.
+**Known limit.** This limit is a choice of the author, not an answer of the human. Approval is pending: the human decides at the merge of the PR of bead oacy.16. The account can have the progress while the `guestMove` row stays and a tab shows the question. This occurs in 2 cases:
 
-**One at a time.** Steps 1 to 4 of "add", a discard and "Sign out" on the question run in one Web Lock for all tabs. With the lock, the app first checks the current user and the row of the guest (`currentGuestId` or `guestMove:<guestId>`). Both must still be as the tab knows them. If not, it changes nothing and loads the state again. So a discard or a sign-out cannot occur during a copy, and a copy cannot start after a discard or a sign-out. If the answer of another tab changed the row, "Sign out" does not sign out. The person can then sign out in Settings, or on the question if it shows again. If that answer failed and did not change the row, "Sign out" does sign out. This occurs if step 1 or the write of a discard failed, or if a second try of the copy failed.
+- One run completes step 3 but not step 4. Then a retry fails at step 2 or 3, and the question shows with an error.
+- A tab shows the question after a failed copy. In another tab, a retry completes step 3 but not step 4.
+
+After "Sign out" in that tab, the guest also has that progress, and the server can have it too. The person had selected "add" for that account.
+
+**One at a time.** Steps 1 to 4 of "add", a discard and "Sign out" on the question run in one Web Lock for all tabs. With the lock, the app first checks the current user and the row of the guest (`currentGuestId` or `guestMove:<guestId>`). Both must still be as the tab knows them. If not, it changes nothing and loads the state again. So a discard or a sign-out cannot occur during a copy, and a copy cannot start after a discard or a sign-out. If the answer of another tab changed the row, "Sign out" does not sign out. The person can then sign out in Settings, or on the question if it shows again. If that answer failed and did not change the row, "Sign out" does sign out. This occurs if step 1 failed, if the write of a discard failed, or if a retry failed. A retry whose write of step 4 failed is also such a failure, although the account has the progress ("Known limit").
 
 **Result.** The account has the same events as after the same lessons on a second device. So counts add up, and for a setting the latest choice wins. The app does not copy `kv` values, for example the filter of the dictionary and the mark of the install box.
 
@@ -166,7 +171,7 @@ The other limits stay: 100 events in a push and 10 000 new events in 24 hours. A
 | 26 | 2 tabs show the question and give different answers | The first answer counts. The other tab changes nothing and loads the state again. After a failed copy, "add" does not undo a "discard", and "discard" does not stop a copy that runs | U | 8 |
 | 27 | Another tab writes a guest event during "add" | If the app stored the event before the end mark (step 2), the event moves. If not, the write fails and the lesson shows the error. No write makes the guest database again | U | 8 |
 | 28 | The copy fails, for example with no space | The account does not change, and the guest data stays. The question shows with an error, and both answers work | U, E | 8, 10 |
-| 29 | "Add" for account A is not complete. The session of A expires on the server, and user B signs in. Nobody selected "Sign out" on the question of A | B gets no question and sees nothing of it. It goes to A at the next sign-in of A | U | 8 |
+| 29 | "Add" for account A is not complete. The session of A expires on the server, and user B signs in. A did not sign out, on the question or in Settings | B gets no question and sees nothing of it. It goes to A at the next sign-in of A | U | 8 |
 | 30 | As row 29, and A does not sign in for 18 months | The app deletes the guest data | U | 8 |
 | 31 | The server deleted the account (`410`) before the answer | The guest again, with the progress | U | 8 |
 | 32 | The server deleted the account (`410`) after "add" | The progress goes away with the data of the account | U | 8 |
@@ -195,12 +200,12 @@ The other limits stay: 100 events in a push and 10 000 new events in 24 hours. A
 | 45 | "Sign out", and the account has changes that are not sent | The current sign-out question shows first, with the number of changes of the account. Cancel: nothing changes, and the question about the guest progress shows. Confirm: as row 42 | E | 10 |
 | 46 | "Sign out" after a failed copy, with the end mark set | As row 42. There is no `guestMove` row and no end mark, and the guest can store a new event. After a sign-in to the same account, the question shows, and the app copies nothing before the answer | U, E | 8, 10 |
 | 47 | As row 46, but the app cannot remove the end mark or cannot save the sign-out | The person stays signed in. The question shows with an error. The guest progress stays | U, E | 8, 10 |
-| 48 | As row 46, but the app closes after it removed the end mark and before it saved the sign-out | The next start tries the "add" again. No event is lost | U | 8 |
+| 48 | As row 46, but the app closes after it removed the end mark and before it saved the sign-out | The next start does a retry. No event is lost | U | 8 |
 | 49 | As row 46, but `currentGuestId` names a newer guest | The newer guest is the guest again. The older progress waits for its account. The app deletes no guest progress | U | 8 |
-| 50 | "Sign out" in one tab during a copy in another tab | "Sign out" waits for the lock. If the copy completed, or failed after step 1 stored the `guestMove` row, its tab does not sign out and loads the state again. After such a failure, the app tries the "add" again at the start that follows the load. If the copy failed and the row did not change (step 1 failed, or this was a second try), the tab signs out, as row 42 or 46 | U | 8 |
+| 50 | "Sign out" in one tab during a copy in another tab | "Sign out" waits for the lock. If step 1 stored the `guestMove` row, or step 4 removed it, the tab of "Sign out" does not sign out. It loads the state again. At the start after that load, the app does a retry if there is a `guestMove` row. If the copy did not change the guest row, the tab signs out, as row 42 or 46. This occurs if step 1 failed, or if a retry failed at step 2, 3 or 4 (section 3, "Failed copy") | U | 8 |
 | 51 | A tab adds or discards | "Sign out" is off in that tab | E | 10 |
 | 52 | "Sign out" after a failed read of the guest log | As row 42. The next session tries the read again | U, E | 8, 10 |
-| 53 | 2 tabs show the question. One tab answers, and then the other tab signs out | The answer counts. The other tab does not sign out and loads the state again | U | 8 |
+| 53 | 2 tabs show the question. One tab answers, which changes the guest row, and then the other tab signs out | The answer counts. The other tab does not sign out and loads the state again | U | 8 |
 | 54 | 2 tabs show the question. One tab signs out, and then the other tab selects "add" or "discard" | The sign-out counts. The other tab changes nothing, loads the state again and shows the guest | U | 8 |
 | 55 | The write of step 4 of "add" fails | The result page shows, because the account has the progress. The next start completes step 4. No event is stored twice | U, E | 8, 10 |
 | 56 | The app closes or loads again while the result page shows | The app shows, with no question and no result page | E | 10 |
