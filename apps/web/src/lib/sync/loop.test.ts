@@ -113,6 +113,28 @@ describe('triggers', () => {
     expect(run).toHaveBeenCalledTimes(2);
   });
 
+  it.each([
+    ['runs again when the session came back', true, 2],
+    ['stays stopped while the session is gone', false, 1],
+  ])('after a 401, %s before the run ended', async (_name, signedIn, runs) => {
+    const { loop, run, state } = setup();
+    let finish!: (o: Outcome) => void;
+    run.mockImplementationOnce(() => new Promise<Outcome>((resolve) => (finish = resolve)));
+    void loop.start();
+    await tick();
+    // A trigger during the run, then the 401 ends the session.
+    void loop.resume();
+    state.can = false;
+    if (signedIn) {
+      state.can = true;
+      void loop.resume();
+    }
+    finish({ kind: 'unauthenticated' });
+    await tick();
+    expect(run).toHaveBeenCalledTimes(runs);
+    loop.stop();
+  });
+
   it('stops all timers', async () => {
     const { loop, run } = setup([{ kind: 'retry' }]);
     await loop.start();
