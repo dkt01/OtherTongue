@@ -1,11 +1,30 @@
 /**
- * The fixed texts of the day counts and the daily goal (docs/design-standard/words.md, "Texts of
- * the day counts and the daily goal"). Each place that shows a count uses these, so the words are
- * the same in the top bar, on the "Today" card and at an end.
+ * The words of the day counts and the daily goal, the text "Welcome back.", and the texts of the
+ * group "Motivation" of Settings (docs/design-standard/words.md, "Texts of the day counts and the
+ * daily goal").
+ *
+ * The chips of the top bar (TopChips.svelte), the "Today" card (TodayCard.svelte) and an end
+ * (../player/Gains.svelte) take each word of a count from this file. So a word is the same in the
+ * 3 places. A change of a word is a change of one line.
+ *
+ * Not in this file:
+ * - the 2 numbers of the goal chip and of the goal row, "14 of 20" (bar-text.ts)
+ * - the last line of the card (card-text.ts)
+ * - the title "Today" of the card (TodayCard.svelte)
+ * - the note "New: days practiced" (DayNote.svelte)
  */
 
+/**
+ * "12 days", and "1 day" for a count of 1. The chip and the card show `PRACTICED` after it. An end
+ * shows `PRACTICED` after it too, because an end uses `daysPracticed`.
+ */
+export const daysText = (days: number) => `${days} ${days === 1 ? 'day' : 'days'}`;
+
+/** The word that follows the days: "12 days practiced". */
+export const PRACTICED = 'practiced';
+
 /** "12 days practiced". A count of 1 has the singular. */
-export const daysPracticed = (days: number) => `${days} ${days === 1 ? 'day' : 'days'} practiced`;
+export const daysPracticed = (days: number) => `${daysText(days)} ${PRACTICED}`;
 
 /** The words of the streak. They follow its number: "5 in a row". */
 export const IN_A_ROW = 'in a row';
@@ -17,8 +36,11 @@ export const IN_A_ROW = 'in a row';
 export const dayCountText = (days: number, streak: number | null) =>
   streak === null ? daysPracticed(days) : `${daysPracticed(days)}, ${streak} ${IN_A_ROW}`;
 
+/** The words of the goal. In the chip and on the card, they follow "14 of 20". */
+export const ANSWERS_TODAY = 'answers today';
+
 /** The first sentence of the goal line at an end. The least goal is 10, so it has no singular. */
-export const answersToday = (answers: number) => `${answers} answers today.`;
+export const answersToday = (answers: number) => `${answers} ${ANSWERS_TODAY}.`;
 
 /** The second sentence of the goal line at an end. */
 export const reachedGoal = (goal: number) => `You reached your goal of ${goal}.`;

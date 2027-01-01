@@ -15,10 +15,11 @@
   import { onDestroy, untrack } from 'svelte';
   import { syncStore } from '../sync/store.svelte';
   import { createBar, noteView } from './bar.svelte';
-  import { daysText, goalText } from './bar-text';
+  import { goalText } from './bar-text';
   import GoalRing from './GoalRing.svelte';
   import SmallFlower from './SmallFlower.svelte';
   import { getPractice } from './store.svelte';
+  import { ANSWERS_TODAY, daysText, IN_A_ROW, PRACTICED } from './texts';
 
   let {
     place,
@@ -106,7 +107,7 @@
              of the text. -->
         <span class="sl">
           <strong>{daysText(view.days)}</strong>
-          <span>practiced</span>{#if streak}<span class="comma">,</span>
+          <span>{PRACTICED}</span>{#if streak}<span class="comma">,</span>
             <span class="sep" aria-hidden="true">·</span>
             <span class="k">
               {#if change.kind === 'none'}
@@ -119,7 +120,7 @@
                   <span class="new">{streak.count}</span>
                 </span>
               {/if}
-              <span class="words">in a row</span>
+              <span class="words">{IN_A_ROW}</span>
             </span>
           {/if}
         </span>
@@ -131,7 +132,7 @@
         <GoalRing {answers} {of} />
         <span class="sl">
           <strong>{goalText(answers, of)}</strong>
-          <span class="k">answers today</span>
+          <span class="k">{ANSWERS_TODAY}</span>
         </span>
       </p>
     {/if}

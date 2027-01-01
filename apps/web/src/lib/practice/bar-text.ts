@@ -1,11 +1,9 @@
 /**
- * The texts of the 2 chips of the top bar, and the ring of the goal chip
+ * The 2 numbers of the goal chip and of the goal row of the "Today" card, and the ring of the goal
  * (docs/design-standard/words.md, "Texts of the day counts and the daily goal";
- * docs/design-standard/components/learning.md, "Day chip" and "Goal chip"). Pure functions.
+ * docs/design-standard/components/learning.md, "Goal chip"). Pure functions. The words of the
+ * counts are in texts.ts.
  */
-
-/** "12 days", and "1 day" for a count of 1. The word "practiced" follows it. */
-export const daysText = (days: number) => `${days} ${days === 1 ? 'day' : 'days'}`;
 
 /** "14 of 20". The count is not limited to the goal: "22 of 20". */
 export const goalText = (answers: number, of: number) => `${answers} of ${of}`;
