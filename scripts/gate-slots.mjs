@@ -175,6 +175,7 @@ export async function takeSlot(
   const limit = limitFrom(setting, log);
   const space = spaceFrom(spaceSetting, log);
   const started = Date.now();
+  const waited = () => Math.round((Date.now() - started) / 1000);
   let printed = 0;
   while (limit > 0) {
     const holder = {
@@ -202,8 +203,9 @@ export async function takeSlot(
       }
       if (inTheWay.length === 0) {
         holder.running = true;
-        const waited = Math.round((Date.now() - started) / 1000);
-        if (printed) log(`gate: got heavy gate slot ${taken.slot} after ${waited} s.`);
+        if (printed) {
+          log(`gate: got heavy gate slot ${taken.slot} after ${waited()} s. The command starts now.`);
+        }
         return () => new Promise((resolve) => taken.server.close(resolve));
       }
       // Not awaited: with a connection still open, the process could end during the wait.
@@ -219,7 +221,8 @@ export async function takeSlot(
       printed = Date.now();
       const holders = taken ? inTheWay : await holdersOf(space, busy);
       log(
-        `${reason ?? `gate: waits for 1 of ${limit} heavy gate slots.`} Held by:\n` +
+        `${reason ?? `gate: waits for 1 of ${limit} heavy gate slots.`} ` +
+          `This run has waited ${waited()} s so far. Held by:\n` +
           holders.map((e) => `  slot ${e.slot}: ${describe(e.holder)}`).join('\n'),
       );
     }

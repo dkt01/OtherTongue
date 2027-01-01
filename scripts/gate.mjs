@@ -10,7 +10,7 @@
 // gate-slots.mjs. While memory is low, it also waits until no other heavy gate runs. It also
 // waits for a short time after another heavy gate starts. Both waits need the memory check of
 // gate-room.mjs. Then it warns if the machine has little free disk or memory.
-// CI does neither.
+// CI does neither. A run that waited 1 s or more says how long, next to its last line.
 import { spawn } from 'node:child_process';
 import {
   closeSync,
@@ -121,12 +121,15 @@ async function run(argv) {
   // The lifecycle name is the npm script that started this gate, which tells more than argv.
   const script = process.env.npm_lifecycle_event;
   let atStart = { warnings: [] };
+  let waitedMs = 0;
   if (!process.env.CI && !process.env.OT_GATE_SLOT_HELD && isHeavy(argv, script)) {
     // Under npm exec the name is "npx", which is not a script.
     const command = script && script !== 'npx' ? `npm run ${script}` : argv.join(' ');
     const root = fileURLToPath(new URL('..', import.meta.url));
     const { settle } = room(root);
+    const asked = Date.now();
     await takeSlot(command, { crowded: () => room(root).crowded, settle });
+    waitedMs = Date.now() - asked;
     process.env.OT_GATE_SLOT_HELD = '1';
     // After the wait: the other gates change the free room while this one waits.
     atStart = room(root);
@@ -157,8 +160,13 @@ async function run(argv) {
     closeSync(log);
     const output = readFileSync(path);
     const text = output.toString();
+    // A tool timeout counts the wait too, so the caller must see it.
+    const waited =
+      waitedMs < 1000
+        ? ''
+        : `\ngate: waited ${Math.round(waitedMs / 1000)} s for a heavy gate slot before the command started.`;
     if (code === 0) {
-      process.stdout.write(`${shorten(text)}\ngate: ${name} passed.\n`);
+      process.stdout.write(`${shorten(text)}${waited}\ngate: ${name} passed.\n`);
       return;
     }
     if (text.length <= MAX_WHOLE) {
@@ -172,7 +180,7 @@ async function run(argv) {
     }
     const reason = signal ? `signal ${signal}` : `exit code ${code}`;
     for (const warning of atStart.warnings) process.stdout.write(`\n${warning}`);
-    process.stdout.write(`\ngate: ${name} FAILED (${reason}). Full log: ${path}\n`);
+    process.stdout.write(`${waited}\ngate: ${name} FAILED (${reason}). Full log: ${path}\n`);
   });
 }
 
