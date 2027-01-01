@@ -412,8 +412,8 @@ scratchpad/ first. It removes no branch, container or image, and it stops no pro
   --json       Print the results as JSON.
   --help       Print this help.
 
-Exit: 0 done. 1 a removal failed. 2 wrong option. 3 a worktree of --bead is kept, or bd gave a
-warning and an id of --bead matched no worktree.
+Exit: 0 done. 1 a removal failed, or the command could not run. 2 wrong option. 3 a worktree of
+--bead is kept, or bd gave a warning and an id of --bead is not known.
 `;
 
 export function parseApplyArgs(argv) {

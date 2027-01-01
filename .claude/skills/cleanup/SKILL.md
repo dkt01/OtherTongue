@@ -180,7 +180,7 @@ The script gives one of these 2 reasons only if the worktree passed all other ch
 
 After the script, list the worktrees that it kept for one of these 2 reasons. Ask the human once whether a Codex session is open in one of them. Keep each worktree that has an open session. If you cannot ask, keep all of them and report them.
 
-In the same question, also ask if a Codex session works now. Do this only if all of these are true:
+In the same question, also ask whether a Codex session works now. Do this only if all of these are true:
 
 - The store is larger than the size limit of step 7b (item 1).
 - The plan has no `claude`, `codex processes` or `processes` warning.
