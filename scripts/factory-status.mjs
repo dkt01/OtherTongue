@@ -76,8 +76,7 @@ const APP_SERVER =
 
 /**
  * True for a Codex `app-server` daemon. It is not a session (docs/factory-queue.md section 5).
- * These are the rules of `isDaemon` in scripts/queue-sources.mjs. `name` is the base name of the
- * program.
+ * `name` is the base name of the program.
  */
 export const isCodexDaemon = ({ name, commandLine }) =>
   /app-server/.test(name) || APP_SERVER.test(commandLine);
