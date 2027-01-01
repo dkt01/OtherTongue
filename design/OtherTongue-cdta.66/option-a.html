@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Option A: Keep the tinted place. OtherTongue-cdta.66</title>
+    <link rel="stylesheet" href="../shared/telugu-font.css" />
+    <style>
+      /* The sheet around the frames. It is not a part of the design. */
+      html {
+        color-scheme: light;
+      }
+      body {
+        margin: 0;
+        padding: 1rem;
+        background: #f3f3f3;
+        color: #1b1b1b;
+        font: 1rem/1.5 system-ui, 'Segoe UI', Roboto, sans-serif;
+      }
+      .sheet-head,
+      main {
+        max-width: 72rem;
+        margin: 0 auto;
+      }
+      .sheet-head a {
+        color: #0b4f9e;
+      }
+      h1 {
+        margin: 0 0 0.25rem;
+        font-size: 1.5rem;
+      }
+      h2 {
+        margin: 2rem 0 0;
+        font-size: 1.25rem;
+      }
+      h3 {
+        margin: 1.25rem 0 0.5rem;
+        font-size: 1rem;
+      }
+      .frames {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        align-items: flex-start;
+      }
+      figure {
+        margin: 0;
+        max-width: 100%;
+        overflow-x: auto;
+      }
+      figcaption {
+        font-size: 0.875rem;
+        font-weight: 700;
+      }
+
+      /* The core tokens that the frames use (docs/design-standard, version 16). */
+      .frame {
+        --c-space-1: 0.25rem;
+        --c-space-2: 0.5rem;
+        --c-space-3: 0.75rem;
+        --c-space-4: 1rem;
+        --c-space-5: 1.25rem;
+        --c-size-control: 3rem;
+        --c-size-control-large: 3.5rem;
+        --c-size-logo: 2.5rem;
+        --c-shape-radius-card: 22px;
+        --c-shape-radius-medium: 18px;
+        --c-shape-radius-small: 14px;
+        --c-shape-line: 2px;
+        --c-shape-line-strong: 3px;
+        --c-shape-focus-width: 3px;
+        --c-shape-focus-gap: 2px;
+        --c-layout-width-rail: 14rem;
+        --c-icon-size-text: 1.25em;
+        --c-icon-size-control: 1.25rem;
+        --c-icon-size-place: 1.375rem;
+        --c-type-font:
+          ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto,
+          sans-serif;
+        --c-type-size-micro: 0.75rem;
+        --c-type-size-label: 0.8125rem;
+        --c-type-size-lead: 1.0625rem;
+        --c-type-size-section: 1.125rem;
+        --c-type-weight-strong: 700;
+        --c-type-weight-control: 800;
+        --c-type-weight-title: 900;
+        --s-script-font: 'OT Telugu', sans-serif;
+        --s-script-leading: 1.8;
+      }
+      /* The Telugu skin: the output of the recipe. The 3 meaning colors are core values. */
+      .frame[data-theme='light'] {
+        --s-color-bg: #fff8fa;
+        --s-color-card: #ffffff;
+        --s-color-text: #30121d;
+        --s-color-text-muted: #71505d;
+        --s-color-line-soft: #f1d2de;
+        --s-color-accent: #da165e;
+        --s-color-on-accent: #ffffff;
+        --c-color-draft: #6b4300;
+        --c-color-draft-fill: #fff1cc;
+        --c-color-focus: #0b6b74;
+      }
+      .frame[data-theme='dark'] {
+        --s-color-bg: #210f16;
+        --s-color-card: #3b1d28;
+        --s-color-text: #fff3f7;
+        --s-color-text-muted: #dbbdc8;
+        --s-color-line-soft: #552e3c;
+        --s-color-accent: #ff7aab;
+        --s-color-on-accent: #340717;
+        --c-color-draft: #ffe49a;
+        --c-color-draft-fill: #4a3508;
+        --c-color-focus: #ffcb52;
+      }
+      /* Forced colors. Each token has the system color of the token table (Color, "Color tokens").
+         The sample frame has the 4 colors of one dark contrast theme. */
+      .frame[data-theme='fc'] {
+        --sys-canvas: #202020;
+        --sys-text: #ffffff;
+        --sys-highlight: #8ee3f0;
+        --sys-highlight-text: #263b50;
+        --s-color-bg: var(--sys-canvas);
+        --s-color-card: var(--sys-canvas);
+        --s-color-text: var(--sys-text);
+        --s-color-text-muted: var(--sys-text);
+        --s-color-line-soft: var(--sys-text);
+        --s-color-accent: var(--sys-highlight);
+        --s-color-on-accent: var(--sys-highlight-text);
+        --c-color-draft: var(--sys-text);
+        --c-color-draft-fill: var(--sys-canvas);
+        --c-color-focus: var(--sys-text);
+      }
+      @media (forced-colors: active) {
+        .frame[data-theme='fc'] {
+          --sys-canvas: Canvas;
+          --sys-text: CanvasText;
+          --sys-highlight: Highlight;
+          --sys-highlight-text: HighlightText;
+        }
+      }
+
+      /* A frame: a part of one screen. */
+      .frame {
+        display: flex;
+        flex-direction: column;
+        width: 360px;
+        border: 1px solid #767676;
+        background: var(--s-color-bg);
+        color: var(--s-color-text);
+        font-family: var(--c-type-font);
+        line-height: 1.5;
+      }
+      .frame.narrow {
+        width: 320px;
+      }
+      .frame.wide {
+        flex-direction: row;
+        width: 540px;
+      }
+      .frame p {
+        margin: 0;
+      }
+      .frame a:focus-visible {
+        outline: var(--c-shape-focus-width) solid var(--c-color-focus);
+        outline-offset: var(--c-shape-focus-gap);
+      }
+      .frame .icon {
+        width: var(--c-icon-size-text);
+        height: var(--c-icon-size-text);
+        flex: none;
+        vertical-align: middle;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      /* The part of the page above the bar, or beside the rail. */
+      .frame .page {
+        flex: 1;
+        min-width: 0;
+        padding: var(--c-space-4);
+      }
+      .frame .title {
+        margin-bottom: var(--c-space-2);
+        font-size: var(--c-type-size-section);
+        font-weight: var(--c-type-weight-title);
+      }
+      .frame .card {
+        padding: var(--c-space-3) var(--c-space-4);
+        border: var(--c-shape-line) solid var(--s-color-line-soft);
+        border-radius: var(--c-shape-radius-card);
+        background: var(--s-color-card);
+      }
+      .frame .card [lang='te'] {
+        font-family: var(--s-script-font);
+        font-size: 1.75rem;
+        line-height: var(--s-script-leading);
+      }
+      .frame .card .helper {
+        color: var(--s-color-text-muted);
+      }
+      /* The sync panel of the page "You" (sync.css). */
+      .frame .syncpanel {
+        display: flex;
+        gap: var(--c-space-2);
+        align-items: flex-start;
+        padding: var(--c-space-3) var(--c-space-4);
+        border: var(--c-shape-line) dashed var(--c-color-draft);
+        border-radius: var(--c-shape-radius-small);
+        background: var(--c-color-draft-fill);
+        color: var(--c-color-draft);
+      }
+      .frame .syncpanel strong {
+        display: block;
+      }
+
+      /* The places: the rules of path.css. */
+      .frame .places {
+        flex: none;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(4.25rem, 100%), 1fr));
+        gap: 0.125rem;
+        padding: var(--c-space-1) var(--c-space-2);
+        border-top: var(--c-shape-line) solid var(--s-color-line-soft);
+        background: var(--s-color-card);
+      }
+      .frame .place {
+        display: grid;
+        justify-items: center;
+        align-content: center;
+        min-height: var(--c-size-control-large);
+        padding: var(--c-space-1) 0;
+        border-radius: var(--c-shape-radius-medium);
+        color: var(--s-color-text-muted);
+        font-size: var(--c-type-size-label);
+        font-weight: var(--c-type-weight-control);
+        line-height: 1.2;
+        text-align: center;
+        text-decoration: none;
+        overflow-wrap: normal;
+      }
+      .frame .place-icon {
+        display: grid;
+        place-items: center;
+        width: 1.75rem;
+        height: 1.75rem;
+      }
+      .frame .place-icon .icon {
+        width: var(--c-icon-size-place);
+        height: var(--c-icon-size-place);
+      }
+      .frame .place-icon [lang='te'] {
+        font-family: var(--s-script-font);
+        font-size: var(--c-icon-size-control);
+        font-weight: var(--c-type-weight-strong);
+        line-height: 1;
+      }
+      .frame .place small {
+        display: block;
+        font-size: var(--c-type-size-micro);
+        font-weight: var(--c-type-weight-strong);
+      }
+      .frame .place[aria-current='page'] {
+        background: var(--s-color-accent);
+        color: var(--s-color-on-accent);
+      }
+
+      /* ---- The answer of option A: the 2 rules of path.css of today. ---- */
+      .frame .place.warn {
+        background: var(--c-color-draft-fill);
+        box-shadow: inset 0 0 0 var(--c-shape-line) var(--c-color-draft);
+        color: var(--c-color-draft);
+      }
+      .frame .place.warn[aria-current='page'] {
+        box-shadow: inset 0 0 0 var(--c-shape-line-strong) var(--c-color-draft);
+        text-decoration: underline;
+      }
+      /* ---- End of the answer. ---- */
+
+      .frame .rail {
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        gap: 0.375rem;
+        width: var(--c-layout-width-rail);
+        box-sizing: border-box;
+        padding: var(--c-space-5) var(--c-space-3);
+        border-right: var(--c-shape-line) solid var(--s-color-line-soft);
+        background: var(--s-color-card);
+      }
+      .frame .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--c-space-2);
+        padding: 0 var(--c-space-2) var(--c-space-5);
+        font-size: var(--c-type-size-section);
+        font-weight: var(--c-type-weight-title);
+      }
+      .frame .tile {
+        display: grid;
+        place-items: center;
+        width: var(--c-size-logo);
+        height: var(--c-size-logo);
+        border-radius: var(--c-shape-radius-small);
+        background: var(--s-color-accent);
+        color: var(--s-color-on-accent);
+        font-family: var(--s-script-font);
+        font-size: 1.5rem;
+        font-weight: 700;
+        line-height: 1;
+        transform: rotate(-6deg);
+      }
+      .frame .rail .place {
+        grid-auto-flow: column;
+        justify-content: start;
+        justify-items: start;
+        align-items: center;
+        gap: var(--c-space-3);
+        min-height: var(--c-size-control);
+        padding: var(--c-space-2) var(--c-space-4);
+        font-size: var(--c-type-size-lead);
+        text-align: left;
+      }
+
+      /* Forced colors: the rules of path.css and app.css. `:where` keeps the weight that each rule
+         has in the app, where it is in a media query. */
+      .frame:where([data-theme='fc']) .place[aria-current='page'] {
+        forced-color-adjust: none;
+        background: var(--sys-highlight);
+        color: var(--sys-highlight-text);
+        text-decoration: underline;
+        text-decoration-thickness: 3px;
+        text-underline-offset: 0.25em;
+      }
+      .frame:where([data-theme='fc']) .tile {
+        border: 1px solid var(--sys-text);
+        background: var(--sys-canvas);
+        color: var(--sys-text);
+      }
+      /* A browser removes each shadow of a part that does not keep its own colors. */
+      .frame[data-theme='fc'] .place:not([aria-current='page']) {
+        box-shadow: none !important;
+      }
+      /* ---- The answer of option A in forced colors: the rule of app.css of today. ---- */
+      .frame:where([data-theme='fc']) .place.warn:not(:focus-visible) {
+        outline: var(--c-shape-line) solid var(--sys-text);
+        outline-offset: calc(-1 * var(--c-shape-line));
+      }
+      /* ---- End of the answer. ---- */
+    </style>
+  </head>
+  <body>
+    <header class="sheet-head">
+      <h1>Option A: Keep the tinted place</h1>
+      <p>
+        Bead OtherTongue-cdta.66. The question: what does the place "You" show when the sync needs
+        the learner ("Sign in", "Update needed")? In this option the place keeps the look that the
+        app has today: a fill and an edge in the colors of "draft, take care". The standard gets
+        this state.
+      </p>
+      <p>
+        <a href="option-b.html">Option B</a> · <a href="option-c.html">Option C</a> ·
+        <a href="README.md">README</a>. Each frame is a part of a screen, with the Telugu colors of
+        design standard version 16. The Telugu word is a draft. The controls do nothing.
+      </p>
+      <p id="forced-note" hidden>
+        Your browser forces the colors now. Thus each frame shows your system colors, and the
+        frames "Light" and "Dark" are the same as the frame "Forced colors".
+      </p>
+      <noscript><p>This file needs its script to draw the frames.</p></noscript>
+    </header>
+    <main id="sheet"></main>
+    <script>
+      // The answer of this option: 'a' gives the place the class `warn`. 'c' puts the icon of the
+      // sync panel before the words. 'b' does neither.
+      const OPTION = 'a';
+
+      const ICONS = {
+        learn:
+          'M6 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM18 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM8 6h6a3 3 0 0 1 0 6h-4a3 3 0 0 0 0 6h6',
+        search: 'M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM16 16l4 4',
+        user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21a8 8 0 0 1 16 0',
+        alert: 'M12 4 2.5 20h19zM12 10v4.5M12 17.4v.1',
+        update: 'M12 3v12M7 10l5 5 5-5M5 21h14',
+      };
+      const icon = (name) =>
+        `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
+
+      const ROWS = [
+        {
+          title: 'For comparison: "Synced". The learner is on Learn.',
+          short: 'Synced',
+          current: 'learn',
+        },
+        {
+          title: '"Sign in": the session ended. The learner is on Learn, so You is not current.',
+          short: 'Sign in',
+          icon: 'alert',
+          current: 'learn',
+        },
+        {
+          title: '"Sign in": the learner is on You, so You is the current place.',
+          short: 'Sign in',
+          icon: 'alert',
+          current: 'you',
+        },
+        {
+          title: '"Update needed": the longest words. The phone is 320 px wide.',
+          short: 'Update needed',
+          icon: 'update',
+          current: 'learn',
+          narrow: true,
+        },
+      ];
+      const THEMES = [
+        ['light', 'Light'],
+        ['dark', 'Dark'],
+        ['fc', 'Forced colors (sample colors)'],
+      ];
+      const PLACES = [
+        ['learn', 'Learn', icon('learn')],
+        ['script', 'Script', '<span lang="te" aria-hidden="true">అ</span>'],
+        ['dictionary', 'Dictionary', icon('search')],
+        ['you', 'You', icon('user')],
+      ];
+
+      function place([key, label, mark], row) {
+        const you = key === 'you';
+        const needs = you && row.icon;
+        const state = you
+          ? `<small>${needs && OPTION === 'c' ? icon(row.icon) + ' ' : ''}${row.short}</small>`
+          : '';
+        return (
+          `<a class="place${needs && OPTION === 'a' ? ' warn' : ''}" href="#sheet"` +
+          (you ? ` aria-label="You, ${row.short}"` : '') +
+          (row.current === key ? ' aria-current="page"' : '') +
+          `><span class="place-icon">${mark}</span><span>${label} ${state}</span></a>`
+        );
+      }
+
+      function page(row) {
+        if (row.current === 'you')
+          return (
+            '<div class="page"><p class="title">You</p><div class="syncpanel">' +
+            icon('alert') +
+            '<span><strong>Sign in again to sync</strong>Your session ended.</span></div></div>'
+          );
+        return (
+          '<div class="page"><p class="title">Learn</p><div class="card">' +
+          '<p lang="te">నమస్కారం</p><p class="helper">namaskaaram · hello (respectful)</p></div></div>'
+        );
+      }
+
+      let count = 0;
+      function frame(row, [theme, themeName], wide) {
+        count += 1;
+        const kind = wide ? 'rail' : 'places';
+        const brand = wide
+          ? '<span class="brand"><span class="tile" lang="te" aria-hidden="true">అ</span>Other Tongue</span>'
+          : '';
+        const nav =
+          `<nav class="${kind}" aria-label="Main, frame ${count}">${brand}` +
+          PLACES.map((p) => place(p, row)).join('') +
+          '</nav>';
+        const size = wide ? ' wide' : row.narrow ? ' narrow' : '';
+        return (
+          `<figure><figcaption>${themeName}</figcaption>` +
+          `<div class="frame${size}" data-theme="${theme}">` +
+          (wide ? nav + page(row) : page(row) + nav) +
+          '</div></figure>'
+        );
+      }
+
+      const section = (title, wide) =>
+        `<section><h2>${title}</h2>` +
+        ROWS.map(
+          (row) =>
+            `<h3>${wide ? row.title.replace(' The phone is 320 px wide.', '') : row.title}</h3>` +
+            `<div class="frames">${THEMES.map((t) => frame(row, t, wide)).join('')}</div>`,
+        ).join('') +
+        '</section>';
+
+      const sheet = document.getElementById('sheet');
+      sheet.innerHTML =
+        section('Phone: the place bar', false) + section('Desktop: the rail', true);
+      // A press on a place of a frame does nothing.
+      sheet.addEventListener('click', (event) => {
+        if (event.target.closest('.frame a')) event.preventDefault();
+      });
+      // With forced colors, each frame shows the system colors.
+      if (window.matchMedia('(forced-colors: active)').matches) {
+        document.getElementById('forced-note').hidden = false;
+        for (const item of sheet.querySelectorAll('.frame')) item.dataset.theme = 'fc';
+      }
+    </script>
+  </body>
+</html>

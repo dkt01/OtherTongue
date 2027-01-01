@@ -2,7 +2,7 @@
 import { getAuth } from '../auth/auth.svelte';
 import { updateNeeded } from '../pwa/update-needed.svelte';
 import { syncStore } from './store.svelte';
-import { syncState, syncWords } from './words';
+import { needsLearner, syncState, syncWords } from './words';
 
 export function syncView() {
   const auth = getAuth();
@@ -26,7 +26,7 @@ export function syncView() {
     rejected,
     /** A rejected change that the learner did not close yet. */
     newNotice: rejected > (counts?.rejectedSeen ?? 0),
-    /** The states that need the learner. */
-    warn: state === 'signIn' || state === 'update',
+    /** The place "You" then shows `icon` before `short`. */
+    needsLearner: needsLearner(state),
   });
 }

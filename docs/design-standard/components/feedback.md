@@ -194,7 +194,7 @@ The sync state in Settings.
 | Synced | Fill `--c-color-ok-fill`. Text `--c-color-ok`. A solid edge of `--c-shape-line`. The check icon | "All synced at 9:41 AM". "Your progress is saved to your account." |
 | Waiting | Fill `--c-color-draft-fill`. Text `--c-color-draft`. A dashed edge of `--c-shape-line`. The offline icon | "Offline. 3 changes waiting". "Your progress is saved on this device. It syncs when you are online again." |
 
-The short form of the state is the second line of the place "You": "Synced" or "Offline".
+The short form of the state is the second line of the place "You", for example "Synced" or "Offline" ([Place bar and rail](navigation.md#place-bar-and-rail), rule 2).
 
 ## Sheet and side panel
 

@@ -18,6 +18,13 @@ export function syncState(s: {
   return s.pending > 0 || s.lastSuccessAt === null ? 'waiting' : 'synced';
 }
 
+/**
+ * True for the 2 states in which the sync waits for the learner: to update the app, or to sign in
+ * again. Only these 2 states show their icon in the place "You" (design standard, "Place bar and
+ * rail", rule 2).
+ */
+export const needsLearner = (state: SyncState) => state === 'update' || state === 'signIn';
+
 export const changes = (n: number) => `${n} ${n === 1 ? 'change' : 'changes'}`;
 
 /** `2:05 PM`, with the date too if it is not today. */

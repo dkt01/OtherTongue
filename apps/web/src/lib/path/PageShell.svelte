@@ -121,7 +121,6 @@
       {@const state = key === 'you' ? sync : null}
       <a
         class="place"
-        class:warn={state?.warn}
         data-focus="place-{key}"
         {href}
         aria-label={state ? placeName(label, state.short, state.newNotice) : undefined}
@@ -144,8 +143,13 @@
         </span>
         <span>
           {label}{#if state?.newNotice}<span class="newmark" aria-hidden="true"></span>{/if}
-          <!-- The same words as in Settings. -->
-          {#if state}<small>{state.short}</small>{/if}
+          <!-- The same words as in Settings. A state that needs the learner has the icon of the
+               sync panel before its words. path.css gives the gap between the 2. -->
+          {#if state}
+            <small>
+              {#if state.needsLearner}<Icon name={state.icon} />{/if}{state.short}
+            </small>
+          {/if}
         </span>
       </a>
     {/each}
