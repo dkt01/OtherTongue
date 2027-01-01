@@ -46,7 +46,7 @@ Use each term for one thing only. Do not use a second word for the same thing. T
 | unit, lesson, step | The parts of the course. A unit has lessons. A lesson has steps | chapter, level, module, exercise |
 | the path | The list of the tiles of a place | map, tree, journey |
 | Next | The tag of the lesson that the app suggests | Current, Up next, Locked |
-| Done, Not started | The states of a lesson | Completed, Passed, Finished, New |
+| Done, Not started, "Started, not finished" | The states of a lesson. "Started, not finished" is one term, with its comma. It is the state of a lesson that the learner started and did not complete ([Word tile](components/learning.md#word-tile), rule 10) | Completed, Passed, Finished (for a done lesson), New, In progress |
 | Lesson complete, Unit complete | The titles of an end | Congratulations, You passed |
 | Right, Not quite | The 2 results of an answer | Correct, Wrong, Incorrect, Oops |
 | Check, Continue, Back, Next word | The actions of a step | Submit, Previous |
