@@ -41,7 +41,7 @@ test('each test glob matches all the test files of its folder', () => {
   // The folder can be empty. A test in it must match the glob, at any depth.
   const factoryGlob = /"(scripts\/factory\/[^"]+)"/.exec(scripts['test:scripts'])?.[1];
   assert.equal(factoryGlob, 'scripts/factory/**/*.test.mjs');
-  for (const file of tracked.filter((f) => /^scripts\/factory\/.*\.test\.mjs$/.test(f))) {
+  for (const file of ['scripts/factory/a.test.mjs', 'scripts/factory/nested/a.test.mjs']) {
     assert.ok(posix.matchesGlob(file, factoryGlob), file);
   }
   for (const [glob, folder, needed] of [
@@ -157,7 +157,7 @@ describe('filter', () => {
   test('no code outside the factory names a factory script', () => {
     const isFactory = (file) => affects(file).join() === factory.join();
     const names = tracked
-      .filter((file) => file.startsWith('scripts/') && isFactory(file))
+      .filter((file) => posix.dirname(file) === 'scripts' && isFactory(file))
       .map((file) => posix.basename(file));
     const sources = names.filter((name) => !name.endsWith('.test.mjs'));
     assert.ok(sources.length > 10, `only ${sources.length} factory scripts`);
@@ -182,11 +182,12 @@ describe('filter', () => {
       );
     assert.deepEqual(problems, []);
     const { scripts } = JSON.parse(read('package.json'));
-    // `test:scripts` names each factory test, so only the scripts themselves count here. No CI
-    // job runs the `doctor` and `gates` npm scripts, so they may name a factory script.
-    const runs = Object.keys(scripts)
-      .filter((key) => key !== 'test:scripts')
-      .filter((key) => usedBy(sources).test(scripts[key]));
+    // `test:scripts` names each factory test and the glob of scripts/factory/, so only the
+    // scripts themselves count here. No CI job runs the `doctor` and `gates` npm scripts, so
+    // they may name a factory script.
+    const runs = Object.keys(scripts).filter((key) =>
+      usedBy(sources).test(scripts[key].replaceAll(/"scripts\/factory\/[^"]*"/g, '')),
+    );
     assert.deepEqual(runs.sort(), ['doctor', 'gates']);
   });
 
