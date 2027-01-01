@@ -24,7 +24,7 @@ async function open(page: Page) {
   await serveCourse(page);
   await page.goto('/');
   // The home screen takes the focus when its lessons or its load error show: wait for one of
-  // them. (WebKit does not take the test course, and the keyboard does not need it.)
+  // them.
   await expect(
     link(page, 'Open lesson 1')
       .or(page.getByRole('heading', { name: 'The lessons could not load' }))
