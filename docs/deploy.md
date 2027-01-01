@@ -934,11 +934,11 @@ docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges -p 1
 
 Open `http://127.0.0.1:8081/` on that machine. The packs of a local build are unsigned, so the app installs no pack. The loopback port is for this local test only. Production publishes no port (ADR-0013 section 3).
 
-Check the Caddyfile (needs Docker). The validator image is the same as in CI:
+Check the Caddyfile (needs Docker). The validator image is the same as in CI. Git Bash on Windows does not change the container paths in the `--mount` and `sh -c "..."` forms. It changes them in `-v` and in a separate argument, also in quotes:
 
 ```sh
-docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b caddy validate --config /etc/caddy/Caddyfile
-docker run --rm -v "$PWD/infra/caddy:/etc/caddy:ro" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b caddy fmt --diff /etc/caddy/Caddyfile
+docker run --rm --mount "type=bind,source=$PWD/infra/caddy,target=/etc/caddy,readonly" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b sh -c "caddy validate --config /etc/caddy/Caddyfile"
+docker run --rm --mount "type=bind,source=$PWD/infra/caddy,target=/etc/caddy,readonly" caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b sh -c "caddy fmt --diff /etc/caddy/Caddyfile"
 ```
 
 ## Compose stack
