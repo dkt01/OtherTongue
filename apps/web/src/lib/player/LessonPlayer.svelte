@@ -55,6 +55,7 @@
   import { createReportForm } from '../report/form.svelte';
   import ReportButton from '../report/ReportButton.svelte';
   import ReportSheetHost from '../report/ReportSheetHost.svelte';
+  import type { Place } from '../report/report';
 
   let { lessonId, onexit }: { lessonId: string; onexit: () => void } = $props();
 
@@ -105,6 +106,11 @@
   let root: HTMLElement;
   /** One for all screens of the lesson, so an open form and its draft stay. */
   const report = createReportForm();
+  /** Where the learner is now. The form asks when it has loaded. */
+  const reportPlace = (): Place =>
+    lesson
+      ? { screen: 'lesson', lessonId, lessonTitle: lesson.input.lesson.title_en }
+      : { screen: 'lesson' };
   /** Gives the lesson with the due reviews of this start, for one sound state. */
   let lessonFor: (sound: run.Sound) => LoadedLesson;
   let restarting = false;
@@ -561,12 +567,7 @@
 <svelte:window onpopstate={(event) => history.popped(event.state)} />
 
 {#snippet reportEntry()}
-  <ReportButton
-    form={report}
-    place={lesson
-      ? { screen: 'lesson', lessonId, lessonTitle: lesson.input.lesson.title_en }
-      : { screen: 'lesson' }}
-  />
+  <ReportButton form={report} place={reportPlace} />
 {/snippet}
 
 <!-- On each screen of the lesson, a control that gets the focus from the keyboard is fully in view. -->

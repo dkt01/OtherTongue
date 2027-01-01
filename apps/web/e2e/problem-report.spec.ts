@@ -486,8 +486,41 @@ test.describe('with the pretend API', () => {
     await asked;
     await release();
     await expect(page.getByRole('button', { name: 'Start lesson' })).toBeVisible();
+    const title = await h1(page).innerText();
     arrive();
-    await expect(sheet(page)).toBeVisible();
+    // The place is the screen at the time the form arrives, with the lesson.
+    await expect(sheet(page)).toContainText(`You were on: ${title} (${LESSON_ID})`);
+  });
+
+  const notOpened = (page: Page) =>
+    page.getByRole('alert').filter({ hasText: 'We could not open the form. Try again.' });
+
+  test('the alert of a form that did not load ends with its screen', async ({ page }) => {
+    await openLesson(page);
+    await page.route('**/ReportSheet*.js', (route) => route.abort('connectionreset'));
+    await entry(page).click();
+    await expect(notOpened(page)).toBeVisible();
+    await press(page, 'Start lesson');
+    await expectStep(page, 1, 'New words');
+    await expect(entry(page)).toBeVisible();
+    await expect(notOpened(page)).toHaveCount(0);
+  });
+
+  test('a form that fails to load after the screen changed says so there', async ({ page }) => {
+    const release = await openLoadingLesson(page);
+    let fail = () => {};
+    const failed = new Promise<void>((done) => (fail = done));
+    await page.route('**/ReportSheet*.js', async (route) => {
+      await failed;
+      await route.abort('connectionreset');
+    });
+    const asked = page.waitForRequest('**/ReportSheet*.js');
+    await entry(page).click();
+    await asked;
+    await release();
+    await expect(page.getByRole('button', { name: 'Start lesson' })).toBeVisible();
+    fail();
+    await expect(notOpened(page)).toBeVisible();
   });
 
   for (const [width, height, keyboard] of [

@@ -10,5 +10,5 @@
   const form = createReportForm();
 </script>
 
-<ReportButton {form} {place} />
+<ReportButton {form} place={() => place} />
 <ReportSheetHost {form} />

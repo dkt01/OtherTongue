@@ -6,7 +6,7 @@
   import type { ReportForm } from './form.svelte';
   import type { Place } from './report';
 
-  let { form, place }: { form: ReportForm; place: Place } = $props();
+  let { form, place }: { form: ReportForm; place: () => Place } = $props();
 </script>
 
 <!-- Only for a signed-in learner (spec section 5). -->

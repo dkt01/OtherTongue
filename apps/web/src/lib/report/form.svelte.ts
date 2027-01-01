@@ -15,33 +15,34 @@ export function createReportForm() {
   let button: HTMLButtonElement | undefined;
   let failed = $state(false);
   /** The open form: who opened it and where. */
-  let form = $state.raw<{
+  let opened = $state.raw<{
     Sheet: typeof import('./ReportSheet.svelte').default;
     userId: string;
     place: Place;
   } | null>(null);
   const signedIn = $derived(auth.status === 'signedIn' && !!auth.user);
-  const shown = $derived(!!form && signedIn && auth.user?.userId === form.userId);
+  const shown = $derived(!!opened && signedIn && auth.user?.userId === opened.userId);
   // A sign-out or another account ends the draft, also if the same person comes back.
   $effect(() => {
-    if (form && !shown) form = null;
+    if (opened && !shown) opened = null;
   });
 
-  async function open(place: Place) {
+  /** `place` runs when the form has loaded: the screen can change while it loads. */
+  async function open(place: () => Place) {
     const userId = auth.user?.userId;
     if (!userId) return;
     failed = false;
     try {
       const { default: Sheet } = await import('./ReportSheet.svelte');
-      form = { Sheet, userId, place };
+      opened = { Sheet, userId, place: place() };
     } catch {
       failed = true;
     }
   }
 
   async function close() {
-    if (!form) return;
-    form = null;
+    if (!opened) return;
+    opened = null;
     await tick();
     // Safari gives a pressed button no focus, so the dialog cannot return it.
     button?.focus();
@@ -52,6 +53,8 @@ export function createReportForm() {
     button = node;
     return () => {
       if (button === node) button = undefined;
+      // The alert of a failed load ends with the screen that showed it.
+      failed = false;
     };
   };
 
@@ -70,7 +73,7 @@ export function createReportForm() {
     },
     /** What to draw as the open form, or null. */
     get sheet() {
-      return shown ? form : null;
+      return shown ? opened : null;
     },
   };
 }
