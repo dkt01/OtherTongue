@@ -38,6 +38,12 @@ test('each test glob matches all the test files of its folder', () => {
   const hookTests = ['guard-git', 'guard-secrets', 'wiring', 'codex'].map(
     (name) => `.claude/hooks/test/${name}.test.mjs`,
   );
+  // The folder can be empty. A test in it must match the glob, at any depth.
+  const factoryGlob = /"(scripts\/factory\/[^"]+)"/.exec(scripts['test:scripts'])?.[1];
+  assert.equal(factoryGlob, 'scripts/factory/**/*.test.mjs');
+  for (const file of ['scripts/factory/a.test.mjs', 'scripts/factory/nested/a.test.mjs']) {
+    assert.ok(posix.matchesGlob(file, factoryGlob), file);
+  }
   for (const [glob, folder, needed] of [
     [quoted('test:hooks'), '.claude/hooks/test/', hookTests],
     [hook[1], '.claude/hooks/test/', hookTests],
@@ -119,6 +125,9 @@ describe('filter', () => {
       '.claude/hooks/test/guard-git.test.mjs',
       '.claude/settings.json',
       '.codex/hooks/a-hook.mjs',
+      'scripts/factory/a-new-script.mjs',
+      'scripts/factory/a-new-script.test.mjs',
+      'scripts/factory/nested/a-helper.mjs',
     ]) {
       assert.deepEqual(
         skipped([file]),
@@ -148,11 +157,13 @@ describe('filter', () => {
   test('no code outside the factory names a factory script', () => {
     const isFactory = (file) => affects(file).join() === factory.join();
     const names = tracked
-      .filter((file) => file.startsWith('scripts/') && isFactory(file))
+      .filter((file) => posix.dirname(file) === 'scripts' && isFactory(file))
       .map((file) => posix.basename(file));
     const sources = names.filter((name) => !name.endsWith('.test.mjs'));
     assert.ok(sources.length > 10, `only ${sources.length} factory scripts`);
-    const usedBy = (list) => new RegExp(`(scripts/|['"]\\./)(${list.join('|')})(?![\\w.-])`);
+    // A file in scripts/factory/ is a factory script by its path, also before it exists.
+    const usedBy = (list) =>
+      new RegExp(`(scripts/|['"]\\./)((${list.join('|')})(?![\\w.-])|factory/)`);
     const used = usedBy(names);
     const problems = tracked
       .filter((file) =>
@@ -171,9 +182,12 @@ describe('filter', () => {
       );
     assert.deepEqual(problems, []);
     const { scripts } = JSON.parse(read('package.json'));
-    // `test:scripts` names each factory test, so only the scripts themselves count here. No CI
-    // job runs the `doctor` and `gates` npm scripts, so they may name a factory script.
-    const runs = Object.keys(scripts).filter((key) => usedBy(sources).test(scripts[key]));
+    // `test:scripts` names each factory test and the glob of scripts/factory/, so only the
+    // scripts themselves count here. No CI job runs the `doctor` and `gates` npm scripts, so
+    // they may name a factory script.
+    const runs = Object.keys(scripts).filter((key) =>
+      usedBy(sources).test(scripts[key].replaceAll(/"scripts\/factory\/[^"]*"/g, '')),
+    );
     assert.deepEqual(runs.sort(), ['doctor', 'gates']);
   });
 

@@ -42,6 +42,9 @@ const API = [...RUST, 'api-image', 'e2e-api', 'caddy-image', 'web-test'];
 // lints them. No other job runs them. scripts/ci-changes.test.mjs fails if code of another job
 // names one of these scripts. A script that no rule names affects every job. Do not add a script
 // that a CI job runs, for example gate.mjs, or this script, which decides which jobs run.
+//
+// Put a new factory script and its test in scripts/factory/. One rule covers the folder, and
+// `test:scripts` runs each test in it, so neither this script nor package.json changes.
 const FACTORY = ['web-test', 'web-build'];
 const FACTORY_SCRIPTS = [
   'bead',
@@ -94,6 +97,7 @@ const RULES = [
   [/^\.(agents|codex)\/.*\.(json|yaml)$/, ['web-test']],
   [/^\.(claude|agents|codex)\/.*\.(mjs|json|yaml)$/, FACTORY],
   [new RegExp(`^scripts/(${FACTORY_SCRIPTS})(\\.test)?\\.mjs$`), FACTORY],
+  [/^scripts\/factory\/.*\.mjs$/, FACTORY],
   // No CI job runs or lints these.
   [/^scripts\/(test_)?factory[-_]usage\.py$/, []],
   // The design standard. The tests of packages/design-tokens compare the generated tables of

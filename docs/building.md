@@ -2415,7 +2415,9 @@ A change to a `.json` or `.yaml` file in `.agents/` or `.codex/` runs `Web tests
 
 No CI job runs or lints `scripts/factory-usage.py` or `scripts/test_factory_usage.py`. Thus a change to them runs none of the jobs that can be skipped. Run [their tests](#factory-usage) on your machine.
 
-A new script runs every job until it is in the list. Do not add a script that another job runs, for example `scripts/gate.mjs`. `scripts/ci-changes.mjs` is not in the list, because it decides which jobs run. `npm run test:scripts` fails if code of another job names a factory script. A change to `package.json` runs every job, also when it only adds a test file to `test:scripts`.
+Put a new factory script and its test in `scripts/factory/`. One rule covers the `.mjs` files in the folder. `npm run test:scripts` runs each `*.test.mjs` file in it. So the change selects only the factory jobs. You do not edit `package.json` or `scripts/ci-changes.mjs`.
+
+A new script in `scripts/` itself runs every job until it is in the list. Do not add a script that another job runs, for example `scripts/gate.mjs`. `scripts/ci-changes.mjs` is not in the list, because it decides which jobs run. `npm run test:scripts` fails if code of another job names a factory script. A change to `package.json` runs every job, also when it only adds a test file to `test:scripts`.
 
 ### API image build cache
 
