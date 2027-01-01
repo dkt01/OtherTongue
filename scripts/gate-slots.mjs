@@ -204,7 +204,9 @@ export async function takeSlot(
       if (inTheWay.length === 0) {
         holder.running = true;
         if (printed) {
-          log(`gate: got heavy gate slot ${taken.slot} after ${waited()} s. The command starts now.`);
+          log(
+            `gate: got heavy gate slot ${taken.slot} after ${waited()} s. The command starts now.`,
+          );
         }
         return () => new Promise((resolve) => taken.server.close(resolve));
       }
