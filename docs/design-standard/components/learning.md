@@ -184,6 +184,7 @@ The lesson end and the review end list what the learner did.
 2. A line has an icon of `--c-icon-size-large` in `--s-color-accent-text`, and a text with its number in `--c-type-weight-title`: "**3** new words are now in review". The one exception is the icon of the day line of stage 2 ([Lines at an end](#lines-at-an-end), rule 7).
 3. A line with a count of 0 does not show.
 4. Each number is a count of events ([Motivation](../patterns/motivation.md#rules)). No line has a score, a percent or a time.
+5. **The first line of the list at a lesson end is the review line:** "**3** new words are now in review". Its number is the count of the items that this run put into review. Its noun is the kind of those items: "words", "letters", "phrases" or "items". [Words](../words.md#texts-of-the-review-line-and-the-table-of-words) has each text, also for a count of 1, and the rule for the kind. A review end has no review line, because each item of a short review was in review before.
 
 ## Day count and daily goal
 
@@ -328,7 +329,7 @@ In this chapter, "an end" is a lesson end or a review end, which is the end of a
 
 Rules:
 
-1. The order of the list is: "3 new words are now in review", the goal line, the day line. The day line is the last line.
+1. The order of the list is: the review line ("3 new words are now in review"), the goal line, the day line. The day line is the last line.
 2. The streak is the second fact of the day line. It has no line of its own. The first fact is in `--c-type-weight-title`, and the second fact has the weight of the line.
 3. The 2 facts are in one line if the line has room. If not, the line breaks between the 2 facts, and the middle dot stays at the end of the first fact. A fact breaks only if it is wider than the line, and the first fact counts with its dot. It then breaks inside the fact, between its words. Thus no text goes out of the line, and the page does not scroll sideways (test 5 of [Accessibility](../accessibility.md#tests)). An example is "128 in a row" at 320 px with 200% text, in Chromium on Windows and on Linux. The font of the device decides the width of a fact, so no window width is the limit for each device.
 4. The text for a screen reader of the day line is "12 days practiced, 5 in a row". It has the words of the line in view, with a comma in the place of the middle dot.
