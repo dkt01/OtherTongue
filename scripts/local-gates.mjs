@@ -127,6 +127,29 @@ export const GATES = [
   [[], 'python3 -m unittest discover -s tools/tts'],
 ];
 
+// The environment variables that a gate needs, by the command text of GATES. The output prints
+// them under the command. It prints names and example values only, never a value of this shell.
+const OFFLINE = 'SQLX_OFFLINE=true';
+const SMTP = 'OT_TEST_SMTP_HOST=127.0.0.1 (a running Mailpit)';
+export const NEEDS = new Map([
+  ['node scripts/gate.mjs cargo clippy --all-targets --locked -- -D warnings', [OFFLINE]],
+  [
+    'node scripts/gate.mjs cargo test --locked',
+    [OFFLINE, 'DATABASE_URL (a role with CREATEDB)', SMTP],
+  ],
+  ...GATES.filter(([, command]) => /^(sqlx migrate|cargo sqlx prepare) /.test(command)).map(
+    ([, command]) => [command, ['DATABASE_URL (a database that you can lose)']],
+  ),
+  ...GATES.filter(([, command]) => command.startsWith('curl ')).map(([, command]) => [
+    command,
+    [
+      'OT_DATABASE_URL_FILE (for the API: a file that holds the database URL)',
+      'OT_PUBLIC_ORIGIN=http://localhost:5173 (for the API)',
+    ],
+  ]),
+  ['npm run test:e2e:api', ['DATABASE_URL', SMTP]],
+]);
+
 // `[CI job, CI step, reason]`: the checks of pull request jobs that have no local gate, or that
 // a gate runs only in part. The output prints those of the jobs that the changes can affect.
 export const CI_ONLY = [
@@ -234,6 +257,8 @@ export function plan(
       .replaceAll('<image>', image);
     if (jobs.length === 0 || jobs.some(needed)) run.push({ command, reason: because(jobs) });
     else skip.push({ command, reason: unaffected(jobs) });
+    const needs = NEEDS.get(text);
+    if (needs && jobs.some(needed)) run.at(-1).needs = needs;
   }
   const hooks = [];
   for (const [job, ids] of HOOKS) {
@@ -246,6 +271,8 @@ export function plan(
   run.push({
     command: `${prefix}node scripts/gate.mjs pre-commit run --all-files`,
     reason: 'always needed; no CI job runs it',
+    // The cargo-clippy hook compiles the query macros.
+    ...(needed('rust-check') && { needs: [OFFLINE] }),
   });
   const ciOnly = CI_ONLY.filter(([job]) => needed(job)).map(([job, step, reason]) => ({
     command: `${job}: ${step.replace(/ #\w*$/, '')}`,
@@ -328,8 +355,9 @@ export function localChanges(cwd, base) {
 
 export function report(files, mergeBase, image, prBase, prRef, jobCommentsOnly = false) {
   const { run, skip, ciOnly } = plan(files, mergeBase, image, prBase, jobCommentsOnly);
-  const list = (items) =>
-    items.length > 0 ? items.map((item) => `  ${item.command}\n      ${item.reason}`) : ['  none'];
+  const entry = ({ command, reason, needs }) =>
+    [`  ${command}`, reason, ...(needs ? [`needs: ${needs.join(', ')}`] : [])].join('\n      ');
+  const list = (items) => (items.length > 0 ? items.map(entry) : ['  none']);
   return [
     `Changed files against merge base ${mergeBase}: ${files.length}`,
     ...files.map((file) => `  ${file}`),

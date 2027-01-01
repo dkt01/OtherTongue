@@ -16,7 +16,16 @@ import { after, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { JOBS, skipped } from './ci-changes.mjs';
-import { CI_ONLY, GATES, imageOf, localChanges, plan, SETUP } from './local-gates.mjs';
+import {
+  CI_ONLY,
+  GATES,
+  imageOf,
+  localChanges,
+  NEEDS,
+  plan,
+  report,
+  SETUP,
+} from './local-gates.mjs';
 
 const script = fileURLToPath(new URL('./local-gates.mjs', import.meta.url));
 const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8').replaceAll(
@@ -39,6 +48,57 @@ function assertPlan(files, { runs = [], skips = [] }) {
   for (const command of runs) assert.ok(commands(run).includes(command), `runs ${command}`);
   for (const command of skips) assert.ok(commands(skip).includes(command), `skips ${command}`);
 }
+
+describe('environment variables', () => {
+  const names = (needs = []) => needs.map((need) => need.match(/^[A-Z_]+/)[0]);
+  const needsOf = (files) =>
+    Object.fromEntries(plan(files).run.map((item) => [item.command, names(item.needs)]));
+
+  test('each API gate names the variables that it needs', () => {
+    const needs = needsOf(['apps/api/src/main.rs']);
+    const of = (start) => needs[Object.keys(needs).find((command) => command.startsWith(start))];
+    assert.deepEqual(of('node scripts/gate.mjs cargo clippy'), ['SQLX_OFFLINE']);
+    assert.deepEqual(of(RUST), ['SQLX_OFFLINE', 'DATABASE_URL', 'OT_TEST_SMTP_HOST']);
+    assert.deepEqual(of('sqlx migrate run'), ['DATABASE_URL']);
+    assert.deepEqual(of('cargo sqlx prepare'), ['DATABASE_URL']);
+    assert.deepEqual(of('curl '), ['OT_DATABASE_URL_FILE', 'OT_PUBLIC_ORIGIN']);
+    assert.deepEqual(of('npm run test:e2e:api'), ['DATABASE_URL', 'OT_TEST_SMTP_HOST']);
+    assert.deepEqual(of(PRE_COMMIT), ['SQLX_OFFLINE']);
+  });
+
+  test('every key of NEEDS is a gate', () => {
+    const gates = new Set(GATES.map(([, command]) => command));
+    for (const command of NEEDS.keys()) assert.ok(gates.has(command), command);
+  });
+
+  // A variable that CI adds to one of these jobs must also be in the list.
+  for (const job of ['rust-test', 'e2e-api']) {
+    test(`the gates of ${job} name each variable of its CI job`, () => {
+      const [, block] = ci.match(
+        new RegExp(`^  ${job}:\\n(?:(?:    .*)?\\n)*?    env:\\n((?:      .*\\n)+)`, 'm'),
+      );
+      const variables = [...block.matchAll(/^ {6}([A-Z_]+):/gm)].map(([, name]) => name);
+      assert.ok(variables.length > 0);
+      const listed = GATES.filter(([jobs]) => jobs.includes(job)).flatMap(([, command]) =>
+        names(NEEDS.get(command)),
+      );
+      for (const name of variables) assert.ok(listed.includes(name), name);
+    });
+  }
+
+  test('the output prints them under the command', () => {
+    const text = report(['apps/api/src/main.rs'], 'abc', 'image', 'abc', 'origin/main');
+    assert.match(
+      text,
+      / {2}npm run test:e2e:api\n {6}changed: .*\n {6}needs: DATABASE_URL, OT_TEST_SMTP_HOST=127\.0\.0\.1 \(a running Mailpit\)\n/,
+    );
+  });
+
+  test('a skipped gate and a docs change name no variable', () => {
+    const { run, skip } = plan(['README.md']);
+    assert.ok([...run, ...skip].every((item) => !item.needs));
+  });
+});
 
 describe('plan', () => {
   test('a docs-only change skips every gate that CI can skip', () => {
