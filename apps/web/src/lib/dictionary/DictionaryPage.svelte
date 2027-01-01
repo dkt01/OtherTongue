@@ -198,11 +198,19 @@
       if (entryId) toTop();
       if (!root.contains(active)) return;
       await tick();
-      // The control that has the focus comes into view again: the page went to its top. A control
-      // with no box is hidden or gone on this layout: then the title takes the focus. The focus
-      // does not stay on the body.
-      if (active?.getClientRects().length) active.scrollIntoView({ block: 'nearest' });
-      else title()?.focus();
+      // A control with no box is hidden or gone on this layout: then the title takes the focus.
+      // The focus does not stay on the body.
+      if (!active?.getClientRects().length) title()?.focus();
+      // With an entry, the page went to its top: the control that has the focus comes into view
+      // again. Not at once: the page shell puts the places in the new layout after this function,
+      // and then measures its pinned bars in a frame. With no entry, the page stays where it is.
+      else if (entryId)
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            // Not if the focus went to another control in that time.
+            if (active === document.activeElement) active.scrollIntoView({ block: 'nearest' });
+          }),
+        );
     };
     media.addEventListener('change', relayout);
     return () => media.removeEventListener('change', relayout);
