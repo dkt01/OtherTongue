@@ -46,7 +46,7 @@ Use each term for one thing only. Do not use a second word for the same thing. T
 | unit, lesson, step | The parts of the course. A unit has lessons. A lesson has steps | chapter, level, module, exercise |
 | the path | The list of the tiles of a place | map, tree, journey |
 | Next | The tag of the lesson that the app suggests | Current, Up next, Locked |
-| Done, Not started | The states of a lesson | Completed, Passed, Finished, New |
+| Done, Not started, "Started, not finished" | The states of a lesson. "Started, not finished" is one term, with its comma. It is the state of a lesson that the learner started and did not complete ([Word tile](components/learning.md#word-tile), rule 10) | Completed, Passed, Finished, New, In progress |
 | Lesson complete, Unit complete | The titles of an end | Congratulations, You passed |
 | Right, Not quite | The 2 results of an answer | Correct, Wrong, Incorrect, Oops |
 | Check, Continue, Back, Next word | The actions of a step | Submit, Previous |
@@ -67,6 +67,8 @@ Use each term for one thing only. Do not use a second word for the same thing. T
 | days practiced | The day count of stage 2: the count of the days with practice. A missed day does not change it. It is not the streak, which is a different count with the term "in a row" ([the streak](#the-streak)) | streak, in a row |
 | in a row | The streak: the count of the practice days in a row, up to today. The words follow the number, and the number follows the days practiced: "12 days practiced", then "5 in a row". A sentence that explains the count says "the days in a row" | streak, day streak, Day 1, consecutive days, chain |
 | sign in, sign out, create an account | The account actions | log in, log out, register, sign up |
+
+In the row of the lesson states, do not write "Finished" for a done lesson. The term "Started, not finished" keeps its word "finished".
 
 The text "Draft lesson, not yet checked by a native speaker" belongs to [ADR-0012](../adr/0012-alpha-mode-draft-lessons-and-draft-audio.md). The texts of "Report a problem", of the review portal and of the sync states are the texts of the app today. A design bead does not change them.
 

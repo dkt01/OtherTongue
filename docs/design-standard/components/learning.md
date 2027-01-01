@@ -18,6 +18,7 @@ A tile is one lesson on the path. It shows the first new word of the lesson. It 
 | State | Look | Words |
 | --- | --- | --- |
 | Open | As above | "Not started", or no state word |
+| Started | As "Open" | "Started, not finished" (rule 10) |
 | Done | Fill `--s-color-accent-soft`. Edge `--s-color-accent`. A round mark of `--c-size-mark` at the upper right: fill `--s-color-accent`, the check mark in `--s-color-on-accent`, an edge of `--c-shape-line` in `--s-color-bg` | "Done" |
 | Next | Edge of `--c-shape-line-strong` in `--s-color-accent`, and a ring of 5 px in `--s-color-accent-soft` around it | The tag "Next" |
 | Draft | The same box | The tag "Draft" ([ADR-0012](../../adr/0012-alpha-mode-draft-lessons-and-draft-audio.md)). The mockups do not draw this tag on a tile. The app shows it today, and the build keeps it |
@@ -29,10 +30,11 @@ Rules:
 3. "Next" is the first lesson that the learner never completed. A lesson reset does not move it.
 4. With the romanization helper off, line 2 has only the meaning. With the 2 helpers off, line 2 is not there.
 5. The link has one name: the word, its helpers that are on, the lesson title and the state.
-6. A tile has no fixed height. In a row of 2 tiles, each tile has the height of its own content.
+6. A tile has no fixed height. It has the height of its own content, in a path of 1 column and in a path of 2 columns. In 2 columns, a tile does not fill the rows of the layout. Thus a tile can be shorter than the tile before it. Rule 6 of the [path](#path) gives the end of the line for such a tile.
 7. A pressed tile gets 3% smaller ([States](README.md#states-of-a-control)).
 8. With forced colors, the "next" tile has an edge of `Highlight`.
 9. The ring of 5 px of the "next" tile and the pressed size of 97% are measures of this component only. They are private properties, not tokens ([Rules for each component](README.md#rules-for-each-component), rule 1).
+10. **The state "Started".** A lesson that is not done has this state after the learner started it, until the learner completes it or resets it. The tile has the look of "Open". The state in words is "Started, not finished" ([Fixed terms](../words.md#fixed-terms)). These words are plain text in line 4, with no tag and no icon. The human decided the text on 2026-12-23: "Keep "Started, not finished"". The text of that choice: "Same text as the app today; bead 3dtg adds it to the standard." The bead of that text is OtherTongue-3dtg. The human decided only the text. No other part of this rule is a decision of the human ([R30](../changing-the-standard.md#open-decisions)). The designer reads the words as a fact of the path, as "Not started" is. In this reading, the words are not a motivation element ([The "no pressure" rule](../principles.md#the-no-pressure-rule)). They are also not a message about what the learner did not do (rule 8 of the [voice](../words.md#voice)). If the started lesson is also the next lesson, its tile has the state "Next", and it does not show these words. A done lesson that the learner starts again stays "Done". The mockups draw no started tile.
 
 ## Path
 
@@ -41,13 +43,15 @@ The path is the list of the tiles of one unit: an `ol` below the unit header.
 | Columns | Layout | Line between tiles |
 | --- | --- | --- |
 | 1 | The tiles are below each other, with `--c-space-5` between them | A straight line at the left, 2.25 rem from the edge of the tile |
-| 2 | Column gap `--c-space-4`. Tile 1 is left, tile 2 is right and starts half a tile lower, tile 3 is left, and so on | A line goes down from the middle of a tile, turns with a radius of 1 rem, and goes to the next tile |
+| 2 | Column gap `--c-space-4`. Tile 1 is left, tile 2 is right and starts below the middle of tile 1 (rule 7), tile 3 is left, and so on | A line goes down from the middle of a tile, turns with a radius of 1 rem, and ends at the middle of the side of the next tile (rule 6) |
 
 1. The line is `--c-shape-line-strong` wide. After a done tile it is solid, in `--s-color-accent`. After each other tile it is dashed, in `--s-color-line`. The last tile has no line.
 2. The line is a decoration. The order of the list carries the order of the lessons.
 3. The count of columns comes from `--s-layout-path-columns` and from the box width ([Home on a phone](../layout-navigation.md#home-on-a-phone)).
 4. The DOM order is the lesson order. The visual order left, right, left is the same order.
 5. In a right-to-left language the path mirrors.
+6. **In 2 columns, the line ends at the middle of the side of the next tile.** A tile has the height of its own content ([Word tile](#word-tile), rule 6). Thus the end of the line follows the next tile, and not a row of the layout. The line ends at a tile also when the next tile is shorter than the tile before it. Example: a tile with a phrase, then a tile with no word. Each tile is on top of the line. A tile can end below the middle of the next tile. The first of these 2 tiles then hides the turn. The line then goes straight from the side of the first tile to the side of the next tile. The mockups differ ([R30](../changing-the-standard.md#open-decisions)).
+7. In 2 columns, each tile starts below the middle of the tile before it, also when the 2 tiles have different heights. Thus the tile below a tile starts below the turn of the line that comes from that tile. The tile below is never on top of that turn. Only the tile from which the line comes can hide the turn (rule 6).
 
 ## Unit header
 
