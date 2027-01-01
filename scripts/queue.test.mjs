@@ -6,6 +6,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -579,6 +580,34 @@ test('a lock stays if its process lives, is unknown or cannot be read from it', 
     assert.equal(readFileSync(lock, 'utf8'), text);
     assert.deepEqual(readdirSync(dir), ['queue.lock']);
   }
+});
+
+test('a replacement whose rename stays busy waits as long as for a lock', () => {
+  const dir = temporary();
+  const lock = join(dir, 'queue.lock');
+  writeFileSync(lock, oldLock);
+  let clock = 0;
+  const times = { now: () => clock, sleep: (ms) => (clock += ms) };
+  // Longer than one rename tries, and shorter than the wait for the lock.
+  const rename = (from, to) => {
+    if (clock < 8_000) throw Object.assign(new Error('held'), { code: 'EPERM' });
+    renameSync(from, to);
+  };
+  const release = acquireLock(lock, { ...times, processStart: alive, rename });
+  assert.equal(JSON.parse(readFileSync(lock, 'utf8')).pid, process.pid);
+  release();
+  assert.deepEqual(readdirSync(dir), []);
+
+  writeFileSync(lock, oldLock);
+  const held = () => {
+    throw Object.assign(new Error('held'), { code: 'EPERM' });
+  };
+  assert.throws(
+    () => acquireLock(lock, { ...times, processStart: alive, rename: held }),
+    (error) => error instanceof QueueError && error.message.startsWith(`${lock} blocked`),
+  );
+  assert.equal(readFileSync(lock, 'utf8'), oldLock);
+  assert.deepEqual(readdirSync(dir), ['queue.lock']);
 });
 
 test('a takeover file stops the replacement, and the error names it', () => {
