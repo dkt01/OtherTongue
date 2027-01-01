@@ -556,6 +556,24 @@ for (const scenario of THEMES) {
   });
 }
 
+// The privacy note is not in the page shell, so its way back does not get the sides of a quiet
+// button from path.css. The rule for `.path .back` of app.css gives them.
+test('the way back of the privacy note has space at its sides', async ({ page }) => {
+  await page.goto('/privacy');
+  await expect(h1(page)).toHaveText('Your data in Alpha 1');
+  // "Back to the app" with a session, "Back to sign in" without one. The note has the link at
+  // its start and at its end.
+  const links = page.getByRole('link', { name: /^Back to (the app|sign in)$/ });
+  await expect(links).toHaveCount(2);
+  // Without forced colors, the link starts at the edge of the text.
+  for (const back of await links.all()) await expect(back).toHaveCSS('padding-left', '0px');
+  await page.emulateMedia({ forcedColors: 'active' });
+  for (const back of await links.all()) {
+    await expect(back).toHaveCSS('padding-left', '14px');
+    await expect(back).toHaveCSS('padding-right', '14px');
+  }
+});
+
 test.describe('the place "You" on a phone', () => {
   // So that `page.route` sees the requests to the API.
   test.use({ serviceWorkers: 'block', viewport: PHONE });

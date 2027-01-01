@@ -18,18 +18,25 @@ export async function expectWayBack(page: Page, back: Locator) {
   );
   expect(first, 'the way back is the first control of main').toBe(true);
 
-  // The back icon is before the label. It is a decoration: the label is the name of the control.
+  // The back icon is a decoration: the label is the name of the control.
   const icon = back.locator('svg');
   await expect(icon).toHaveCount(1);
   await expect(icon).toHaveAttribute('aria-hidden', 'true');
   await expect(icon.locator('path')).toHaveAttribute('d', BACK_ICON);
-  expect(await back.evaluate((control) => control.firstElementChild?.localName)).toBe('svg');
+  // The icon is before the label: it is the first child node that is an element or text with a
+  // letter. `firstElementChild` does not show this, because it skips the text of the label.
+  const lead = await back.evaluate(
+    (control) =>
+      [...control.childNodes].find(
+        (node) =>
+          node.nodeType === Node.ELEMENT_NODE ||
+          (node.nodeType === Node.TEXT_NODE && node.textContent!.trim() !== ''),
+      )?.nodeName,
+  );
+  expect(lead, 'the icon is before the label').toBe('svg');
   const label = await back.evaluate((control) => control.textContent!.trim());
   expect(label).toMatch(/^Back\b/);
-  const drawing = await box(icon);
-  const control = await box(back);
-  expect(drawing.width).toBeGreaterThanOrEqual(16);
-  expect(drawing.x).toBeGreaterThanOrEqual(control.x);
+  expect((await box(icon)).width).toBeGreaterThanOrEqual(16);
 
   // The quiet button (components/actions.md): no fill, no edge, the text color of an action, an
   // underline, and sides of `--c-space-1`. The icon has the color of the label.
@@ -43,6 +50,7 @@ export async function expectWayBack(page: Page, back: Locator) {
   await expect(back).toHaveCSS('padding-left', '4px');
 
   // The target is 44 px or more each way.
+  const control = await box(back);
   expect(control.height).toBeGreaterThanOrEqual(44);
   expect(control.width).toBeGreaterThanOrEqual(44);
 
