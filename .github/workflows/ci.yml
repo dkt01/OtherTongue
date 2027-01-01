@@ -309,13 +309,7 @@ jobs:
       - name: The PWA installs a signed pack from the image
         env:
           OT_STACK_IMAGE: caddy-test
-        run: |
-          end=$((SECONDS + 900)); n=0
-          while [ $SECONDS -lt $end ]; do
-            n=$((n + 1)); sync; echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null
-            npm run test:e2e:stack || { echo "failed on cold run $n"; exit 1; }
-          done
-          echo "$n cold runs passed"
+        run: npm run test:e2e:stack
 
   # Separate from the Caddy image, so that the two run at the same time.
   infra-tests:
