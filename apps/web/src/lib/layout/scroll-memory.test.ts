@@ -88,6 +88,8 @@ beforeEach(() => {
   box = document.body.appendChild(document.createElement('main'));
   box.tabIndex = -1;
   box.innerHTML = '<h1 tabindex="-1">Learn</h1><a href="/you">You</a>';
+  // The app opens each page itself (plain-click.ts): the browser follows no link.
+  box.addEventListener('click', (event) => event.preventDefault());
 });
 
 afterEach(() => {
@@ -144,9 +146,76 @@ describe('keepScroll saves the position', () => {
       history.pushState(null, '', '/you');
     });
     link.click();
-    vi.advanceTimersByTime(150);
-    // The new entry has no position.
+    // The new entry has no position yet.
     expect(saved()).toBeUndefined();
+  });
+
+  it('at a click with no scroll before it, also with no press of a pointer', () => {
+    pinned();
+    start();
+    const link = box.querySelector('a')!;
+    link.addEventListener('click', () => {
+      expect(saved()).toBe(0);
+      history.pushState(null, '', '/you');
+    });
+    // Assistive technology sends a click with no `pointerdown` and no `keydown`.
+    link.dispatchEvent(new Event('click', { bubbles: true }));
+    expect(saved()).toBeUndefined();
+  });
+
+  it('for a new entry in the same box, after a rest: it starts where the page is', () => {
+    pinned();
+    start();
+    scrollTo(box, 300);
+    vi.advanceTimersByTime(150);
+    const link = box.querySelector('a')!;
+    // The Dictionary shows a word beside its list, and the list keeps its position.
+    link.addEventListener('click', () => history.pushState({ otFromResults: true }, '', '/you'));
+    link.click();
+    vi.advanceTimersByTime(149);
+    expect(saved()).toBeUndefined();
+    vi.advanceTimersByTime(1);
+    expect(history.state).toEqual({ otFromResults: true, [SCROLL_KEY]: 300 });
+  });
+
+  it('for a new entry, from the scroll of its page and not from the rest of the click', () => {
+    pinned();
+    start();
+    scrollTo(box, 300);
+    const link = box.querySelector('a')!;
+    link.addEventListener('click', () => history.pushState(null, '', '/you'));
+    link.click();
+    vi.advanceTimersByTime(100);
+    // On a phone, a word starts at its top.
+    scrollTo(box, 0);
+    vi.advanceTimersByTime(149);
+    expect(saved()).toBeUndefined();
+    vi.advanceTimersByTime(1);
+    expect(saved()).toBe(0);
+  });
+
+  it('for an entry with no position when the box comes, after a rest', () => {
+    pinned();
+    history.replaceState({ otFromList: true }, '');
+    start();
+    vi.advanceTimersByTime(149);
+    expect(saved()).toBeUndefined();
+    vi.advanceTimersByTime(1);
+    // "Back" and "Forward" of the browser can leave the entry with no click.
+    expect(history.state).toEqual({ otFromList: true, [SCROLL_KEY]: 0 });
+  });
+
+  it('with no call when the entry has the position already', () => {
+    pinned();
+    start();
+    scrollTo(box, 300);
+    vi.advanceTimersByTime(150);
+    const write = vi.spyOn(history, 'replaceState');
+    box.querySelector('a')!.dispatchEvent(new Event('click', { bubbles: true }));
+    window.dispatchEvent(new Event('pagehide'));
+    vi.advanceTimersByTime(150);
+    expect(write).not.toHaveBeenCalled();
+    expect(saved()).toBe(300);
   });
 
   it('when the page goes away before the scroll rests', () => {
@@ -157,6 +226,13 @@ describe('keepScroll saves the position', () => {
     expect(saved()).toBe(300);
   });
 
+  it('when the page goes away with no scroll before it', () => {
+    pinned();
+    start();
+    window.dispatchEvent(new Event('pagehide'));
+    expect(saved()).toBe(0);
+  });
+
   it('not to the entry of another page', () => {
     pinned();
     start();
@@ -165,13 +241,6 @@ describe('keepScroll saves the position', () => {
     history.pushState(null, '', '/settings');
     vi.advanceTimersByTime(150);
     expect(saved()).toBeUndefined();
-  });
-
-  it('not at a click with no scroll before it', () => {
-    pinned();
-    start();
-    box.querySelector('a')!.dispatchEvent(new Event('click', { bubbles: true }));
-    expect(history.state).toBeNull();
   });
 
   it('not after the box went away', () => {
@@ -244,6 +313,9 @@ describe('keepScroll restores the position', () => {
     frame();
     expect(box.scrollTop).toBe(300);
     expect(frames.size).toBe(0);
+    // That position is then the position of the entry.
+    vi.advanceTimersByTime(150);
+    expect(saved()).toBe(300);
   });
 
   it('as near as the page lets it, each time more content comes', () => {
@@ -331,6 +403,9 @@ describe('keepScroll restores the position', () => {
     frame();
     expect(box.scrollTop).toBe(0);
     expect(frames.size).toBe(0);
+    // The entry keeps its position for the next time.
+    vi.advanceTimersByTime(150);
+    expect(saved()).toBe(640);
   });
 
   it('for 3 seconds at most, when the page stays too short', () => {
@@ -362,7 +437,7 @@ describe('keepScroll restores the position', () => {
     expect(frames.size).toBe(0);
   });
 
-  it.each(['wheel', 'touchmove', 'keydown', 'pointerdown'])(
+  it.each(['wheel', 'touchmove', 'keydown', 'pointerdown', 'click'])(
     'not after the learner used the page: %s',
     (input) => {
       const page = pinned(500);
@@ -404,25 +479,28 @@ describe('keepScroll restores the position', () => {
   });
 
   it('and saves the position of the page when the goal ends at another position', () => {
-    pinned(500);
+    pinned();
     history.replaceState({ [SCROLL_KEY]: 640 }, '');
     start();
     frame();
-    clock = 3000;
+    // The page scrolled to a title that got the focus.
+    box.scrollTop = 600;
+    clock = 500;
     frame();
     expect(saved()).toBe(640);
     vi.advanceTimersByTime(150);
-    expect(saved()).toBe(100);
+    expect(saved()).toBe(600);
   });
 
   it('and saves the position of the page when the learner ends the goal with no scroll', () => {
-    pinned(500);
+    pinned();
     history.replaceState({ [SCROLL_KEY]: 640 }, '');
     start();
     frame();
+    box.scrollTop = 600;
     box.dispatchEvent(new Event('keydown', { bubbles: true }));
     vi.advanceTimersByTime(150);
-    expect(saved()).toBe(100);
+    expect(saved()).toBe(600);
     // A later key with no goal saves nothing.
     history.replaceState(null, '');
     box.dispatchEvent(new Event('keydown', { bubbles: true }));
@@ -430,13 +508,99 @@ describe('keepScroll restores the position', () => {
     expect(saved()).toBeUndefined();
   });
 
+  it.each(['the 3 seconds end', 'the learner presses a key'])(
+    'and keeps the saved position when the goal ends before its content is there: %s',
+    (how) => {
+      const page = pinned(500);
+      history.replaceState({ [SCROLL_KEY]: 640 }, '');
+      start();
+      frame();
+      expect(box.scrollTop).toBe(100);
+      if (how === 'the 3 seconds end') {
+        clock = 3000;
+        frame();
+      } else box.dispatchEvent(new Event('keydown', { bubbles: true }));
+      frame();
+      expect(frames.size).toBe(0);
+      expect(box.scrollTop).toBe(100);
+      vi.advanceTimersByTime(150);
+      expect(saved()).toBe(640);
+      // A click to another page and the end of the page do not save the short position.
+      box.querySelector('a')!.click();
+      window.dispatchEvent(new Event('pagehide'));
+      vi.advanceTimersByTime(150);
+      expect(saved()).toBe(640);
+      // The learner scrolls: that position is saved.
+      page.height = 2000;
+      scrollTo(box, 250);
+      vi.advanceTimersByTime(150);
+      expect(saved()).toBe(250);
+    },
+  );
+
+  it('and keeps the saved position while the page shows only its loading blocks', () => {
+    pinned();
+    history.replaceState({ [SCROLL_KEY]: 640 }, '');
+    start(() => false);
+    frame();
+    // The blocks are high enough for the position, but the content is not there.
+    box.querySelector('a')!.click();
+    frame();
+    expect(frames.size).toBe(0);
+    vi.advanceTimersByTime(150);
+    expect(saved()).toBe(640);
+  });
+
+  it('not after a click with no press of a pointer, and the click saves the position', () => {
+    const page = pinned();
+    history.replaceState({ [SCROLL_KEY]: 640 }, '');
+    start();
+    frame();
+    // The page scrolled to a title that got the focus.
+    box.scrollTop = 600;
+    const link = box.querySelector('a')!;
+    link.addEventListener('click', () => {
+      // The goal ended before the save of the click: the entry has the position of the page.
+      expect(saved()).toBe(600);
+      history.pushState(null, '', '/you');
+    });
+    link.dispatchEvent(new Event('click', { bubbles: true }));
+    // The new page gets its content. It does not go to the position of the page before.
+    page.height = 2900;
+    box.scrollTop = 0;
+    frame();
+    expect(box.scrollTop).toBe(0);
+    expect(frames.size).toBe(0);
+    vi.advanceTimersByTime(150);
+    expect(saved()).toBe(0);
+  });
+
+  it('not after the address changed with no click and no "Back"', () => {
+    const page = pinned(500);
+    history.replaceState({ [SCROLL_KEY]: 640 }, '');
+    start();
+    frame();
+    expect(box.scrollTop).toBe(100);
+    // A script opened another page in the same box.
+    history.pushState(null, '', '/script');
+    page.height = 2000;
+    frame();
+    expect(box.scrollTop).toBe(100);
+    expect(frames.size).toBe(0);
+    // The new entry gets the position of the page.
+    vi.advanceTimersByTime(150);
+    expect(saved()).toBe(100);
+  });
+
   it('and drops a position that waited for its rest at "Back"', () => {
     pinned();
     start();
     scrollTo(box, 300);
+    // The browser shows another entry, which has its own position.
+    history.replaceState({ [SCROLL_KEY]: 700 }, '');
     window.dispatchEvent(new PopStateEvent('popstate'));
     vi.advanceTimersByTime(150);
-    expect(saved()).toBeUndefined();
+    expect(saved()).toBe(700);
   });
 
   it('not after the box went away', () => {
@@ -487,6 +651,26 @@ describe('keepScroll keeps the focus in view at the restored position', () => {
     expect(focus).toHaveBeenCalledTimes(1);
   });
 
+  it('gives the box the name of the page while the box has the focus', () => {
+    const named: (string | null)[] = [];
+    box.addEventListener('focus', () => named.push(box.getAttribute('aria-labelledby')));
+    arriveWithTitleAt(-540, -500);
+    // The name is there before the focus: a screen reader says it with the focus.
+    expect(title.id).not.toBe('');
+    expect(named).toEqual([title.id]);
+    expect(document.getElementById(title.id)).toBe(title);
+    // Another page in this box can have another title.
+    title.focus();
+    expect(box.hasAttribute('aria-labelledby')).toBe(false);
+  });
+
+  it('keeps the id of a title that has one', () => {
+    box.querySelector('h1')!.id = 'dictionary-title';
+    arriveWithTitleAt(-540, -500);
+    expect(box.getAttribute('aria-labelledby')).toBe('dictionary-title');
+    expect(title.id).toBe('dictionary-title');
+  });
+
   it('counts a title under a bar as out of view', () => {
     // In the window, but above the top of the box: the top bar is there.
     arriveWithTitleAt(60, 100);
@@ -517,16 +701,33 @@ describe('keepScroll keeps the focus in view at the restored position', () => {
     expect(frames.size).toBe(0);
   });
 
-  it('counts a control below the window as out of view while nothing is pinned', () => {
+  it('counts a title below the window as out of view while nothing is pinned', () => {
     notPinned();
     place(box, -640, 1360);
     history.replaceState({ [SCROLL_KEY]: 640 }, '');
-    const link = box.querySelector('a')!;
+    title = box.querySelector('h1')!;
     start();
-    link.focus();
-    place(link, 700, 740);
+    title.focus();
+    place(title, 700, 740);
     frame();
     expect(document.activeElement).toBe(box);
+  });
+
+  it('keeps the focus on a control that is not the title, and brings it into view', () => {
+    const focus = vi.spyOn(box, 'focus');
+    pinned();
+    history.replaceState({ [SCROLL_KEY]: 640 }, '');
+    // The row of a word that opened the page before. No part of it shows at the position.
+    const link = box.querySelector('a')!;
+    link.scrollIntoView = vi.fn();
+    start();
+    link.focus();
+    place(link, 900, 940);
+    frame();
+    expect(document.activeElement).toBe(link);
+    expect(link.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    expect(focus).not.toHaveBeenCalled();
+    expect(box.hasAttribute('aria-labelledby')).toBe(false);
   });
 
   it('moves no focus that is outside the box, or on the box, or on no control', () => {
