@@ -146,6 +146,29 @@ describe('the lesson end', () => {
     }
   });
 
+  // The key that pressed "Not now" can still be down when the focus arrives. Its repeat must not
+  // press "Back to the path", or the learner leaves the lesson end without asking.
+  it('ignores a key repeat on "Back to the path", and takes a new press of the key', async () => {
+    const target = render({ install: true });
+    const inBox = [...target.querySelectorAll<HTMLButtonElement>('.install-box button')];
+    inBox.find((one) => one.textContent?.trim() === 'Not now')!.click();
+    await settle();
+    const keydown = (repeat: boolean) => {
+      const event = new KeyboardEvent('keydown', {
+        key: 'Enter',
+        repeat,
+        bubbles: true,
+        cancelable: true,
+      });
+      document.activeElement!.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(document.activeElement!.textContent?.trim()).toBe('Back to the path');
+    // The browser presses a button for a keydown of Enter only if nothing prevented its default.
+    expect(keydown(true)).toBe(true);
+    expect(keydown(false)).toBe(false);
+  });
+
   it('has no style attribute, so that the content security policy allows the page', () => {
     const target = render({ draft: true, install: true, newInReview: ['te-amma'] });
     expect(target.querySelector('[style]')).toBeNull();
