@@ -130,6 +130,34 @@ These are the fixed texts of the row "Festival dates" of Settings ([Settings gro
 
 1. The hint names the orders that the date rows of the app cite. A new year of rows changes the hint. A PR that changes it changes this table.
 
+## Texts of the review line and the table of words
+
+These are the texts of 2 parts of a lesson end. The review line is the first line of the [list of gains](components/learning.md#list-of-gains). The [table of words](components/content.md#table-of-words) is below that list. Each text has a noun for the kind of its items. The numbers are examples.
+
+| The items of the list | Review line | With a count of 1 | Caption of the table | First column head |
+| --- | --- | --- | --- | --- |
+| Each item is a word | "3 new words are now in review" | "1 new word is now in review" | "Words in this lesson" | "Word" |
+| Each item is a letter | "3 new letters are now in review" | "1 new letter is now in review" | "Letters in this lesson" | "Letter" |
+| Each item is a phrase | "3 new phrases are now in review" | "1 new phrase is now in review" | "Phrases in this lesson" | "Phrase" |
+| Each other list | "3 new items are now in review" | "1 new item is now in review" | "Items in this lesson" | "Item" |
+
+1. **The record of an item gives its kind.** 3 kinds have a noun:
+   - **A letter** is a script item: a lexeme with `part_of_speech` `akshara` ([lessons spec](../specs/lessons.md), section 3). A vowel sign, the anusvara and a doubled consonant are script items. Thus "letter" is also the noun of a sign. The app uses the same noun in 2 other places. The Script place lists the script items of its lessons below the heading "Letters". The task of a quiz that asks for a script item among script items is "Choose the letter".
+   - **A phrase** is a lexeme with `part_of_speech` `phrase`, for example "What is your name?".
+   - **A word** is each other lexeme, and each form of a lexeme. The lessons spec has the same limits in its part "Decodable words".
+2. **An example record has no noun of its own.** An example can be a sentence or a shorter text. Thus the app does not call it a sentence. A list that has an example record is "items", also when each item of the list is an example.
+3. **A list with 2 kinds or more is "items".** 2 words and 1 letter are "3 new items". 1 phrase and 2 words are "3 new items". "Item" is the term for each thing that is in review ([Fixed terms](#fixed-terms)).
+4. A count of 1 has the singular of its noun, and "is" in the place of "are" (rule 5 of [Form](#form)). The caption has no count. Thus it has the plural also for a table with 1 row. The column head has the singular.
+5. **Each part names its own list.** The review line names the items that this run put into review. The caption and the column head name the rows of the table. Thus the 2 parts can have different nouns at one lesson end. An example is a lesson with 2 new letters and 1 new word, for a learner who has the word in review already. The review line is "2 new letters are now in review". The caption is "Items in this lesson", and the column head is "Item".
+6. The column heads "Romanization" and "Meaning" are the same for each kind.
+7. **The rule is for these 2 parts only.** This version does not change the texts of a "new words" step: "New words", "Word 2 of 3" and "Next word". They say "word" for each kind. The names in the documents do not change with the kind: "table of words", "word card" and "word list".
+8. 2 parts of the table are a decision for review: the texts for a phrase, and each text of the table of words that is not "Words in this lesson" or "Word". The human has not approved them ([R29](changing-the-standard.md#open-decisions)).
+
+**The app today differs from this table in 2 points.**
+
+- **A phrase is a "word" in the review line.** The app reads the kind from the ID of an item, and the ID of a phrase has no mark of its kind. Thus 2 phrases are "2 new words" today, and 1 phrase with 2 words is "3 new words". Each other text of the column "Review line" is the text of the app today. Bead OtherTongue-cdta.57 gives the review line the kind from the record ([L9](changing-the-standard.md#open-decisions)).
+- **The table has the caption "Words in this lesson" and the column head "Word" for each kind.** No bead has this change yet ([L10](changing-the-standard.md#open-decisions)).
+
 ## Texts of the day counts and the daily goal
 
 These are the fixed texts of the stage 2 parts ([Day count and daily goal](components/learning.md#day-count-and-daily-goal)). The numbers are examples. The last column gives the text for a count of 1, where it differs.
