@@ -248,7 +248,7 @@ export const MAP: Record<string, string[] | typeof ALL> = {
     'path-focus.spec.ts',
     'sync.spec.ts',
   ),
-  // The popup shows on home.
+  // The popup shows on home and from the row in Settings.
   'apps/web/src/lib/whats-new/': ['path.spec.ts', 'whats-new.spec.ts'],
   'apps/web/voice-check/': ['voice-check.spec.ts'],
   'apps/web/e2e/lib/audio-set.ts': ['review-audio.spec.ts'],

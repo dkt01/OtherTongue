@@ -1,12 +1,13 @@
 <!--
   The row "What's new" of the group "About" (docs/design-standard/components/content.md, "Settings
-  group", rule 6; design/OtherTongue-6l7.271.3, option A, screen 5). It opens the popup of home
+  group", rule 6; design/OtherTongue-6l7.271.3, option A, screen 5). It opens the popup
   with each release text of the build. This is an action of the learner, so the popup opens with no
   decision (docs/specs/whats-new.md section 5, "Settings").
 -->
 <script lang="ts">
   import type { Component } from 'svelte';
   import { getAuth } from '../auth/auth.svelte';
+  import { ignoreKeyRepeat } from '../player/press';
   import { storeSeen } from '../whats-new/store';
   import type { PopupProps } from '../whats-new/visit.svelte';
 
@@ -47,6 +48,15 @@
     <strong>What's new</strong>
     <span class="hint">The changes in each version of the app.</span>
   </span>
-  <button bind:this={button} type="button" class="button" onclick={show}>Show what's new</button>
+  <!-- A held Enter on "Close" gives the focus back here: it must not open the popup again. -->
+  <button
+    bind:this={button}
+    type="button"
+    class="button"
+    onkeydown={ignoreKeyRepeat}
+    onclick={show}
+  >
+    Show what's new
+  </button>
 </div>
-{#if popup}<popup.Sheet all seen={null} onclose={close} />{/if}
+{#if popup}<popup.Sheet all onclose={close} />{/if}

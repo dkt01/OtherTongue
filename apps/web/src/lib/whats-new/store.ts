@@ -1,5 +1,5 @@
 /**
- * Stores that the learner saw the newest release text (docs/specs/progress.md section 2.1,
+ * Stores the fact that the learner saw the newest release text (docs/specs/progress.md section 2.1,
  * rule 4). Home and the row in Settings use it.
  */
 import { getAuth } from '../auth/auth.svelte';

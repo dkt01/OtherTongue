@@ -503,8 +503,55 @@ test(`the row in Settings works with the keys ${BOTH}`, async ({ page, site }) =
     await expect(popup(page)).toHaveCount(0);
     await expect(row(page)).toBeFocused();
   }
+  // A held Enter on "Close" gives repeated keys to the row: they do not open the popup again.
+  await page.keyboard.press('Enter');
+  await expect(title(page)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await page.keyboard.down('Enter');
+  // The focus comes back first, and the popup leaves the page one task later.
+  await expect(popup(page)).toHaveCount(0);
+  await expect(row(page)).toBeFocused();
+  await page.keyboard.down('Enter');
+  // A fixed wait is deliberate: no event shows that a popup will not open.
+  await page.waitForTimeout(500);
+  await expect(popup(page)).toHaveCount(0);
+  await page.keyboard.up('Enter');
   // The log has the newest version, so no second event.
   expect(await stored(page)).toEqual(['0.1.0-alpha.6']);
+});
+
+test('the popup from the row is at the bottom of a phone and at the right of a desktop', async ({
+  page,
+  site,
+}) => {
+  // With reduced motion, the sheet only fades, so its box does not move.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize(PHONE);
+  await openSettings(page, site);
+  await row(page).click();
+  await expect(title(page)).toBeFocused();
+  /** The distances from the dialog to the edges of the window. */
+  const edges = () =>
+    popup(page).evaluate((dialog) => {
+      const box = dialog.getBoundingClientRect();
+      return {
+        top: box.top,
+        left: box.left,
+        right: document.documentElement.clientWidth - box.right,
+        bottom: innerHeight - box.bottom,
+      };
+    });
+  const phone = await edges();
+  expect(Math.abs(phone.bottom)).toBeLessThanOrEqual(1);
+  // The sheet is shorter than the window, so the bottom edge shows where it is.
+  expect(phone.top).toBeGreaterThan(1);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const desktop = await edges();
+  expect(Math.abs(desktop.right)).toBeLessThanOrEqual(1);
+  expect(Math.abs(desktop.top)).toBeLessThanOrEqual(1);
+  expect(Math.abs(desktop.bottom)).toBeLessThanOrEqual(1);
+  expect(desktop.left).toBeGreaterThan(1);
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {

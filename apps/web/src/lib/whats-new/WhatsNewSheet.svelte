@@ -11,7 +11,7 @@
   import { barStays, latePressGuard } from './sheet';
   import type { PopupProps } from './visit.svelte';
 
-  let { seen, all = false, onclose }: PopupProps = $props();
+  let { seen = null, all = false, onclose }: PopupProps = $props();
 
   const { texts, more } = untrack(() =>
     all ? { texts: __RELEASE_TEXTS__, more: false } : textsToShow(__RELEASE_TEXTS__, seen),
@@ -105,15 +105,19 @@
     width: 100%;
     max-width: 100%;
     max-height: 94dvh;
-    margin: auto 0 0;
     text-align: start;
     font-size: var(--c-type-size-body);
     font-weight: var(--c-type-weight-body);
     line-height: var(--c-type-leading-body);
     overflow-wrap: anywhere;
   }
+  /*
+   * The margins put the sheet at its edge. With `[open]`, they also have more weight than the
+   * rule of a card for its children, because Settings has the sheet in a card.
+   */
   dialog.whats-new[open] {
     display: block;
+    margin: auto 0 0;
   }
   dialog.whats-new::backdrop {
     background: var(--c-color-scrim, #0000008c);
@@ -123,10 +127,12 @@
       width: min(var(--c-layout-width-sheet), 100%);
       height: 100dvh;
       max-height: none;
-      margin: 0 0 0 auto;
       border-top: 0;
       border-left: var(--c-shape-line) solid var(--s-color-line);
       border-radius: 0;
+    }
+    dialog.whats-new[open] {
+      margin: 0 0 0 auto;
     }
   }
   .whats-new .bar {

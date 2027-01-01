@@ -33,7 +33,7 @@ export type LoadFacts = Omit<AccountFacts, 'signedUpHere' | 'dataReady'> & { syn
 
 export interface PopupProps {
   /** The seen version, or null. It decides which texts show. */
-  seen: string | null;
+  seen?: string | null;
   /** The row in Settings: each release text shows, and `seen` does not count. */
   all?: boolean;
   /** The learner closed the popup. */
