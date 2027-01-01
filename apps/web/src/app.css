@@ -84,9 +84,10 @@ body {
   }
 
   /*
-   * The way back ("Back to You", path.css) has no space at its sides, and a browser shows the
-   * edge of a quiet button with forced colors. The round ends of that edge then go through the
-   * first and the last letter. Thus the way back has the sides of each other quiet button.
+   * The way back of the privacy note (`.back`, path.css) has no space at its sides, and a browser
+   * shows the edge of a quiet button with forced colors. The round ends of that edge then go
+   * through the first and the last letter. Thus that way back has the sides of each other quiet
+   * button. A way back in the page shell gets these sides from path.css.
    */
   html .path .back > .button.link {
     padding-inline: 0.875rem;

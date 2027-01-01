@@ -101,8 +101,4 @@
   li {
     margin: 0.25rem 0;
   }
-  /* A link that is alone on its line starts at the edge of the text. */
-  .back > :global(.button.link) {
-    padding-inline: 0;
-  }
 </style>

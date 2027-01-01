@@ -143,8 +143,9 @@
   text-decoration: underline;
 }
 
-/* The way back, as the first item of a page below a place ("Back to You"). The link is alone on
-   its line, so it starts at the edge of the text. */
+/* The way back of the privacy note, which is not in the page shell ("Back to sign in"). The link is
+   alone on its line, so it starts at the edge of the text. This is the one copy of the rule. A way
+   back in the page shell is a quiet button with the back icon (`.button.quiet`, below). */
 .path .back {
   margin: 0;
 }
@@ -1164,8 +1165,9 @@
 }
 
 /*
- * The quiet button: the way back of a lesson, with the back icon (components/navigation.md,
- * "Way back"), and a link that is alone in its row.
+ * The quiet button: the way back of a detail page, with the back icon (components/navigation.md,
+ * "Way back"), and a link that is alone in its row. The ways back are "Back to the path" of a
+ * lesson, "Back to You" of Settings, and those of a dictionary entry and of a culture note.
  */
 .path .button.quiet,
 .path :where(.shell main, .auth-body, .welcome, .review > *) .button.link:where(:not(dialog *)) {
@@ -1186,7 +1188,7 @@
 /*
  * A browser shows the edge of a quiet button with forced colors. With sides of 4px, the round
  * ends of that edge go through the first and the last letter. Thus a quiet button has the sides
- * that the way back has there (app.css).
+ * that the way back of the privacy note has there (app.css).
  */
 @media (forced-colors: active) {
   .path .button.quiet,

@@ -23,6 +23,7 @@ import { writeSettings } from './lib/lesson';
 import { atRest } from './lib/motion';
 import { expectWholeWords, LARGE_TEXT, teluguWords } from './lib/script-words';
 import { waitForServiceWorker } from './lib/service-worker';
+import { expectWayBack } from './lib/way-back';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const LIST = '/dictionary/culture';
@@ -244,9 +245,10 @@ test.describe('the list of culture notes', () => {
     await expect(page).toHaveURL(LIST);
     await expect(row(page, 'Spring Day')).toBeFocused();
 
-    // The button of the note does the same.
+    // The button of the note does the same. It is the way back: a quiet button with the back icon.
     await page.keyboard.press('Enter');
     await expect(h1(page)).toHaveText('Spring Day');
+    await expectWayBack(page, button(page, 'Back to culture notes'));
     await button(page, 'Back to culture notes').focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(LIST);
@@ -641,6 +643,7 @@ test('the entry of the name of a festival links to its note, and "Back" returns 
   await expect(h1(page)).toBeFocused();
 
   // The way back names no list: the word opened the note.
+  await expectWayBack(page, button(page, 'Back'));
   await button(page, 'Back').click();
   await expect(page).toHaveURL(`/dictionary/${HARVEST}-name`);
   await expect(toNote).toBeFocused();

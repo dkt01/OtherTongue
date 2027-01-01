@@ -25,6 +25,7 @@ import {
 import { atRest } from './lib/motion';
 import { systemColors } from './lib/pixels';
 import { waitForServiceWorker } from './lib/service-worker';
+import { expectWayBack } from './lib/way-back';
 
 /** The title of the next-lesson card, of the lesson beside the path, or of a message. */
 const paneHeading = (page: Page, name: string) =>
@@ -584,7 +585,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       'Start again from scratch',
     ]);
     const back = page.getByRole('button', { name: 'Back to the path' });
-    await expect(back.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+    await expectWayBack(page, back);
     const card = page.locator('.plain-card');
     await expect(card.locator('.kicker')).toHaveText('Unit 1 · Lesson 1 · Speech');
     expect((await box(back)).y).toBeLessThan((await box(card)).y);
