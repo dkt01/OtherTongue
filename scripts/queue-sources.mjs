@@ -18,6 +18,7 @@ import {
   beadIdForPr,
   beadIdFromBranch,
   beadIdFromCommandLine,
+  isCodexDaemon,
   isInside,
   parseWorktreeList,
   pathKey,
@@ -244,13 +245,6 @@ export function readPrs(ctx) {
     });
 }
 
-// An app-server daemon has the subcommand after the program and its options. The
-// same words in the prompt of a session do not make it a daemon.
-const APP_SERVER =
-  /^\s*(?:"[^"]*"|[A-Za-z]:\\[^"]*?\.exe|(?:\S*[\\/])?node(?:\.exe)?\s+(?:"[^"]*"|\S+)|\S+)(?:\s+(?:-c|--config|--enable|--disable)\s+(?:"(?:\\.|[^"\\])*"|[^\s"-]\S*)|\s+-[\w-]+(?:=\S+)?)*\s+app-server(?:-broker)?(?:\s|$)/;
-
-const isDaemon = (p) => /app-server/.test(p.name) || APP_SERVER.test(p.commandLine);
-
 export function readCodex(ctx, known) {
   const windows = (ctx.platform ?? process.platform) === 'win32';
   let processes;
@@ -269,7 +263,7 @@ export function readCodex(ctx, known) {
     }));
   }
   return processes
-    .filter((p) => !isDaemon(p))
+    .filter((p) => !isCodexDaemon(p))
     .map((p) => ({ pid: p.pid, bead: beadIdFromCommandLine(p.commandLine, known) }));
 }
 
