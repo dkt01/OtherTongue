@@ -309,7 +309,7 @@ jobs:
       - name: The PWA installs a signed pack from the image
         env:
           OT_STACK_IMAGE: caddy-test
-        run: npm run test:e2e:stack
+        run: npm run test:e2e:stack -- --repeat-each=600 --max-failures=3
 
   # Separate from the Caddy image, so that the two run at the same time.
   infra-tests:
