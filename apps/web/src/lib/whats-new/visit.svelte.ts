@@ -7,7 +7,6 @@ import type { Component } from 'svelte';
 import { getAuth } from '../auth/auth.svelte';
 import { getEventLog } from '../events/log';
 import { rebuildProgress, rejectedRelease } from '../events/progress';
-import { markReleaseSeen } from '../events/release-seen';
 import { hasSynced } from '../onboarding/decide';
 import { appUpdate } from '../pwa/update.svelte';
 import { updateNeeded } from '../pwa/update-needed.svelte';
@@ -22,6 +21,7 @@ import {
   type AccountFacts,
   type Releases,
 } from './decide';
+import { storeSeen } from './store';
 
 /** The longest wait for the pull, after the content of home shows (rule 5). */
 export const LONGEST_WAIT_MS = 3000;
@@ -33,7 +33,9 @@ export type LoadFacts = Omit<AccountFacts, 'signedUpHere' | 'dataReady'> & { syn
 
 export interface PopupProps {
   /** The seen version, or null. It decides which texts show. */
-  seen: string | null;
+  seen?: string | null;
+  /** The row in Settings: each release text shows, and `seen` does not count. */
+  all?: boolean;
   /** The learner closed the popup. */
   onclose: () => void;
 }
@@ -52,13 +54,6 @@ const LOOK_MS = 100;
 const USES = ['pointerdown', 'keydown', 'click', 'wheel'];
 
 const loadSheet = () => import('./WhatsNewSheet.svelte');
-
-function store(userId: string, newest: string) {
-  if (getAuth().ownerId !== userId) return;
-  void markReleaseSeen(getEventLog(), newest).catch((error: unknown) =>
-    console.warn("what's new: cannot store the seen version", error),
-  );
-}
 
 /** The log gives the facts. A failed read rejects: a fallback value could give "write". */
 function accountFacts({ synced, ...log }: LoadFacts): AccountFacts {
@@ -118,7 +113,7 @@ export function createVisits(newest: string | null, load = loadSheet) {
       ended,
       facts: async () => accountFacts(found),
     });
-    if (result === 'write' && userId) store(userId, newest!);
+    if (result === 'write' && userId) storeSeen(userId, newest!);
   }
 
   /**
@@ -201,7 +196,7 @@ export function createVisits(newest: string | null, load = loadSheet) {
           return { ...account, ...pageFacts(), controlUsed: used, leftHome: left };
         },
       });
-      if (result === 'write') store(userId!, newest!);
+      if (result === 'write') storeSeen(userId!, newest!);
       if (result !== 'show') return;
       let timer: ReturnType<typeof setTimeout> | undefined;
       const module = await Promise.race([
@@ -223,7 +218,7 @@ export function createVisits(newest: string | null, load = loadSheet) {
         return;
       }
       listen(false);
-      open({ Sheet: module.default, seen, store: () => store(userId!, newest!) });
+      open({ Sheet: module.default, seen, store: () => storeSeen(userId!, newest!) });
     }
 
     return {
@@ -237,7 +232,7 @@ export function createVisits(newest: string | null, load = loadSheet) {
             return { ...account, ...pageFacts() };
           },
         }).then((result) => {
-          if (result === 'write') store(userId, newest!);
+          if (result === 'write') storeSeen(userId, newest!);
           // Loaded during the wait, so that the popup can open at once.
           if (result === null) {
             chunk = load().catch((error: unknown) => {
