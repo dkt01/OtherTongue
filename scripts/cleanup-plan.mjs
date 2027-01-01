@@ -621,7 +621,8 @@ export async function plan({
       const reason = `ended process ${pids(holding)} still names the folder: a restart clears it`;
       return fail(folder, reason, extra);
     }
-    const unreadable = users.find((u) => u.unreadable && !u.ended) ?? users.find((u) => u.unreadable);
+    const unreadable =
+      users.find((u) => u.unreadable && !u.ended) ?? users.find((u) => u.unreadable);
     if (unreadable) {
       const kind = unreadable.ended ? 'ended process' : 'process';
       return fail(folder, `${kind} ${unreadable.pid} has a path that cannot be read`, extra);
