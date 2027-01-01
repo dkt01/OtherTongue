@@ -156,7 +156,7 @@ These are the texts of 2 parts of a lesson end. The review line is the first lin
 **The app today differs from this table in 2 points.**
 
 - **A phrase is a "word" in the review line.** The app reads the kind from the ID of an item, and the ID of a phrase has no mark of its kind. Thus 2 phrases are "2 new words" today, and 1 phrase with 2 words is "3 new words". Each other text of the column "Review line" is the text of the app today. Bead OtherTongue-cdta.57 gives the review line the kind from the record ([L9](changing-the-standard.md#open-decisions)).
-- **The table has the caption "Words in this lesson" and the column head "Word" for each kind.** No bead has this change yet ([L10](changing-the-standard.md#open-decisions)).
+- **The table has the caption "Words in this lesson" and the column head "Word" for each kind.** Bead OtherTongue-cdta.116 gives the caption and the column head the noun of the kind of the rows ([L10](changing-the-standard.md#open-decisions)).
 
 ## Texts of the day counts and the daily goal
 
