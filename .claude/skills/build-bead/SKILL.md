@@ -204,7 +204,7 @@ If the prompt says "The factory queue started this session. Do not open a questi
 ## 10. Wait for CI and long commands
 Each status check reads the whole context again. A subagent loses its cache after 5 minutes on one tool call. So use one blocking command, and obey these rules. They are for every agent.
 
-1. Never use `sleep` or `Start-Sleep` to wait. Do not write a loop that reads a status or an output file. A main session runs a long local command in the background, or with a tool timeout of 600000 ms. The full `npm test` can take longer than that timeout, so a main session runs it only in the background. A tool with no background option runs it as the parts of rule 5.
+1. Never use `sleep` or `Start-Sleep` to wait. Do not write a loop that reads a status or an output file. A main session runs a long local command in the background, or with a tool timeout of 600000 ms. The full `npm test` is an exception, because it takes longer than 600000 ms. A main session never runs it in the foreground, only in the background. A subagent, or an agent with no background option, runs it in the parts of rule 5.
 2. To wait for CI, use this command. The watch prints the whole table at each refresh, so its output is discarded. The second command prints each check with its link.
    - Main session: run it with the `run_in_background` option of the Bash tool. The harness tells you when it ends. Do other work, or end your turn.
      ```sh
