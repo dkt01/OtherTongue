@@ -1031,13 +1031,21 @@ test.describe('word list', () => {
       const count = Number.parseInt((await status(page).textContent())!, 10);
       await expect(listRows(page)).toHaveCount(count);
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-      // Each letter is a heading of level 2, and its name has the word "Letter" and the count.
+      // Each letter is a heading of level 2, and its name has the word "Letter" and the count. In a
+      // list of 20 words or more, the name goes on with the action of its button.
       const headings = wordList(page).getByRole('heading', { level: 2 });
       await expect(
-        wordList(page).getByRole('heading', { level: 2, name: /^Letter [A-Z], \d+ words?$/ }),
+        wordList(page).getByRole('heading', {
+          level: 2,
+          name: /^Letter [A-Z], \d+ words?\. Go to a letter$/,
+        }),
       ).toHaveCount(await headings.count());
       await expect(
-        wordList(page).getByRole('heading', { level: 2, name: 'Letter D, 10 words', exact: true }),
+        wordList(page).getByRole('heading', {
+          level: 2,
+          name: 'Letter D, 10 words. Go to a letter',
+          exact: true,
+        }),
       ).toHaveCount(1);
       const letters = await wordList(page).locator('h2 .letter').allTextContents();
       expect(letters).toEqual([...letters].sort());
@@ -1484,6 +1492,586 @@ test.describe('word list', () => {
       }
     });
   }
+
+  /**
+   * The letter headings and the sheet "Go to a letter" (spec dictionary.md section 16.6;
+   * docs/design-standard/components/content.md, "Tests of the word list", tests 2, 3 and 6). The
+   * list of `long` has 20 words or more, so each letter heading is a button.
+   */
+  test.describe('letter headings and the sheet "Go to a letter"', () => {
+    const part = (page: Page, letter: string) =>
+      wordList(page)
+        .locator('.letter-part')
+        .filter({ has: page.locator('h2 .letter', { hasText: new RegExp(`^${letter}$`) }) });
+    const headButton = (page: Page, letter: string) =>
+      wordList(page).getByRole('button', {
+        name: new RegExp(`^Letter ${letter}, \\d+ words?\\. Go to a letter$`),
+      });
+    const sheet = (page: Page) => page.getByRole('dialog', { name: 'Go to a letter' });
+    const sheetLetter = (page: Page, letter: string) =>
+      sheet(page).getByRole('button', { name: new RegExp(`^Letter ${letter}, \\d+ words?$`) });
+    /** How far the page is scrolled: in `main` between pinned bars, or else in the document. */
+    const scrolled = (page: Page) =>
+      page.evaluate(() => window.scrollY + document.querySelector('main')!.scrollTop);
+    /** How far the start of a letter part is below the top of the part that scrolls, in px. */
+    const below = (page: Page, letter: string) =>
+      part(page, letter).evaluate((element) => {
+        const shell = document.querySelector('.shell')!;
+        const edge =
+          shell.getAttribute('data-pinned') === 'true'
+            ? document.querySelector('main')!.getBoundingClientRect().top
+            : 0;
+        return element.getBoundingClientRect().top - edge;
+      });
+    const setTextSize = (page: Page, size: string) =>
+      page.addStyleTag({ content: `html { font-size: ${size} !important; }` });
+    /**
+     * The faults of the width: a box that scrolls sideways, and a text of a letter button that is
+     * cut or is outside its button. No fault gives an empty list.
+     */
+    const widthFaults = (page: Page) =>
+      page.evaluate(() => {
+        const faults: string[] = [];
+        const boxes = [document.documentElement, ...document.querySelectorAll('main, dialog')];
+        for (const box of boxes) {
+          if (box.scrollWidth > box.clientWidth) faults.push(`${box.localName} scrolls sideways`);
+        }
+        const buttons = document.querySelectorAll<HTMLElement>(
+          '.word-list h2 button, .word-list dialog button',
+        );
+        for (const button of buttons) {
+          const edge = button.getBoundingClientRect();
+          const texts = button.querySelectorAll<HTMLElement>('[aria-hidden]');
+          for (const text of texts.length ? texts : [button]) {
+            const { left, right, top, bottom } = text.getBoundingClientRect();
+            const inside =
+              left >= edge.left - 0.5 &&
+              right <= edge.right + 0.5 &&
+              top >= edge.top - 0.5 &&
+              bottom <= edge.bottom + 0.5;
+            if (!inside || text.scrollWidth > text.clientWidth) {
+              faults.push(`"${text.textContent!.trim()}" does not fit its button`);
+            }
+          }
+        }
+        return faults;
+      });
+
+    /**
+     * The control that has the focus, measured in the page. The focus ring of a row is outside
+     * the row: 3 px wide, with a gap of 2 px. The ring of a heading button is inside the button.
+     */
+    const focused = (page: Page) =>
+      page.evaluate(() => {
+        const active = document.activeElement as HTMLElement;
+        const pinned = document.querySelector('.shell')!.getAttribute('data-pinned') === 'true';
+        const view = pinned
+          ? document.querySelector('main')!.getBoundingClientRect()
+          : { top: 0, bottom: innerHeight };
+        const box = active.getBoundingClientRect();
+        const ring = active.matches('.result') ? 5 : 0;
+        const top = box.top - ring;
+        const bottom = box.bottom + ring;
+        const headings = [...document.querySelectorAll<HTMLElement>('.letter-part h2')].filter(
+          (heading) => getComputedStyle(heading).position === 'sticky',
+        );
+        const own = active.closest('h2');
+        return {
+          text: active.textContent!.replace(/\s+/g, ' ').trim(),
+          row: active.matches('.result'),
+          /** A pinned heading that is not its own heading is on top of the control or its ring. */
+          covered: headings.some((heading) => {
+            if (heading === own) return false;
+            const { top: headTop, bottom: headBottom } = heading.getBoundingClientRect();
+            return headBottom > top + 0.5 && headTop < bottom - 0.5;
+          }),
+          /** The control and its ring are in the part of the page that shows. */
+          inView: top >= view.top - 0.5 && bottom <= Math.min(view.bottom, innerHeight) + 0.5,
+          /** A hit test at the center of the control gives the control. */
+          hit: active.contains(
+            document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2),
+          ),
+          /** The control is a heading button whose heading is away from its place in the list. */
+          stuck:
+            !!own &&
+            headings.includes(own) &&
+            own.parentElement!.getBoundingClientRect().top < own.getBoundingClientRect().top - 1,
+        };
+      });
+
+    test('from 20 words, each letter heading is one button with its name', async ({ page }) => {
+      await page.setViewportSize(PHONE);
+      await openList(page);
+      await expect(listRows(page).first()).toBeVisible();
+      const headings = wordList(page).getByRole('heading', { level: 2 });
+      const count = await headings.count();
+      expect(count).toBeGreaterThan(5);
+      // The heading holds one button, and the 2 have the same name.
+      await expect(headings.getByRole('button')).toHaveCount(count);
+      await expect(
+        wordList(page).getByRole('button', {
+          name: /^Letter [A-Z], \d+ words?\. Go to a letter$/,
+        }),
+      ).toHaveCount(count);
+      await expect(headButton(page, 'D')).toHaveAccessibleName(
+        'Letter D, 10 words. Go to a letter',
+      );
+      // The name comes from text that is not in view. The texts in view are in it, in their order.
+      await expect(wordList(page).locator('h2[aria-label], h2 [aria-label]')).toHaveCount(0);
+      await expect(headButton(page, 'D').locator('.letter')).toHaveText('D');
+      await expect(headButton(page, 'D').locator('.count')).toHaveText('10 words');
+      await expect(headButton(page, 'D').locator('.go')).toHaveText('Go to a letter');
+      // The button fills the heading, and the heading is 48 px high at 100% text.
+      const heading = (await part(page, 'D').locator('h2').boundingBox())!;
+      const button = (await headButton(page, 'D').boundingBox())!;
+      expect(button).toEqual(heading);
+      expect(heading.height).toBe(48);
+    });
+
+    test('with fewer than 20 words, a letter heading is plain text', async ({ page }) => {
+      await page.setViewportSize(PHONE);
+      await openList(page, words());
+      await expect(status(page)).toHaveText(/^1?\d words, A to Z\.$/);
+      await expect(listRows(page).first()).toBeVisible();
+      const headings = wordList(page).getByRole('heading', { level: 2 });
+      await expect(
+        wordList(page).getByRole('heading', { level: 2, name: /^Letter [A-Z], \d+ words?$/ }),
+      ).toHaveCount(await headings.count());
+      await expect(wordList(page).getByRole('button')).toHaveCount(0);
+      await expect(wordList(page)).not.toContainText('Go to a letter');
+    });
+
+    test('the keyboard goes from a word to its letter, into the sheet and to a far letter', async ({
+      page,
+    }) => {
+      await page.setViewportSize(PHONE);
+      await openList(page);
+      const address = page.url();
+      const entries = await page.evaluate(() => history.length);
+
+      // From a word in the middle of the list, Shift+Tab goes back to the heading of its letter.
+      await part(page, 'G').locator('a.result').nth(2).focus();
+      for (let press = 0; press < 3; press += 1) await page.keyboard.press('Shift+Tab');
+      await expect(headButton(page, 'G')).toBeFocused();
+      const place = await scrolled(page);
+      expect(place).toBeGreaterThan(0);
+
+      /** The sheet is open, with the focus on "Close" and the letter G as the current one. */
+      const opened = async () => {
+        await expect(sheet(page)).toBeVisible();
+        await expect(sheet(page).getByRole('heading', { level: 2 })).toHaveText('Go to a letter');
+        await expect(sheet(page).getByRole('button', { name: 'Close' })).toBeFocused();
+        await expect(sheet(page).locator('[aria-current="true"]')).toHaveAccessibleName(
+          'Letter G, 10 words',
+        );
+      };
+      /** The sheet is away, the heading button has the focus again, and the list did not move. */
+      const closed = async () => {
+        await expect(sheet(page)).toHaveCount(0);
+        await expect(headButton(page, 'G')).toBeFocused();
+        expect(await scrolled(page)).toBe(place);
+      };
+
+      await page.keyboard.press('Enter');
+      await opened();
+      // One button for each letter that has a word, from A to Z, after "Close".
+      const letters = await wordList(page).locator('h2 .letter').allTextContents();
+      expect(await sheet(page).locator('li .letter').allTextContents()).toEqual(letters);
+      await expect(sheet(page).locator('[aria-label]')).toHaveCount(0);
+      await page.keyboard.press('Tab');
+      await expect(sheetLetter(page, letters[0]!)).toBeFocused();
+      await page.keyboard.press('Escape');
+      await closed();
+
+      await page.keyboard.press('Enter');
+      await opened();
+      await page.keyboard.press('Enter');
+      await closed();
+
+      // A press that starts in the sheet and ends on the scrim does not close the sheet. A press
+      // that starts on the scrim and ends in the sheet does not close it too.
+      await page.keyboard.press('Enter');
+      await opened();
+      const title = (await sheet(page).getByRole('heading', { level: 2 }).boundingBox())!;
+      const scrim = { x: 20, y: 20 };
+      for (const { from, to } of [
+        { from: title, to: scrim },
+        { from: scrim, to: title },
+      ]) {
+        await page.mouse.move(from.x + 2, from.y + 2);
+        await page.mouse.down();
+        await page.mouse.move(to.x + 2, to.y + 2);
+        await page.mouse.up();
+        await expect(sheet(page)).toBeVisible();
+      }
+      // A press on the scrim closes it.
+      await page.mouse.click(20, 20);
+      await closed();
+
+      // To a far letter: the sheet closes, and the start of its part is at the top of the part
+      // that scrolls. The address and the history do not change.
+      await page.keyboard.press('Enter');
+      await opened();
+      for (let press = 0; press <= letters.indexOf('V'); press += 1) {
+        await page.keyboard.press('Tab');
+      }
+      await expect(sheetLetter(page, 'V')).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(sheet(page)).toHaveCount(0);
+      await expect(headButton(page, 'V')).toBeFocused();
+      await restingTop(part(page, 'V'));
+      expect(Math.abs(await below(page, 'V'))).toBeLessThan(1);
+      expect(page.url()).toBe(address);
+      expect(await page.evaluate(() => history.length)).toBe(entries);
+      await expect(part(page, 'V').locator('a.result')).toHaveCount(10);
+
+      // The first word of the letter is the next stop, below its heading.
+      await page.keyboard.press('Tab');
+      await expect(part(page, 'V').locator('a.result').first()).toBeFocused();
+      expect(await focused(page)).toMatchObject({ covered: false, inView: true, hit: true });
+      // Back to an early letter: its part comes down again.
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Enter');
+      await sheetLetter(page, 'B').press('Enter');
+      await expect(headButton(page, 'B')).toBeFocused();
+      await restingTop(part(page, 'B'));
+      expect(Math.abs(await below(page, 'B'))).toBeLessThan(1);
+    });
+
+    test('a press of a pointer opens the sheet, and a letter shows its part', async ({ page }) => {
+      await page.setViewportSize(DESKTOP);
+      await openList(page);
+      await headButton(page, 'B').click();
+      // On desktop the sheet is a panel at the right edge, with the full height.
+      const panel = (await sheet(page).boundingBox())!;
+      expect(panel.x + panel.width).toBe(DESKTOP.width);
+      expect(panel.height).toBe(DESKTOP.height);
+      // A press in the panel below the letters is not a press on the scrim.
+      await page.mouse.click(panel.x + panel.width / 2, DESKTOP.height - 10);
+      await expect(sheet(page)).toBeVisible();
+      await sheetLetter(page, 'P').click();
+      await expect(sheet(page)).toHaveCount(0);
+      await expect(headButton(page, 'P')).toBeFocused();
+      await restingTop(part(page, 'P'));
+      expect(Math.abs(await below(page, 'P'))).toBeLessThan(1);
+      // A press at the left of the panel is a press on the scrim.
+      await headButton(page, 'P').click();
+      await expect(sheet(page)).toBeVisible();
+      await page.mouse.click(40, 400);
+      await expect(sheet(page)).toHaveCount(0);
+      await expect(headButton(page, 'P')).toBeFocused();
+    });
+
+    test('with no network, the sheet opens and goes to a letter', async ({ page, context }) => {
+      await page.setViewportSize(PHONE);
+      await openCourse(page, long());
+      await waitForServiceWorker(page);
+      await page.unroute('**/packs/te-core/**');
+      await context.setOffline(true);
+      await page.reload();
+      await waitForDictionaryPreload(page);
+      await openDictionaryAfterReload(page);
+      await expect(listRows(page).first()).toBeVisible();
+
+      await headButton(page, 'B').press('Enter');
+      await expect(sheet(page).getByRole('button', { name: 'Close' })).toBeFocused();
+      await sheetLetter(page, 'P').press('Enter');
+      await expect(headButton(page, 'P')).toBeFocused();
+      await expect(part(page, 'P').locator('a.result').first()).toBeInViewport();
+    });
+
+    // docs/design-standard/accessibility.md, "Tests for pinned parts", rule 5.
+    for (const [run, textSize, viewport] of [
+      ['run 1', '100%', { width: 360, height: 553 }],
+      ['run 2', '130%', { width: 360, height: 740 }],
+      ['run 3', '200%', { width: 360, height: 740 }],
+      ['run 4', '100%', { width: 740, height: 360 }],
+    ] as const) {
+      test(`${run}: at ${textSize} text and ${viewport.width} by ${viewport.height} px, no pinned part covers the focus`, async ({
+        page,
+      }) => {
+        await page.setViewportSize(viewport);
+        await openList(page);
+        await setTextSize(page, textSize);
+        // Into the list: with a word in the middle of a letter in view, a pinned heading is away
+        // from its place in the list. The measurement of the pinned parts runs in the frame after
+        // a change of a size.
+        const middle = part(page, 'D').locator('a.result').nth(5);
+        await middle.focus();
+        await restingTop(middle);
+
+        const state = await page.evaluate(() => {
+          const shell = document.querySelector<HTMLElement>('.shell')!;
+          const content = document.querySelector('main')!;
+          const height = (element: Element) => element.getBoundingClientRect().height;
+          const heading = document.querySelector<HTMLElement>('.letter-part h2')!;
+          /** A heading that is away from its place in the list. */
+          const pinned = (element: Element | null | undefined) =>
+            !!element &&
+            getComputedStyle(element).position === 'sticky' &&
+            element.parentElement!.getBoundingClientRect().top <
+              element.getBoundingClientRect().top - 0.5;
+          // A hit test for each px row of the window: a row of the content that no bar and no
+          // pinned heading takes.
+          let room = 0;
+          for (let y = 0; y < innerHeight; y += 1) {
+            const hit = document.elementFromPoint(innerWidth / 2, y);
+            if (hit && content.contains(hit) && !pinned(hit.closest('.letter-part h2'))) room += 1;
+          }
+          return {
+            bars: shell.getAttribute('data-pinned') === 'true',
+            heading: getComputedStyle(heading).position === 'sticky',
+            // What the bars and one heading take of the window, if they are pinned.
+            parts: height(shell) - height(content) + height(heading),
+            // The pinned headings in view. A heading above the window is at the end of its part.
+            away: [...document.querySelectorAll('.letter-part h2')].filter(
+              (element) => pinned(element) && element.getBoundingClientRect().bottom > 0,
+            ).length,
+            room,
+          };
+        });
+        expect(state.room, JSON.stringify(state)).toBeGreaterThanOrEqual(viewport.height / 2);
+        // The heading stops first: it is never pinned while a bar is not.
+        expect(state.heading, JSON.stringify(state)).toBe(
+          state.bars && state.parts <= viewport.height / 2,
+        );
+        expect(state.away, JSON.stringify(state)).toBe(state.heading ? 1 : 0);
+        if (run === 'run 1') expect(state).toMatchObject({ bars: true, heading: true });
+        if (run === 'run 3') expect(state).toMatchObject({ bars: false, heading: false });
+
+        // Tab and Shift+Tab through the heading buttons and the rows of 2 letters.
+        await headButton(page, 'D').focus();
+        const stops = 22;
+        for (const key of ['Tab', 'Shift+Tab']) {
+          for (let press = 0; press < stops; press += 1) {
+            const before = await scrolled(page);
+            await page.keyboard.press(key);
+            const now = await focused(page);
+            expect(now, `${key} ${press + 1}: ${now.text}`).toMatchObject({
+              covered: false,
+              inView: true,
+              hit: true,
+            });
+            // A pinned heading button that gets the focus does not move the list.
+            if (now.stuck) {
+              expect(await scrolled(page), `${key} ${press + 1}: ${now.text}`).toBe(before);
+            }
+          }
+        }
+        await expect(headButton(page, 'D')).toBeFocused();
+
+        // The learner scrolls the list while the first word of a letter has the focus. The
+        // heading of the letter is then pinned on top of that word. Shift+Tab gives the focus to
+        // the pinned heading button, and the list does not move.
+        const first = part(page, 'F').locator('a.result').first();
+        await headButton(page, 'F').focus();
+        await page.keyboard.press('Tab');
+        await expect(first).toBeFocused();
+        // The start of the letter part goes 30 px above the top of the part that scrolls.
+        await part(page, 'F').evaluate((element) => {
+          const content = document.querySelector('main')!;
+          const inMain = content.scrollHeight > content.clientHeight;
+          const box = inMain ? content : document.scrollingElement!;
+          const edge = inMain ? content.getBoundingClientRect().top : 0;
+          box.scrollTop += element.getBoundingClientRect().top - edge + 30;
+        });
+        const before = await scrolled(page);
+        await page.keyboard.press('Shift+Tab');
+        await expect(headButton(page, 'F')).toBeFocused();
+        const now = await focused(page);
+        expect(now).toMatchObject({
+          covered: false,
+          inView: true,
+          hit: true,
+          stuck: state.heading,
+        });
+        if (state.heading) expect(await scrolled(page)).toBe(before);
+        // Tab goes back to the first word, and it stops below the pinned heading.
+        await page.keyboard.press('Tab');
+        await expect(first).toBeFocused();
+        expect(await focused(page)).toMatchObject({ covered: false, inView: true, hit: true });
+
+        // After a jump, the start of the letter part is at the top of the part that scrolls, also
+        // when the heading button has the focus.
+        await page.keyboard.press('Shift+Tab');
+        await page.keyboard.press('Enter');
+        await sheetLetter(page, 'P').press('Enter');
+        await expect(headButton(page, 'P')).toBeFocused();
+        await restingTop(part(page, 'P'));
+        expect(Math.abs(await below(page, 'P'))).toBeLessThan(1);
+        expect(await focused(page)).toMatchObject({ covered: false, inView: true, hit: true });
+      });
+    }
+
+    for (const width of [360, 320]) {
+      test(`at ${width} px with 200% text, each letter of the sheet comes into view with the keyboard`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 640 });
+        await openList(page);
+        await setTextSize(page, '200%');
+        // The heading has 2 lines: the action is below the letter and the count.
+        await headButton(page, 'B').scrollIntoViewIfNeeded();
+        const go = (await headButton(page, 'B').locator('.go').boundingBox())!;
+        const count = (await headButton(page, 'B').locator('.count').boundingBox())!;
+        expect(go.y).toBeGreaterThanOrEqual(count.y + count.height - 1);
+        // The example of the design standard: 107 px at 360 px (Pinned parts, rule 9).
+        const high = (await headButton(page, 'B').boundingBox())!.height;
+        if (width === 360) expect(Math.abs(high - 107)).toBeLessThanOrEqual(1);
+        expect(await widthFaults(page)).toEqual([]);
+        await headButton(page, 'B').press('Enter');
+        await expect(sheet(page).getByRole('button', { name: 'Close' })).toBeFocused();
+        expect(await widthFaults(page)).toEqual([]);
+        const letters = sheet(page).locator('li button');
+        // 2 columns or more, and no sideways scroll.
+        const first = (await letters.nth(0).boundingBox())!;
+        const second = (await letters.nth(1).boundingBox())!;
+        expect(second.y).toBe(first.y);
+        expect(second.x).toBeGreaterThan(first.x + first.width);
+        expect(
+          await sheet(page).evaluate((dialog) => [
+            dialog.scrollWidth - dialog.clientWidth,
+            document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          ]),
+        ).toEqual([0, 0]);
+
+        const stops = await letters.count();
+        for (const key of ['Tab', 'Shift+Tab']) {
+          for (let press = 0; press < stops; press += 1) {
+            await page.keyboard.press(key);
+            const state = await page.evaluate(() => {
+              const active = document.activeElement as HTMLElement;
+              const dialog = active.closest('dialog')!;
+              const view = dialog.getBoundingClientRect();
+              const bar = dialog.querySelector('.bar')!.getBoundingClientRect();
+              const box = active.getBoundingClientRect();
+              const inBar = !!active.closest('.bar');
+              // The ring of a button is outside it: 3 px wide, with a gap of 2 px.
+              return {
+                text: active.textContent!.replace(/\s+/g, ' ').trim(),
+                // At 200% text, the edges of the sheet are not at whole px.
+                inView: box.top - 5 >= view.top - 0.5 && box.bottom + 5 <= view.bottom + 0.5,
+                covered: !inBar && bar.bottom > box.top - 5 && bar.top < box.bottom + 5,
+                hit: active.contains(
+                  document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2),
+                ),
+              };
+            });
+            expect(state, `${key} ${press + 1}: ${state.text}`).toMatchObject({
+              inView: true,
+              covered: false,
+              hit: true,
+            });
+          }
+        }
+        await expect(sheet(page).getByRole('button', { name: 'Close' })).toBeFocused();
+      });
+    }
+
+    test('at 320 px with the text spacing of WCAG 1.4.12, no text of a heading or of the sheet is cut', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await openList(page);
+      await page.addStyleTag({
+        content:
+          '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }',
+      });
+      await expect(headButton(page, 'B')).toBeVisible();
+      expect(await widthFaults(page)).toEqual([]);
+      await headButton(page, 'B').press('Enter');
+      await expect(sheet(page).getByRole('button', { name: 'Close' })).toBeFocused();
+      expect(await widthFaults(page)).toEqual([]);
+    });
+
+    test('a jump before all rows are in the page shows the letter, and the letter does not move when the other rows come', async ({
+      page,
+    }) => {
+      await page.setViewportSize(PHONE);
+      await openCourse(page, long());
+      // The timers wait for the test: only the first step of the list runs.
+      await page.clock.install();
+      await page.clock.pauseAt(Date.now() + 60_000);
+      await dictionaryPlace(page).press('Enter');
+      await expect(listRows(page)).toHaveCount(20);
+      const rows = (letter: string) => part(page, letter).locator('a.result');
+      // A letter in the middle: the list has sufficient words after it, so its part can be at the
+      // top.
+      await expect(rows('G')).toHaveCount(0);
+
+      await headButton(page, 'B').press('Enter');
+      await sheetLetter(page, 'G').press('Enter');
+      await expect(headButton(page, 'G')).toBeFocused();
+      // One task: the first word of the letter and the 20 rows after it. No part before it got
+      // its rows.
+      await expect(rows('G')).toHaveCount(10);
+      await expect(rows('F')).toHaveCount(0);
+      await expect(listRows(page)).toHaveCount(20 + 21);
+      expect(Math.abs(await below(page, 'G'))).toBeLessThan(1);
+      await expect(rows('G').first()).toBeInViewport();
+
+      // The other steps continue. The letter stays at the top, and each word is in the list once.
+      const total = Number((await status(page).textContent())!.match(/^(\d+) words/)![1]);
+      await page.clock.runFor(2000);
+      await expect(listRows(page)).toHaveCount(total);
+      await expect(rows('F')).toHaveCount(10);
+      await expect(headButton(page, 'G')).toBeFocused();
+      expect(Math.abs(await below(page, 'G'))).toBeLessThan(1);
+    });
+
+    test('with forced colors, the sheet has an edge and the current letter keeps its fill', async ({
+      page,
+    }) => {
+      await page.emulateMedia({ forcedColors: 'active' });
+      await page.setViewportSize(PHONE);
+      await openList(page);
+      await headButton(page, 'D').press('Enter');
+      await expect(sheet(page).getByRole('button', { name: 'Close' })).toBeFocused();
+      // The fill of the sheet does not show, so each side has an edge.
+      const edges = await sheet(page).evaluate((dialog) => {
+        const style = getComputedStyle(dialog);
+        return ['top', 'right', 'bottom', 'left'].map((side) =>
+          style.getPropertyValue(`border-${side}-style`) === 'solid'
+            ? parseFloat(style.getPropertyValue(`border-${side}-width`))
+            : 0,
+        );
+      });
+      for (const edge of edges) expect(edge).toBeGreaterThan(0);
+      // The current letter has a fill and an underline. The other letters have none.
+      const look = (letter: string) =>
+        sheetLetter(page, letter).evaluate((button) => {
+          const style = getComputedStyle(button);
+          return {
+            fill: style.backgroundColor,
+            text: style.color,
+            line: getComputedStyle(button.querySelector('.letter')!).textDecorationLine,
+          };
+        });
+      const current = await look('D');
+      const other = await look('B');
+      expect(current.fill).not.toBe(other.fill);
+      expect(current.text).not.toBe(current.fill);
+      expect(current.line).toBe('underline');
+      expect(other.line).toBe('none');
+    });
+
+    for (const colorScheme of ['light', 'dark'] as const) {
+      test(`the list and the sheet have no axe violations in the ${colorScheme} theme`, async ({
+        page,
+      }) => {
+        await page.emulateMedia({ colorScheme });
+        for (const viewport of [PHONE, DESKTOP]) {
+          await page.setViewportSize(viewport);
+          await openList(page);
+          await expect(headButton(page, 'B')).toBeVisible();
+          expect(await axe(page)).toEqual([]);
+          await headButton(page, 'G').press('Enter');
+          await expect(sheet(page).getByRole('button', { name: 'Close' })).toBeFocused();
+          expect(await axe(page)).toEqual([]);
+        }
+      });
+    }
+  });
 });
 
 /** Holds back a file until the returned function runs. */

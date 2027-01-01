@@ -29,6 +29,7 @@
 
 <script lang="ts">
   import { tick, untrack } from 'svelte';
+  import { PINNED_SHARE } from '../layout/pinned';
   import { plainClick } from '../path/plain-click';
   import type { Word } from './data';
   import ResultRow from './ResultRow.svelte';
@@ -84,7 +85,9 @@
     list.addEventListener('click', end, { once: true });
   }
 
-  let root = $state<HTMLElement>();
+  /** The list. Not a state: only functions that start from an event or an effect read it. */
+  // svelte-ignore non_reactive_update
+  let root: HTMLElement | undefined;
   let rendered = $state(STEP);
   /** All rows are in the DOM. They stay there, also when a new word comes (spec 16.3, rule 1). */
   let done = $state(false);
@@ -95,6 +98,9 @@
     // A list with no word yet is not done: its words also come in steps.
     if (done || !total) return;
     if (rendered >= total) {
+      // The letter parts lose their estimated height now. After a jump, the parts above the
+      // letter get lower, so the list holds the row in view at its place (spec 16.3, rule 4).
+      if (jumped >= 0) hold();
       done = true;
       return;
     }
@@ -102,17 +108,24 @@
     return () => clearTimeout(timer);
   });
 
+  /**
+   * The place in `groups` of the letter of the last jump. Its part gets its rows in the task of the
+   * jump, before the steps get to it: from the first word of the letter to 20 rows after it (spec
+   * 16.3, rule 4).
+   */
+  let jumped = $state(-1);
+
   const parts = $derived.by(() => {
     let left = rendered;
-    return groups.map(({ letter, words: all }) => {
-      const shown = done ? all : all.slice(0, Math.max(0, left));
+    let near = 0;
+    return groups.map(({ letter, words: all }, index) => {
+      if (index === jumped) near = STEP + 1;
+      const shown = done ? all : all.slice(0, Math.max(0, near, left));
       left -= all.length;
+      near -= all.length;
       return { letter, count: all.length, shown };
     });
   });
-
-  const name = (letter: string, count: number) =>
-    `${letter === 'Other' ? letter : `Letter ${letter}`}, ${words(count)}`;
 
   const links = () => [...(root?.querySelectorAll<HTMLElement>('a.result') ?? [])];
 
@@ -167,6 +180,82 @@
     else untrack(hold);
   });
 
+  /**
+   * The letter heading stays at the top of the part that scrolls only while the bars and one
+   * heading take 50% or less of the visible viewport height. The heading stops first: the bars stay
+   * (docs/design-standard/layout-navigation.md, "Pinned parts", rule 9). The bars take the height
+   * of the page shell that `main` does not have. The class `pins` says that the heading has room.
+   * The style sheet pins the heading only if the page shell also pins its bars (dictionary.css).
+   */
+  function pin(list: HTMLElement) {
+    const shell = list.closest('[data-pinned]');
+    // No page shell: nothing is pinned.
+    if (!shell) return;
+    const main = shell.querySelector('main')!;
+    // A pinch zoom does not change this height, and the system keyboard makes it smaller.
+    const view = visualViewport!;
+    // Not `offsetHeight`, which is a whole number: at 130% text the heights have decimal places.
+    const height = (element: Element) => element.getBoundingClientRect().height;
+    const fit = () =>
+      list.classList.toggle(
+        'pins',
+        height(shell) - height(main) + height(list.querySelector('h2')!) <=
+          view.height * view.scale * PINNED_SHARE,
+      );
+    // A change of the text size or of the window changes the height of `main`. So does the shell,
+    // when it pins its bars or lets them go.
+    const sizes = new ResizeObserver(fit);
+    sizes.observe(main);
+    view.addEventListener('resize', fit);
+    return () => {
+      sizes.disconnect();
+      view.removeEventListener('resize', fit);
+    };
+  }
+
+  /**
+   * A row that gets the focus from the keyboard stops below the pinned heading of its letter, with
+   * its focus ring in view (WCAG 2.4.11). The row has a `scroll-margin-top` of the height of that
+   * heading (dictionary.css). Firefox does not read a scroll margin when the focus moves, and it
+   * does not show a control in a letter part that it did not draw yet. So the list asks for the
+   * scroll, for each control of the list and of the sheet. A press of a pointer does not move the
+   * list under the pointer.
+   */
+  function reveal(event: FocusEvent) {
+    const control = event.target as HTMLElement;
+    if (!control.matches(':focus-visible')) return;
+    const heading = control.closest('.letter-part')?.firstElementChild as HTMLElement | null;
+    if (heading) control.style.setProperty('--_head', `${heading.offsetHeight}px`);
+    control.scrollIntoView({ block: 'nearest' });
+  }
+
+  /** The letter of the heading that opened the sheet "Go to a letter". Empty: no sheet. */
+  let from = $state('');
+  /** The heading button that takes the focus when the sheet closes. */
+  let opener: HTMLElement;
+  let sheet: HTMLDialogElement;
+  /**
+   * Where a press started. The bar and the letters fill the sheet, so only a place on the scrim
+   * gives the dialog.
+   */
+  let pressed: EventTarget | null;
+
+  /**
+   * A press on a letter of the sheet. The start of the letter part goes to the top of the part
+   * that scrolls, with no motion. Not its heading: a pinned heading is not at its place in the
+   * list. Then the sheet closes, and the heading button of the letter takes the focus as after each
+   * close: the list does not move a second time (spec section 16.6, rule 5). The address and the
+   * history do not change.
+   */
+  function jump(index: number) {
+    // The first child of the list is the link "Skip the word list".
+    const part = root!.children[index + 1]!;
+    opener = part.querySelector('button')!;
+    jumped = index;
+    sheet.close();
+    part.scrollIntoView();
+  }
+
   /** "Skip the word list": to the first control after the last word (spec 16.6, rule 6). */
   function skip() {
     const last = links().at(-1)!;
@@ -181,17 +270,53 @@
   }
 </script>
 
+<!-- A screen reader does not say one capital letter clearly, so the name has "Letter". The name is
+     text that is not in view, with no `aria-label`. The texts in view are in it, in their order. -->
+{#snippet texts(letter: string, count: number, action: string)}
+  <span class="visually-hidden">
+    {letter === 'Other' ? '' : 'Letter '}{letter}, {words(count)}{action}
+  </span>
+  <span class="letter" aria-hidden="true">{letter}</span>
+  <span class="count" aria-hidden="true">{words(count)}</span>
+{/snippet}
+
 {#if total > 0}
-  <div class="word-list" class:loading={!done} bind:this={root} {@attach entrance}>
+  <div
+    class="word-list"
+    class:loading={!done}
+    bind:this={root}
+    onfocusin={reveal}
+    {@attach entrance}
+    {@attach pin}
+  >
     <a class="button skip" href="#content" onclick={plainClick(skip)}>Skip the word list</a>
     {#each parts as { letter, count, shown } (letter)}
       <div class="letter-part" style:--_words={count}>
-        <h2>
-          <!-- A screen reader does not say one capital letter clearly, so the name has "Letter". -->
-          <span class="visually-hidden">{name(letter, count)}</span>
-          <span class="letter" aria-hidden="true">{letter}</span>
-          <span class="count" aria-hidden="true">{words(count)}</span>
-        </h2>
+        <!-- A list with fewer than 20 words has plain letter headings: it needs no way to a far
+             letter (spec section 16.6, rule 2). -->
+        {#if total >= 20}
+          <h2>
+            <button
+              type="button"
+              class="letter-head"
+              onclick={(event) => {
+                opener = event.currentTarget;
+                from = letter;
+              }}
+            >
+              {@render texts(letter, count, '. Go to a letter')}
+              <!-- The grid icon. Not in Icon.svelte: only this button has it. -->
+              <span class="go" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24">
+                  <path d="M4.5 4.5h6v6h-6zm9 0h6v6h-6zm-9 9h6v6h-6zm9 0h6v6h-6z" />
+                </svg>
+                Go to a letter
+              </span>
+            </button>
+          </h2>
+        {:else}
+          <h2 class="letter-head">{@render texts(letter, count, '')}</h2>
+        {/if}
         <!-- WebKit drops the role of a list with no marker, so the role is written. -->
         <ul class="results" role="list">
           {#each shown as { word, learned } (word.id)}
@@ -212,6 +337,40 @@
       <button type="button" class="button" data-focus="show-all-end" onclick={onshowall}>
         Show all words
       </button>
+    {/if}
+    {#if from}
+      <!--
+        The sheet "Go to a letter": a native modal dialog (spec section 16.6, rule 4). The Escape
+        key, "Close" and a press that starts and ends on the scrim close it. Then the heading button
+        has the focus again, and the list did not move. The target of a `click` does not say where
+        a press ended: it is also the dialog after a press that starts on the scrim and ends in the
+        sheet. So the sheet reads the 2 ends of the press. A tap gives the same 2 events.
+      -->
+      <dialog
+        class="jump"
+        aria-labelledby="letters"
+        {@attach (dialog) => (sheet = dialog).showModal()}
+        onmousedown={(event) => (pressed = event.target)}
+        onmouseup={(event) => pressed === sheet && event.target === sheet && sheet.close()}
+        onclose={() => {
+          from = '';
+          opener.focus({ preventScroll: true });
+        }}
+      >
+        <div class="bar">
+          <h2 id="letters">Go to a letter</h2>
+          <button type="button" onclick={() => sheet.close()}>Close</button>
+        </div>
+        <ul role="list">
+          {#each parts as { letter, count }, index (letter)}
+            <li>
+              <button type="button" aria-current={letter === from} onclick={() => jump(index)}>
+                {@render texts(letter, count, '')}
+              </button>
+            </li>
+          {/each}
+        </ul>
+      </dialog>
     {/if}
   </div>
 {:else if onlyLearned}
