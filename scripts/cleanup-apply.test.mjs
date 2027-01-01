@@ -707,6 +707,7 @@ describe('limits of the scripts', () => {
       'docker: command not found',
       'docker images: command not found',
       'codex: command not found',
+      'ended processes: command not found',
       'gh merged PRs: only the newest 1000 were read',
       'git status in cd2: command failed (exit 1)',
     ];

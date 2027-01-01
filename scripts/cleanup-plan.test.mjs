@@ -694,7 +694,7 @@ describe('processes', () => {
     assert.ok(!text.includes(PRIVATE));
   });
 
-  test('an ended process of an open bead is no kept item', async () => {
+  test('an ended process of an open bead is not a kept item', async () => {
     const data = await scenario((w) => {
       w.beads[0].status = 'open';
       w.processes = [proc(10, `node ${join(w.tree, 'a.js')}`)];
@@ -705,10 +705,10 @@ describe('processes', () => {
   });
 
   test('a process that has not ended, or has no readable state, counts as running', async () => {
-    for (const change of [
-      (w) => (w.exited = []),
-      (w) => w.failing.push('exited check'),
-      (w) => (w.exited = { Id: 10 }),
+    for (const [change, warnings] of [
+      [(w) => (w.exited = []), []],
+      [(w) => w.failing.push('exited check'), ['ended processes: command not found']],
+      [(w) => (w.exited = { Id: 10 }), ['ended processes: could not read the output']],
     ]) {
       const data = await scenario((w) => {
         w.processes = [proc(10, `node ${join(w.tree, 'a.js')}`)];
@@ -716,6 +716,7 @@ describe('processes', () => {
         change(w);
       }).run();
       assert.equal(only(data.processes).status, 'pass');
+      assert.deepEqual(data.warnings, warnings);
       assert.deepEqual(data.endedProcesses, []);
       assert.equal(only(data.worktrees).reason, 'process 10 names the folder');
     }
@@ -737,7 +738,18 @@ describe('processes', () => {
     }, /^ended process 10 has a path that cannot be read$/);
   });
 
-  test('the ended check is only for Windows, and only if a process names the root', async () => {
+  test('an ended Codex process is not a live session', async () => {
+    // The first names no factory root, so only the Codex process asks for the ended check.
+    for (const line of ['codex exec', 'codex exec build-bead ab1']) {
+      const data = await scenario((w) => {
+        w.processes = [proc(5, line, { Name: 'codex.exe' })];
+        w.exited = [5];
+      }).run();
+      assert.equal(only(data.worktrees).status, 'pass', only(data.worktrees).reason);
+    }
+  });
+
+  test('the ended check is only for Windows, and only if it is needed', async () => {
     for (const [processes, platform] of [
       [[proc(10, 'node server.js')], 'win32'],
       [[], 'linux'],

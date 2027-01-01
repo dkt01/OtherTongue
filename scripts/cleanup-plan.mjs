@@ -345,10 +345,12 @@ export async function plan({
       ? await read('processes', 'powershell.exe', WINDOWS_PROCESSES, parseWindowsProcesses)
       : await read('processes', 'ps', POSIX_PROCESSES, parsePosixProcesses);
 
-  // One call, and only if a process names the factory root. No answer: each process runs.
+  const codexProcesses = status.sessions.filter((s) => s.tool === 'codex');
+  // One call, and only if a process names the factory root or a Codex process runs.
+  // No answer: each process runs.
   const mentionsRoot = (p) => factoryMentions(p.commandLine, platform).length > 0;
   const exited =
-    (platform === 'win32' && processes?.some(mentionsRoot)
+    (platform === 'win32' && (processes?.some(mentionsRoot) || codexProcesses.length)
       ? await read('ended processes', 'powershell.exe', WINDOWS_EXITED, parseExited)
       : null) ?? new Set();
 
@@ -417,8 +419,7 @@ export async function plan({
   ];
   // An app-server daemon is not a session (docs/factory-queue.md section 5).
   const daemons = new Set((processes ?? []).filter(isCodexDaemon).map((p) => p.pid));
-  const codexProcesses = status.sessions.filter((s) => s.tool === 'codex');
-  const codexSessions = codexProcesses.filter((s) => !daemons.has(s.pid));
+  const codexSessions = codexProcesses.filter((s) => !daemons.has(s.pid) && !exited.has(s.pid));
   const anonymousCodex = codexSessions.some((s) => !s.beadId);
 
   const belongs = (session, id) =>
@@ -442,8 +443,6 @@ export async function plan({
   // --- Processes -----------------------------------------------------------
 
   const processItems = [];
-  /** Processes that ended. Nothing can stop them, so they are no items to act on. */
-  const ended = [];
   /** The processes that name the factory root. */
   const users = [];
   if (processes) {
@@ -491,11 +490,8 @@ export async function plan({
       };
       const name = `${p.pid} ${p.name}`;
       const reason = core ?? noSessions ?? blocked;
-      // An ended process can have live children, so they are read as for a rogue process.
-      if (reason) {
-        if (exited.has(p.pid)) ended.push({ name, pid: p.pid, bead: item.bead, path: item.path });
-        else processItems.push(fail(name, reason, item));
-      } else {
+      if (reason) processItems.push(fail(name, reason, item));
+      else {
         item.doneSessions = (allAgents ?? [])
           .filter((s) => s.state === 'done' && !own(s) && groups.some((id) => belongs(s, id)))
           .map((s) => s.id ?? s.sessionId);
@@ -504,6 +500,7 @@ export async function plan({
       }
     }
     // A child of a rogue process can name no folder. It has the bead of its parent.
+    // An ended process is still in `rogue` here, so that its live children are found.
     for (let i = 0; i < rogue.length; i++) {
       const parent = rogue[i];
       for (const p of processes) {
@@ -527,11 +524,14 @@ export async function plan({
     }
     for (const item of rogue) {
       delete item.process;
-      const { name, pid: id, bead, path } = item;
-      if (exited.has(id)) ended.push({ name, pid: id, bead, path });
-      else processItems.push(item);
+      processItems.push(item);
     }
   }
+  // Nothing can stop an ended process, so it is not an item to act on.
+  const running = processItems.filter((item) => !exited.has(item.pid));
+  const ended = processItems
+    .filter((item) => exited.has(item.pid))
+    .map(({ name, pid: id, bead, path }) => ({ name, pid: id, bead, path }));
 
   // --- Beads to close ------------------------------------------------------
 
@@ -733,7 +733,7 @@ export async function plan({
     containers,
     images,
     // Null means unknown, not "no process".
-    processes: processes ? processItems : null,
+    processes: processes ? running : null,
     endedProcesses: processes ? ended : null,
     leftoverFolders: status.leftoverFolders,
     unmappedPrs: status.mergedPrs.filter((p) => !p.beadId).map((p) => p.number),

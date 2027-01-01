@@ -2544,11 +2544,13 @@ cut.
 - For a process, the output has the program name and the paths under the factory
   root. It never has the command line.
 - Windows can keep an ended process in its process lists until a restart. A
-  stop then changes nothing. The plan reads `HasExited` of `Get-Process`. Such a
-  process is not rogue and has no status. It is under `Ended processes`
-  (`endedProcesses` in JSON), not under `Stop processes`. A worktree that it
-  names stays. If the state cannot be read, the process counts as running. A
-  warning `ended processes` does not stop the [cleanup apply](#cleanup-apply).
+  stop then changes nothing. The plan reads the `HasExited` property of
+  `Get-Process`. Such a process is not rogue and has no status. It is under
+  `Ended processes` (`endedProcesses` in JSON), not under `Stop processes`. A
+  worktree that it names stays. If the state cannot be read, the process
+  counts as running. A warning that starts with `ended processes:` does not
+  stop the [cleanup apply](#cleanup-apply). An ended Codex process is not a
+  session.
 - A Codex `app-server` daemon is not a session. It does not by itself make an item
   `fail` or `judgment`, as a session does. A daemon that names a folder under the factory
   root still keeps it, as each process does. `Codex processes` marks it `daemon`

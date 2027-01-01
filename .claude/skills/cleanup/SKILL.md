@@ -118,7 +118,7 @@ A test run or a server can continue after its session ends. It then uses CPU and
    - It is not your own process or one of your parents.
    - It has not ended. If you cannot read its state, it runs.
 
-   A child of a rogue process can have a command line that names no folder. Such a child has the bead of its parent. Apply the three conditions to it. Step 1 does not list it. To find it, run this for each rogue PID, and again for each child that you find:
+   A child of a rogue process can have a command line that names no folder. Such a child has the bead of its parent. Apply these conditions to it. Step 1 does not list it. To find it, run this for each rogue PID, and again for each child that you find. Also run it for each ended PID that meets the other conditions, because its live children are still rogue:
 
    ```powershell
    Get-CimInstance Win32_Process -Filter 'ParentProcessId=<pid>' | Select-Object ProcessId, ParentProcessId, Name, CreationDate, @{n='CpuSeconds';e={[int](($_.KernelModeTime + $_.UserModeTime) / 1e7)}}, CommandLine | Format-List
@@ -132,7 +132,7 @@ A test run or a server can continue after its session ends. It then uses CPU and
 
    A session that a bead started often has its `cwd` in the primary checkout. So do not use `cwd` alone. If you cannot ask, stop nothing and report the processes.
 4. After a yes, run `claude stop <id>` for each named session. A stopped session can leave its processes. So run step 1 and the child command of step 2 again. A PID can be used again. Stop a process only if you named it to the human, and its PID and start time are the same as before. The start time is `CreationDate` (Linux and macOS: `lstart`). Use `Stop-Process -Id <pid>` (Linux and macOS: `kill <pid>`).
-5. Run step 1 and the child command of step 2 again. For each process that stays, run `(Get-Process -Id <pid>).HasExited` on Windows. `True` means that the stop worked and that a restart clears the entry. Report each process that stays, one time, with this state. Do not ask about it again.
+5. Run step 1 and the child command of step 2 again. For each process that stays, run `(Get-Process -Id <pid>).HasExited` on Windows. `True` means that the process has ended, and that a restart clears its entry. Report each process that stays, one time, with this state. Do not ask about it again.
 
 A process of an open bead, or of an unknown folder, is report-only: never offer to stop it. This is on purpose, also when no session is live, because the work can continue later. A folder is unknown if its name identifies no bead. A process with a path that the plan cannot read is also report-only, and the plan keeps every worktree while it runs. So is a process of a stack folder whose checked-out branch is unknown. Report these processes in each run, with or without arguments.
 
