@@ -1,10 +1,21 @@
 // The 4 places and the frame of each main page (docs/design-standard/layout-navigation.md): the
 // place bar of a phone and the rail of desktop, the pinned parts, "Skip to places", small windows
 // and large text. Bead OtherTongue-cdta.12.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { SCROLL_KEY } from '../src/lib/layout/scroll-memory';
 import { DATE_ORDERS_SENTENCE } from '../src/lib/settings/about';
 import { answer, expectNoViolations, SESSION } from './lib/account';
-import { DESKTOP, h1, link, openHome, PHONE, place, serveCourse, settleHome } from './lib/course';
+import {
+  DESKTOP,
+  h1,
+  link,
+  openHome,
+  PHONE,
+  place,
+  rows,
+  serveCourse,
+  settleHome,
+} from './lib/course';
 import { waitForServiceWorker } from './lib/service-worker';
 
 type Name = Parameters<typeof place>[1];
@@ -549,6 +560,460 @@ test('at 200% text at 360 px, nothing is pinned and "Skip to places" is the firs
   await expect(shell(page)).toHaveAttribute('data-pinned', 'true');
   await expect(skip).toHaveCount(0);
 });
+
+// --- The scroll position of a long page after "Back" and a reload ----------------------------
+// Bead OtherTongue-cdta.64 (src/lib/layout/scroll-memory.ts; design standard, accessibility.md,
+// "Focus", rule 12).
+
+/** How far the page is from its top: `main` scrolls while the bars are pinned, else the document. */
+const scrolled = (page: Page) =>
+  page.evaluate(() => Math.round(document.querySelector('main')!.scrollTop + window.scrollY));
+
+/**
+ * Scrolls the part that scrolls now, and gives the new position. It stops 30 px before the end of
+ * a short page, so that a small change of a height does not move the page.
+ */
+async function scrollPage(page: Page, to: number) {
+  await page.evaluate((top) => {
+    const main = document.querySelector('main')!;
+    const part = main.scrollHeight > main.clientHeight + 1 ? main : document.documentElement;
+    part.scrollTop = Math.min(top, part.scrollHeight - part.clientHeight - 30);
+  }, to);
+  return scrolled(page);
+}
+
+/**
+ * The page has each of its parts: its content is there, no request is open, and its height stays
+ * the same. The path of Learn comes after the card. A part that comes above the part in view
+ * moves the page in some browsers (their scroll anchor).
+ */
+async function settlePage(page: Page) {
+  const path = new URL(page.url()).pathname;
+  if (path === '/' || path === '/script') await settleHome(page);
+  if (path === '/you') await expect(page.getByText('Loading your progress…')).toHaveCount(0);
+  await page.waitForLoadState('networkidle');
+  let before = -1;
+  await expect
+    .poll(
+      async () => {
+        const was = before;
+        before = await page.evaluate(() => document.querySelector('main')!.scrollHeight);
+        return before === was;
+      },
+      { intervals: [400] },
+    )
+    .toBe(true);
+}
+
+/**
+ * Opens the page of a link, with no scroll before it. While nothing is pinned, the bars are at the
+ * 2 ends of the page: a real click first scrolls to the link, and the app then saves that
+ * position. So the click is an event there.
+ */
+const leaveBy = (target: Locator, pinned: boolean) =>
+  pinned ? target.click() : target.dispatchEvent('click');
+
+/** The page is at this position. A browser can round a part of a pixel. */
+const expectScrolled = (page: Page, to: number, where = 'the page') =>
+  expect
+    .poll(async () => Math.abs((await scrolled(page)) - to), `${where} is at ${to} px`)
+    .toBeLessThan(2);
+
+/** The position that the app saved for the history entry that shows. */
+const savedPosition = (page: Page) =>
+  page.evaluate((key) => (history.state as Record<string, unknown> | null)?.[key], SCROLL_KEY);
+
+/** A word with a dictionary entry that is longer than the window. */
+const LONG_WORD = 'te-long';
+/** The query that finds more results than the window can show. */
+const MANY_QUERY = 'akka';
+
+/**
+ * A dictionary row of the tests. It is test data, and the app does not ship it. No native speaker
+ * reviewed its Telugu text, so the row does not say `native-verified`.
+ */
+const testWord = (id: string, script: unknown, roman: string, gloss: string[]) => ({
+  id,
+  type: 'lexeme',
+  script,
+  romanization_iso15919: roman,
+  romanization_casual: [roman],
+  gloss_en: gloss,
+  part_of_speech: 'noun',
+  verification: 'agent-checked',
+});
+
+/** The test course with the long word, and with 30 more rows for one word of the course. */
+function dictionaryRows() {
+  const course = rows();
+  const { script } = course.find((row) => row.id === 'te-akka')!;
+  const meanings = Array.from({ length: 25 }, (_, line) => `sample meaning ${line} of the word`);
+  return [
+    ...course,
+    testWord(LONG_WORD, 'పదం', 'padam', meanings),
+    ...Array.from({ length: 30 }, (_, row) =>
+      testWord(`te-many-${row}`, script, MANY_QUERY, [`test row ${row}`]),
+    ),
+  ];
+}
+
+/**
+ * Where the focus is: on no control, or on a control that shows fully in the window and in the
+ * part of `main` between the bars, or on a control that does not.
+ */
+const focusPlace = (page: Page) =>
+  page.evaluate(() => {
+    const active = document.activeElement!;
+    if (active === document.body) return 'no control';
+    const view = document.querySelector('main')!.getBoundingClientRect();
+    const { top, bottom } = active.getBoundingClientRect();
+    const shows =
+      top >= Math.max(view.top, 0) - 1 && bottom <= Math.min(view.bottom, innerHeight) + 1;
+    return shows ? 'in view' : 'out of view';
+  });
+
+for (const [layout, viewport] of [
+  ['pinned', { width: 360, height: 553 }],
+  // The bars take more than half of this height, so nothing is pinned, also after a reload.
+  ['not pinned', { width: 360, height: 200 }],
+] as const) {
+  test.describe(`on a phone, ${layout}`, () => {
+    // In WebKit, the route of the test pack can lose its request to the service worker, and then
+    // the lessons do not load (bead OtherTongue-3o2q). So these tests have no worker there, as
+    // smoke.spec.ts. The test with no network needs the worker.
+    test.use({
+      viewport,
+      serviceWorkers: async ({ browserName }, use) =>
+        use(browserName === 'webkit' ? 'block' : 'allow'),
+    });
+    const pinned = String(layout === 'pinned');
+    const leave = (target: Locator) => leaveBy(target, layout === 'pinned');
+
+    test.beforeEach(async ({ page }) => {
+      await openHome(page, '/', dictionaryRows());
+      await expect(shell(page)).toHaveAttribute('data-pinned', pinned);
+      await settlePage(page);
+    });
+
+    test('each main page shows the same part after "Back", "Forward" and a reload', async ({
+      page,
+    }) => {
+      for (const [path, title] of [
+        ['/', 'Learn'],
+        ['/script', 'Script'],
+        ['/you', 'You'],
+        ['/settings', 'Settings'],
+      ] as const) {
+        await page.goto(path);
+        await expect(h1(page)).toHaveText(title);
+        await expect(shell(page)).toHaveAttribute('data-pinned', pinned);
+        await settlePage(page);
+        const to = await scrollPage(page, 260);
+        expect(to, path).toBeGreaterThan(40);
+        await expect.poll(() => savedPosition(page), path).toBe(to);
+        // No part of the title shows at this position.
+        await expect(h1(page), path).not.toBeInViewport();
+
+        // To another page and back.
+        await leave(page.getByRole('banner').getByRole('link', { name: 'Help' }));
+        await expect(h1(page)).toHaveText('Help');
+        await expect(h1(page)).toBeFocused();
+        await expect(h1(page)).toBeInViewport({ ratio: 1 });
+        await page.goBack();
+        await expect(h1(page)).toHaveText(title);
+        await expectScrolled(page, to, path);
+        // The title is above the part in view, so `main` has the focus: the focus is in view.
+        // `main` has the name of the page, so a screen reader says which page shows again.
+        await expect(page.getByRole('main'), path).toBeFocused();
+        await expect(page.getByRole('main'), path).toHaveAccessibleName(title);
+        await expect(h1(page), path).not.toBeInViewport();
+
+        await page.goForward();
+        await expect(h1(page)).toHaveText('Help');
+        await expect(h1(page)).toBeInViewport({ ratio: 1 });
+        expect(await focusPlace(page), 'Help').toBe('in view');
+        await page.goBack();
+        await expect(h1(page)).toHaveText(title);
+        await expectScrolled(page, to, path);
+
+        // A reload moves no focus.
+        await page.reload();
+        await expect(h1(page)).toHaveText(title);
+        await expectScrolled(page, to, path);
+        expect(await focusPlace(page), path).toBe('no control');
+        // The page stays there when its last parts come.
+        await settlePage(page);
+        await expectScrolled(page, to, path);
+        // The learner scrolls on, and the app saves the new position.
+        await page.mouse.move(180, 150);
+        await page.mouse.wheel(0, -50);
+        await expect.poll(() => scrolled(page), path).toBeLessThan(to - 20);
+        await expect
+          .poll(async () => (await savedPosition(page)) === (await scrolled(page)), path)
+          .toBe(true);
+      }
+    });
+
+    test('a click just after a scroll saves the position', async ({ page }) => {
+      const to = await scrollPage(page, 300);
+      // No wait for the rest of the scroll: the click saves the position before it opens the page.
+      await leave(place(page, 'You'));
+      await expect(h1(page)).toHaveText('You');
+      await page.goBack();
+      await expect(h1(page)).toHaveText('Learn');
+      await expectScrolled(page, to);
+      // The page stays there when the path comes after the card.
+      await settlePage(page);
+      await expectScrolled(page, to);
+    });
+
+    test('a title that still shows partly keeps the focus, and comes fully into view', async ({
+      page,
+    }) => {
+      // 10 px of the title "Learn" are above the part in view at this position.
+      const near = await h1(page).evaluate((title, inMain) => {
+        const main = document.querySelector('main')!;
+        const view = inMain ? main.getBoundingClientRect().top : 0;
+        const top = title.getBoundingClientRect().top - view + main.scrollTop + window.scrollY;
+        return Math.round(top + 10);
+      }, layout === 'pinned');
+      expect(await scrollPage(page, near)).toBe(near);
+      await expect.poll(() => savedPosition(page)).toBe(near);
+      await leave(place(page, 'You'));
+      await expect(h1(page)).toHaveText('You');
+      await page.goBack();
+      await expect(h1(page)).toHaveText('Learn');
+      await expect(h1(page)).toBeFocused();
+      await expect(h1(page)).toBeInViewport({ ratio: 1 });
+      expect(await focusPlace(page)).toBe('in view');
+      expect(await scrolled(page)).toBeLessThan(near);
+      // The position that shows the title is the saved one.
+      await expect
+        .poll(async () => (await savedPosition(page)) === (await scrolled(page)))
+        .toBe(true);
+      await expect(h1(page)).toBeInViewport({ ratio: 1 });
+    });
+
+    test('a title that gets the focus later comes into view, and the page stays there', async ({
+      page,
+    }) => {
+      const to = await scrollPage(page, 300);
+      await expect.poll(() => savedPosition(page)).toBe(to);
+      await leave(place(page, 'You'));
+      await expect(h1(page)).toHaveText('You');
+      await page.goBack();
+      await expectScrolled(page, to);
+      await expect(page.getByRole('main')).toBeFocused();
+      // The place of the page in view moves the focus to the title.
+      await place(page, 'Learn').click();
+      await expect(h1(page)).toBeFocused();
+      await expect(h1(page)).toBeInViewport({ ratio: 1 });
+      expect(await focusPlace(page)).toBe('in view');
+      // The page stays there, and that position is the saved one.
+      const top = await scrolled(page);
+      expect(top).toBeLessThan(to);
+      await expect.poll(() => savedPosition(page)).toBe(top);
+      expect(await scrolled(page)).toBe(top);
+    });
+
+    test('a click with no press of a pointer ends the return to the position', async ({ page }) => {
+      const to = await scrollPage(page, 300);
+      await expect.poll(() => savedPosition(page)).toBe(to);
+      await leave(place(page, 'You'));
+      await expect(h1(page)).toHaveText('You');
+      await page.goBack();
+      await expect(h1(page)).toHaveText('Learn');
+      // Assistive technology sends a click with no press of a pointer and no key. The click comes
+      // in the frame in which the page is at the position again: the return has not ended then.
+      // Learn and Script have one page shell.
+      await page.evaluate(
+        (top) =>
+          new Promise<void>((done) => {
+            const look = () => {
+              const now = document.querySelector('main')!.scrollTop + window.scrollY;
+              if (Math.abs(now - top) >= 2) return void requestAnimationFrame(look);
+              document
+                .querySelector('[data-focus="place-script"]')!
+                .dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+              done();
+            };
+            look();
+          }),
+        to,
+      );
+      // The new page has the focus on its title, which is fully in view. It does not go to the
+      // position of Learn when its content comes.
+      await expect(h1(page)).toHaveText('Script');
+      await expect(h1(page)).toBeFocused();
+      await settlePage(page);
+      await expect(h1(page)).toBeFocused();
+      await expect(h1(page)).toBeInViewport({ ratio: 1 });
+      expect(await focusPlace(page)).toBe('in view');
+      expect(await scrolled(page)).toBeLessThan(to - 100);
+      // Learn keeps its position.
+      await page.goBack();
+      await expect(h1(page)).toHaveText('Learn');
+      await expectScrolled(page, to);
+    });
+
+    /** Opens the Dictionary with the results of a query. The page is at its top. */
+    async function openResults(page: Page, query: string) {
+      // "Only learned words" is off, as the learner can set it.
+      await page.evaluate(async () => {
+        const db = await window.otEventLog!.database();
+        await db.kv.put({ key: 'dictionaryOnlyLearned', value: false });
+      });
+      await page.goto('/dictionary');
+      await expect(h1(page)).toHaveText('Dictionary');
+      await expect(shell(page)).toHaveAttribute('data-pinned', pinned);
+      // The query comes with no focus on the field: a focus can scroll the page.
+      await field(page).evaluate((input: HTMLInputElement, text) => {
+        input.value = text;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }, query);
+      await expect(page.locator('.results a').first()).toBeVisible();
+      await settlePage(page);
+      // The learner did not scroll the results.
+      expect(await scrolled(page)).toBe(0);
+    }
+
+    test('"Back" from a word shows the results of the Dictionary at their top again', async ({
+      page,
+    }) => {
+      await openResults(page, 'padam');
+      const word = page.locator('.results a').filter({ hasText: 'పదం' });
+      await expect(word).toHaveCount(1);
+      // Pinned, all of the row shows while the page is at its top. In the small window that pins
+      // nothing, no part of the row shows there: the row is below the window.
+      const rowShows = layout === 'pinned';
+      if (rowShows) await expect(word).toBeInViewport({ ratio: 1 });
+      else await expect(word).not.toBeInViewport();
+      const main = page.getByRole('main');
+      /**
+       * The results show from their top. The row that opened the word has the focus if it shows
+       * there (dictionary spec, section 11.3, rule 10). If no part of it shows, `main` has the
+       * focus and the name of the page, and the page does not scroll to the row.
+       */
+      const expectResultsAtTop = async () => {
+        await expect(h1(page)).toHaveText('Dictionary');
+        await expect(rowShows ? word : main).toBeFocused();
+        if (rowShows) expect(await focusPlace(page)).toBe('in view');
+        else await expect(main).toHaveAccessibleName('Dictionary');
+        await expectScrolled(page, 0, 'the results');
+      };
+
+      // With no scroll to the row: the small window must stay at the top of the results.
+      await leave(word);
+      await expect(page).toHaveURL(`/dictionary/${LONG_WORD}`);
+      await expect(h1(page)).toHaveText('పదం');
+      await expect(h1(page)).toBeFocused();
+      // The title has the focus before the word loads. The last meaning comes with the word.
+      await expect(main).toContainText('sample meaning 24 of the word');
+      const to = await scrollPage(page, 300);
+      expect(to).toBe(300);
+      await expect.poll(() => savedPosition(page)).toBe(to);
+      await expect(h1(page)).not.toBeInViewport();
+
+      // The results and the word have one page shell, so one part of the page scrolls for the 2.
+      await page.goBack();
+      await expectResultsAtTop();
+      await settlePage(page);
+      await expectResultsAtTop();
+
+      // "Forward" has no click. The word shows the part that it showed before.
+      await page.goForward();
+      await expect(h1(page)).toHaveText('పదం');
+      await expectScrolled(page, to, 'the word');
+      await expect(main).toBeFocused();
+      await expect(main).toHaveAccessibleName('పదం');
+      await page.goBack();
+      await expectResultsAtTop();
+    });
+
+    test('"Back" to the results keeps their position, also far from the row that opened a word', async ({
+      page,
+    }) => {
+      await openResults(page, MANY_QUERY);
+      const word = page.locator('.results a').first();
+      const main = page.getByRole('main');
+      // The learner brings the row into view, as for a press. The small window scrolls for it.
+      await word.scrollIntoViewIfNeeded();
+      await expect(word).toBeInViewport({ ratio: 1 });
+      const at = await scrolled(page);
+      await expect.poll(() => savedPosition(page)).toBe(at);
+      const address = await word.getAttribute('href');
+      await word.click();
+      await expect(page).toHaveURL(address!);
+      await expect(h1(page)).toBeFocused();
+
+      // The row shows at the saved position, so it gets the focus (dictionary spec, section
+      // 11.3, rule 10). "Forward" and a second "Back" do the same.
+      for (const again of [false, true]) {
+        if (again) {
+          await page.goForward();
+          await expect(page).toHaveURL(address!);
+          await expect(h1(page)).toBeFocused();
+        }
+        await page.goBack();
+        await expect(h1(page)).toHaveText('Dictionary');
+        await expect(word).toBeFocused();
+        await expect(word).toBeInViewport({ ratio: 1 });
+        expect(await focusPlace(page)).toBe('in view');
+        await expectScrolled(page, at, 'the results');
+      }
+
+      // The learner scrolls far from that row, and goes to another place. The wheel ends the
+      // return to the position, as each input of the learner does.
+      await page.mouse.move(180, 150);
+      await page.mouse.wheel(0, 40);
+      await expect.poll(() => scrolled(page)).toBeGreaterThan(at);
+      const far = await scrollPage(page, at + 900);
+      expect(far).toBe(at + 900);
+      await expect(word).not.toBeInViewport();
+      await expect.poll(() => savedPosition(page)).toBe(far);
+      await leave(place(page, 'You'));
+      await expect(h1(page)).toHaveText('You');
+
+      // The Dictionary still has the mark of the row. No part of the row shows at the saved
+      // position, so the page stays there, and `main` has the focus and the name of the page.
+      await page.goBack();
+      await expect(h1(page)).toHaveText('Dictionary');
+      await expectScrolled(page, far, 'the results');
+      await expect(main).toBeFocused();
+      await expect(main).toHaveAccessibleName('Dictionary');
+      await settlePage(page);
+      await expectScrolled(page, far, 'the results');
+      await expect(main).toBeFocused();
+      await expect(word).not.toBeInViewport();
+      await expect.poll(() => savedPosition(page)).toBe(far);
+    });
+
+    test.describe('with the service worker', () => {
+      test.use({ serviceWorkers: 'allow' });
+
+      test('with no network, "Back" and a reload show the same part', async ({ page, context }) => {
+        await waitForServiceWorker(page);
+        await settleHome(page);
+        await settlePage(page);
+        // With a route of the test in place, Firefox does not give a request to the service worker.
+        await page.unroute('**/packs/te-core/**');
+        await context.setOffline(true);
+        const to = await scrollPage(page, 240);
+        await expect.poll(() => savedPosition(page)).toBe(to);
+        await leave(place(page, 'You'));
+        await expect(h1(page)).toHaveText('You');
+        await page.goBack();
+        await expect(h1(page)).toHaveText('Learn');
+        await expectScrolled(page, to);
+        await page.reload();
+        await expect(h1(page)).toHaveText('Learn');
+        await expectScrolled(page, to);
+        await settlePage(page);
+        await expectScrolled(page, to);
+      });
+    });
+  });
+}
 
 // --- Small windows and large text -----------------------------------------------------------
 
