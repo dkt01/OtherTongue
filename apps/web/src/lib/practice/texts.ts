@@ -4,8 +4,8 @@
  * daily goal").
  *
  * The chips of the top bar (TopChips.svelte), the "Today" card (TodayCard.svelte) and an end
- * (../player/Gains.svelte) take each word of a count from this file. Thus a word is the same in
- * the 3 places, and a change of a word is a change of one line.
+ * (../player/Gains.svelte) take each word of a count from this file. So a word is the same in the
+ * 3 places. A change of a word is a change of one line.
  *
  * Not in this file:
  * - the 2 numbers of the goal chip and of the goal row, "14 of 20" (bar-text.ts)
@@ -14,7 +14,10 @@
  * - the note "New: days practiced" (DayNote.svelte)
  */
 
-/** "12 days", and "1 day" for a count of 1. The chip and the card show `PRACTICED` after it. */
+/**
+ * "12 days", and "1 day" for a count of 1. The chip and the card show `PRACTICED` after it. An end
+ * shows `PRACTICED` after it too, because an end uses `daysPracticed`.
+ */
 export const daysText = (days: number) => `${days} ${days === 1 ? 'day' : 'days'}`;
 
 /** The word that follows the days: "12 days practiced". */

@@ -46,6 +46,42 @@ function markup(file: string): string {
     .replace(/<!--[\s\S]*?-->/g, '');
 }
 
+/**
+ * The 2 parts of a markup. `code` is the text in each `{...}`. `fixed` is all the other text: the
+ * tags, their attributes and the text in view. It has no class name.
+ */
+function parts(view: string): { fixed: string; code: string } {
+  let fixed = '';
+  let code = '';
+  let depth = 0;
+  for (const char of view) {
+    if (char === '}') depth -= 1;
+    if (depth > 0) code += char;
+    else if (char === '{' || char === '}') {
+      fixed += ' ';
+      code += ' ';
+    } else fixed += char;
+    if (char === '{') depth += 1;
+  }
+  expect(depth, 'the braces of the markup').toBe(0);
+  return { fixed: fixed.replace(/\bclass="[^"]*"|\bclass:[\w-]+/g, ' '), code };
+}
+
+/** The word "day" or "days". A name such as `view.days` or `daysText` is not this word. */
+const DAY = /(?<![\w.])days?(?![\w(])/i;
+
+/**
+ * The copies of "day" or "days" in a markup. A copy is in a line of the fixed text, or in a string
+ * of the code.
+ */
+function dayCopies(view: string): string[] {
+  const { fixed, code } = parts(view);
+  const strings = code.match(/'[^']*'|"[^"]*"|`[^`]*`/g) ?? [];
+  return [...fixed.split(/\r?\n/), ...strings]
+    .filter((part) => DAY.test(part))
+    .map((part) => part.trim());
+}
+
 describe('the words of the counts', () => {
   it('has the singular of "days" for a count of 1', () => {
     expect(daysText(1)).toBe('1 day');
@@ -100,16 +136,35 @@ describe('the words of the counts', () => {
   });
 
   // The top bar, the "Today" card and an end have one source for the words (bead cdta.74.18).
-  it.each(['TopChips.svelte', 'TodayCard.svelte', '../player/Gains.svelte'])(
-    '%s takes the words from this module, and has no copy of a word',
-    (file) => {
-      const view = markup(file);
-      expect(view).toContain('{IN_A_ROW}');
-      for (const word of [PRACTICED, IN_A_ROW, ANSWERS_TODAY]) {
-        expect(view, word).not.toContain(word);
-      }
-    },
-  );
+  // An end uses `daysPracticed`. It has `daysText` and `PRACTICED`.
+  it.each([
+    ['TopChips.svelte', '{daysText('],
+    ['TodayCard.svelte', '{daysText('],
+    ['../player/Gains.svelte', '{daysPracticed('],
+  ])('%s takes the words from this module, and has no copy of a word', (file, days) => {
+    const view = markup(file);
+    expect(view).toContain(days);
+    expect(view).toContain('{IN_A_ROW}');
+    for (const word of [PRACTICED, IN_A_ROW, ANSWERS_TODAY]) {
+      expect(view, word).not.toContain(word);
+    }
+    expect(dayCopies(view)).toEqual([]);
+  });
+
+  it('finds each copy of "day" or "days" in a markup', () => {
+    // No copy: a class name, and the names of the code.
+    expect(dayCopies('<b class="stat day" class:day={on}>{daysText(view.days)}</b>')).toEqual([]);
+    expect(dayCopies('{#if view.days !== null}<i>{daysPracticed(practice.days)}</i>{/if}')).toEqual(
+      [],
+    );
+    // A copy in the text in view, or in an attribute.
+    expect(dayCopies('<b>{view.days} days</b>')).toEqual(['<b>   days</b>']);
+    expect(dayCopies('<b>1 day</b>')).toEqual(['<b>1 day</b>']);
+    expect(dayCopies('<b aria-label="12 days">12</b>')).toEqual(['<b aria-label="12 days">12</b>']);
+    // A copy in a string of the code.
+    expect(dayCopies("<b>{n} {n === 1 ? 'day' : 'days'}</b>")).toEqual(["'day'", "'days'"]);
+    expect(dayCopies('<b>{`${n} days`}</b>')).toEqual(['`${n} days`']);
+  });
 });
 
 const HINTS = [DAILY_GOAL_HINT, SHOW_DAY_COUNT_HINT];
