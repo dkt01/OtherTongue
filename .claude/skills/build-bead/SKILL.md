@@ -204,7 +204,7 @@ If the prompt says "The factory queue started this session. Do not open a questi
 ## 10. Wait for CI and long commands
 Each status check reads the whole context again. A subagent loses its cache after 5 minutes on one tool call. So use one blocking command, and obey these rules. They are for every agent.
 
-1. Never use `sleep` or `Start-Sleep` to wait. Do not write a loop that reads a status or an output file. A main session runs a long local command in the background, or with a tool timeout of 600000 ms.
+1. Never use `sleep` or `Start-Sleep` to wait. Do not write a loop that reads a status or an output file. A main session runs a long local command in the background, or with a tool timeout of 600000 ms. The full `npm test` is an exception, because it takes longer than 600000 ms. A main session never runs it in the foreground, only in the background. A subagent, or an agent with no background option, runs it in the parts of rule 5.
 2. To wait for CI, use this command. The watch prints the whole table at each refresh, so its output is discarded. The second command prints each check with its link.
    - Main session: run it with the `run_in_background` option of the Bash tool. The harness tells you when it ends. Do other work, or end your turn.
      ```sh
@@ -234,7 +234,7 @@ Each status check reads the whole context again. A subagent loses its cache afte
    - Do the steps that do not need the result and do not change files that the command reads.
    - A background subagent with no such steps writes one line that names what it waits for, and calls no tool. The completion notification starts it again. Do not use `sleep`, and do not read the output file in a loop.
    - The command passed only if the notification shows that it passed. A background subagent writes its final report only after it has the result of each moved command.
-5. When the selected gates have `npm test`, a subagent runs it as these parts, one call for each. The full run takes about 5 minutes. A split run, here or in rule 6, passes only if every part passes. The wrapper keeps the short [gate output](../../../docs/building.md#gate-output). The 180 s target of rule 4 is for the run of a part without a wait for a heavy gate slot. A slot wait or the load of other sessions can make a call longer. Then rules 4 and 6 apply. Use a tool timeout of 290000 ms for each call. Run the `content-tools` tests as 8 shards: one call for each value of `<i>` from 1 to 8. Run the infra tests (`test:infra`) as 6 shards in the same way, with `<i>` from 1 to 6. The shards divide the list of test files, so each new test file is in one shard.
+5. When the selected gates have `npm test`, a subagent runs it as these parts, one call for each. The full run took 618 s on 2027-01-01. A split run, here or in rule 6, passes only if every part passes. The wrapper keeps the short [gate output](../../../docs/building.md#gate-output). The 180 s target of rule 4 is for the run of a part without a wait for a heavy gate slot. A slot wait or the load of other sessions can make a call longer. Then rules 4 and 6 apply. Use a tool timeout of 290000 ms for each call. Run the `content-tools` tests as 8 shards: one call for each value of `<i>` from 1 to 8. Run the infra tests (`test:infra`) as 6 shards in the same way, with `<i>` from 1 to 6. The shards divide the list of test files, so each new test file is in one shard.
    ```sh
    gate='npm exec --offline -- node scripts/gate.mjs npm'
    $gate run test:hooks
