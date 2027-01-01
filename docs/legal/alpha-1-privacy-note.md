@@ -226,7 +226,7 @@ Each fact of the screen text was checked against `origin/main` at `de15bed` (202
 | Guest: the question, or a delete with no question | Spec section 3, first part and "No question" | No, beads OtherTongue-oacy.8 and oacy.10 |
 | Guest: "Add" sends all events with the device code, and then deletes the guest data | Spec section 3, "Add", section 2, rule 1, and section 5, "Requests" | No, beads OtherTongue-oacy.8 and oacy.10 |
 | Guest: for a setting, the latest choice counts | Spec section 3, "Result" | No, bead OtherTongue-oacy.8 |
-| Guest: original times, up to 365 days before the account creation | Spec section 7 | Yes (`apps/api/src/sync/store.rs`, `insert`) |
+| Guest: original times, up to 365 days before the account creation | Spec section 7 | Yes (`apps/api/src/sync/store.rs`, `insert`), checked 2027-01-01 with bead OtherTongue-oacy.14 |
 | Guest: a copy that is not complete: the app tries again at each start and each sign-in; after 18 months, it deletes the data the next time it opens, or earlier after `410` | Spec section 3, "Add", and section 4, rule 3 | No, bead OtherTongue-oacy.8 |
 | Guest: what "Discard" deletes | Spec section 3, "Discard", and section 4, rule 1 | No, beads OtherTongue-oacy.8 and oacy.10 |
 | Guest: "Delete my progress", and what stays | Spec section 4, rule 1 | No, beads OtherTongue-oacy.7 and oacy.15 |
@@ -246,7 +246,7 @@ These facts are true at Alpha 1 only when the named bead is done. The milestone 
 6. **Problem reports.** The [spec](../specs/problem-report.md) gives the public fields, private receipts, and deletion at triage. The API is bead OtherTongue-6l7.79. The form is bead OtherTongue-6l7.80. The learner text says "if you send" or "if you try to send", so it also applies before the feature exists.
 7. **Program log and database log retention.** Both logs rotate by size, not by age (bead OtherTongue-uei.77 for the program log). The text states this. If a bead sets a fixed period, it updates this note and the reviewer notice.
 8. **Off-site backup copy.** `infra/backup/offsite.sh` makes the copy. The operator sets it up with a Dropbox account ([deploy.md](../deploy.md), "Set up the off-site copy"; bead OtherTongue-9w8y, in the milestone). The screen text about the backup copy is true only after that bead is done. So Alpha 1 does not open before it.
-9. **Guest mode.** No part of it is built. The app now needs an account. The guest text is the text that bead OtherTongue-oacy.3 added. It is false on a live app until all of these beads are in the release:
+9. **Guest mode.** Partly built. Bead OtherTongue-oacy.7 built the guest state and database, with no UI. Bead OtherTongue-oacy.14 built the 365-day limit. No person can be a guest yet: the app now needs an account. The guest text is the text that bead OtherTongue-oacy.3 added. It is false on a live app until all of these beads are in the release:
    - OtherTongue-oacy.7 (state and database)
    - OtherTongue-oacy.8 (move)
    - OtherTongue-oacy.9 (first page and pages)

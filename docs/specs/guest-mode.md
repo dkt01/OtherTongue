@@ -1,6 +1,6 @@
 # Spec: guest mode, and how guest progress moves into an account
 
-- **Status:** Proposed (bead OtherTongue-oacy.2). Partly built. Bead oacy.7 built sections 1 and 2, the discard of a guest, and section 6, rule 1. It has no UI, so no person can be a guest yet. After a sign-out before an answer, the code of oacy.7 already makes the person the guest again (section 3, "Sign out", rule 2). That sign-out does not use the Web Lock of section 3 yet. Bead oacy.14 built section 7. The rest is not built. In this spec, `oacy.N` is short for the bead ID `OtherTongue-oacy.N`. Beads oacy.7 (state and database), oacy.8 (move), oacy.9 (pages), oacy.10 (question) and oacy.14 (API) build it.
+- **Status:** Proposed (bead OtherTongue-oacy.2). Partly built. Bead oacy.7 built sections 1 and 2, the discard of a guest, and section 6, rule 1. It has no UI, so no person can be a guest yet. After a sign-out before an answer, the code of oacy.7 already makes the person the guest again (section 3, "Sign out", rule 2). That sign-out does not use the Web Lock of section 3 yet. Bead oacy.14 built section 7. The rest is not built. In this spec, `oacy.N` is short for the bead ID `OtherTongue-oacy.N`. The beads that build this spec are oacy.7 (state and database), oacy.8 (move), oacy.9 (pages), oacy.10 (question) and oacy.14 (API).
 - **Decisions:** [ADR-0002](../adr/0002-offline-storage-and-sync.md), amended 2026-12-29 and 2027-01-01. The human answered on 2026-12-25 (bead oacy.1): "Anyone, state 18+", "Ask first", "Ask: add or discard", "Accounts only" and "Yes" (after a sign-out, the next person can start as a new guest). On 2026-12-29 the human kept the full scope: "Keep all (Recommended)". On 2026-12-31 (bead oacy.5) the human selected the design: "I like option A". On the same day, a second question was about a way out after a sign-in to the wrong account. The human answered: "Yes, add a sign out option".
 - **Not in this spec:** the look, the texts and the focus (beads oacy.4 to oacy.6), and the privacy note (bead oacy.3).
 
@@ -124,7 +124,7 @@ After "Sign out" in that tab, the guest also has that progress, and the server c
 
 There is one change from the first version of the sync API. Bead oacy.14 built it.
 
-- **Limit:** the server moves an `occurredAt` that is before the account creation minus 365 days up to that limit ([sync.md section 2](sync.md#2-the-form-of-an-event)). The next pull brings the moved time to the device. So guest practice from the 365 days before the account creation keeps its days.
+- **Limit:** the server moves an `occurredAt` that is before the account creation minus 365 days up to that limit ([sync.md section 2](sync.md#2-the-form-of-an-event)). The next pull brings the moved time to the device. So guest progress from up to 365 days before the account creation keeps its times.
 - **No other change:** there is no migration, no new route and no new error code.
 - **Order:** deploy this limit before, or with, the first app that moves progress. The server does not repair stored times.
 
