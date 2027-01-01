@@ -7,6 +7,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { DISPATCH_PIN } from './claude-launch.mjs';
+import { oasdiffProgram } from './oasdiff.mjs';
 import { currentProblems } from './playwright-browsers.mjs';
 
 const win = process.platform === 'win32';
@@ -138,10 +139,12 @@ export const checks = [
   },
   {
     name: 'oasdiff',
-    cmd: 'oasdiff',
+    cmd: oasdiffProgram(),
     args: ['--version'],
+    // No shell: it would split a home folder that has a space.
+    shell: false,
     required: false,
-    note: 'needed by the API contract gates: docs/building.md, "API contract check"',
+    note: 'needed by the API contract gates: node scripts/oasdiff.mjs',
   },
   {
     name: 'python3',

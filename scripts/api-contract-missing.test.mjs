@@ -1,5 +1,5 @@
 // Without oasdiff, the API contract check fails with one message. These tests give the commands an
-// empty PATH, so they need no oasdiff.
+// empty PATH and an empty home folder, so they need no oasdiff.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -8,7 +8,8 @@ import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const MESSAGE = /oasdiff is not on PATH.*"API contract check" in docs\/building\.md/g;
+const MESSAGE =
+  /oasdiff is not installed.*node scripts\/oasdiff\.mjs.*"API contract check" in docs\/building\.md/g;
 
 const folder = mkdtempSync(join(tmpdir(), 'api-contract-missing-'));
 after(() => rmSync(folder, { recursive: true, force: true }));
@@ -21,6 +22,9 @@ const env = Object.fromEntries(
   ),
 );
 env.PATH = folder;
+// No installed copy (scripts/oasdiff.mjs) is there. Windows uses USERPROFILE.
+env.HOME = folder;
+env.USERPROFILE = folder;
 
 const run = (...args) => spawnSync(process.execPath, args, { encoding: 'utf8', env });
 const path = (name) => fileURLToPath(new URL(name, import.meta.url));

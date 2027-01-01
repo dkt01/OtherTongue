@@ -199,6 +199,7 @@ test('--dispatch reads the user and project settings from a path with a space', 
       'package.json',
       'scripts/claude-launch.mjs',
       'scripts/doctor.mjs',
+      'scripts/oasdiff.mjs',
       'scripts/playwright-browsers.mjs',
     ]) {
       copyFileSync(new URL(`../${file}`, import.meta.url), join(root, file));
