@@ -99,7 +99,8 @@ export function createSyncLoop({
     if (stopped) return;
     if (outcome.kind === 'retry') return later(outcome.retryAfter);
     failures = 0;
-    if (again && outcome.kind === 'done') await request();
+    // The session can come back while a run ends with a 401. `canRun` blocks while it is gone.
+    if (again && (outcome.kind === 'done' || outcome.kind === 'unauthenticated')) await request();
   }
 
   return {
