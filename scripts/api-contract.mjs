@@ -1,5 +1,5 @@
 // Fails if the new OpenAPI document breaks the API contract of the old one inside the same
-// path prefix (ADR-0015 section 2). CI runs it on each pull request. It needs `oasdiff` on PATH.
+// path prefix (ADR-0015 section 2). CI runs it on each pull request. It needs oasdiff (scripts/oasdiff.mjs).
 // Run it: node scripts/api-contract.mjs <old.json> <new.json> [<accepted list>]
 // Exit 0: no breaking change. Exit 1: breaking changes. Exit 2: the check could not run.
 import { execFileSync } from 'node:child_process';
@@ -8,6 +8,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { oasdiffProgram } from './oasdiff.mjs';
+
 // The changes that oasdiff does not count as breaking by default, and that ADR-0015 does.
 const LEVELS = fileURLToPath(new URL('api-contract-levels.txt', import.meta.url));
 // A security fix that the human approved on its pull request (ADR-0015 section 2, rule 8).
@@ -15,12 +17,12 @@ const ACCEPTED = new URL('api-contract-accepted.txt', import.meta.url);
 const PREFIX = /^\/api\/v(\d+)\//;
 
 const MISSING_OASDIFF =
-  'oasdiff is not on PATH, so the API contract check cannot run. Install it: see "API contract check" in docs/building.md.';
+  'oasdiff is not installed, so the API contract check cannot run. Run `node scripts/oasdiff.mjs`. See "API contract check" in docs/building.md.';
 
 /** Runs oasdiff. A missing program gives an error that says how to install it. */
 export function oasdiff(args, options) {
   try {
-    return execFileSync('oasdiff', args, options);
+    return execFileSync(oasdiffProgram(), args, options);
   } catch (error) {
     if (error.code === 'ENOENT') throw new Error(MISSING_OASDIFF, { cause: error });
     throw error;
