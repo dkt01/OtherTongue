@@ -421,6 +421,75 @@ test.describe('with the pretend API', () => {
     await expect(sheet(page)).toHaveCount(0);
   });
 
+  /**
+   * Keeps the lesson player in its loading screen until the returned function runs: an open write
+   * transaction on the active-pack pointer makes the read of the lesson wait.
+   */
+  async function holdLesson(page: Page) {
+    await page.evaluate(async () => {
+      const request = indexedDB.open('ot-content');
+      const db = await new Promise<IDBDatabase>((done) => {
+        request.onsuccess = () => done(request.result);
+      });
+      const store = db.transaction('activePacks', 'readwrite').objectStore('activePacks');
+      let held = true;
+      // A transaction stays open while it has a request.
+      const again = () => {
+        if (held) store.count().onsuccess = again;
+        else db.close();
+      };
+      again();
+      Object.assign(window, { otRelease: () => (held = false) });
+    });
+    return () => page.evaluate(() => (window as unknown as { otRelease(): void }).otRelease());
+  }
+
+  /** Goes from home into the lesson, which then stays in its loading screen. */
+  async function openLoadingLesson(page: Page) {
+    await openLesson(page);
+    await page.goto('/');
+    // The home screen reads the same pack, so the hold starts after it.
+    const link = page.getByRole('link', { name: 'Open lesson 1' });
+    await expect(link).toBeVisible();
+    const release = await holdLesson(page);
+    await link.click();
+    await expect(page.getByText('Loading lesson…')).toBeVisible();
+    return release;
+  }
+
+  test('a form opened while the lesson loads stays, with its draft', async ({ page }) => {
+    const release = await openLoadingLesson(page);
+    await entry(page).click();
+    await fill(page);
+    await release();
+    await expect(page.locator('button', { hasText: 'Start lesson' })).toBeVisible();
+    await expect(sheet(page)).toBeVisible();
+    await expect(field(page)).toHaveValue(TEXT);
+    await expect(category(page)).toBeChecked();
+    // The focus goes back to the button of the start screen.
+    await sheet(page).getByRole('button', { name: 'Close' }).click();
+    await expect(sheet(page)).toHaveCount(0);
+    await expect(entry(page)).toBeFocused();
+  });
+
+  test('a press while the lesson loads opens the form on the next screen', async ({ page }) => {
+    const release = await openLoadingLesson(page);
+    // The form does not arrive before the start screen shows.
+    let arrive = () => {};
+    const arrived = new Promise<void>((done) => (arrive = done));
+    await page.route('**/ReportSheet*.js', async (route) => {
+      await arrived;
+      await route.continue();
+    });
+    const asked = page.waitForRequest('**/ReportSheet*.js');
+    await entry(page).click();
+    await asked;
+    await release();
+    await expect(page.getByRole('button', { name: 'Start lesson' })).toBeVisible();
+    arrive();
+    await expect(sheet(page)).toBeVisible();
+  });
+
   for (const [width, height, keyboard] of [
     [320, 640, 300],
     [640, 320, 0],

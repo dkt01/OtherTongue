@@ -52,7 +52,9 @@
   import type { LoadedLesson } from './types';
   import { findTeluguVoice } from './voice';
   import VoiceCheckDialog from './VoiceCheckDialog.svelte';
-  import ReportEntry from '../report/ReportEntry.svelte';
+  import { createReportForm } from '../report/form.svelte';
+  import ReportButton from '../report/ReportButton.svelte';
+  import ReportSheetHost from '../report/ReportSheetHost.svelte';
 
   let { lessonId, onexit }: { lessonId: string; onexit: () => void } = $props();
 
@@ -101,7 +103,8 @@
   let feedbackKey = $state(0);
   let announcement = $state('');
   let root: HTMLElement;
-  let report = $state<ReportEntry>();
+  /** One for all screens of the lesson, so an open form and its draft stay. */
+  const report = createReportForm();
   /** Gives the lesson with the due reviews of this start, for one sound state. */
   let lessonFor: (sound: run.Sound) => LoadedLesson;
   let restarting = false;
@@ -135,9 +138,9 @@
     onLesson: () => window.location.pathname.replace(/\/$/, '') === `/lesson/${lessonId}`,
     // The report form too. On the start screen (depth 0), "Back" leaves the lesson and ends the
     // form, as on each other screen of the app.
-    dialogOpen: () => leaveOpen || voice.checking || !!report?.isOpen(),
+    dialogOpen: () => leaveOpen || voice.checking || report.isOpen(),
     closeDialog: () => {
-      void report?.close();
+      void report.close();
       leaveOpen = false;
       void closeVoiceCheck();
     },
@@ -558,8 +561,8 @@
 <svelte:window onpopstate={(event) => history.popped(event.state)} />
 
 {#snippet reportEntry()}
-  <ReportEntry
-    bind:this={report}
+  <ReportButton
+    form={report}
     place={lesson
       ? { screen: 'lesson', lessonId, lessonTitle: lesson.input.lesson.title_en }
       : { screen: 'lesson' }}
@@ -705,4 +708,6 @@
   />
   <!-- A page with an action bar has it as the last item of its part that scrolls. -->
   {#if !barPage}{@render reportEntry()}{/if}
+  <!-- Here, not with the button: the screens change under an open form. -->
+  <ReportSheetHost form={report} />
 </main>
