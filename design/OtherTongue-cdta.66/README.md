@@ -2,6 +2,10 @@
 
 Date: 2027-01-01. These options start from [design standard](../../docs/design-standard/README.md) version 16. No file of the app and no file of the standard changes in this step.
 
+## Decision
+
+On 2027-01-01 the human selected option C: "I agree with C". Design standard version 18 records it in [Place bar and rail](../../docs/design-standard/components/navigation.md#place-bar-and-rail). The text below is as it was before the choice.
+
 ## The question
 
 The place "You" shows the sync state as the second line of its label. 2 sync states need the learner: "Sign in" (the session ended) and "Update needed" (the app is too old to sync). For these 2 states, `apps/web/src/lib/path/path.css` gives the place a fill and an edge in the colors of "draft, take care" (`.path .place.warn`). [Place bar and rail](../../docs/design-standard/components/navigation.md#place-bar-and-rail) lists 2 states of a place, "Other" and "Current", and no third state.
