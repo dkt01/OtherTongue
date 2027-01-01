@@ -356,9 +356,7 @@
     {/each}
     {#if onlyLearned}
       <p class="muted list-end">Words that you learn in a lesson come here.</p>
-      <button type="button" class="button" data-focus="show-all-end" onclick={() => onshowall()}>
-        Show all words
-      </button>
+      <button type="button" class="button" onclick={() => onshowall()}> Show all words </button>
     {/if}
     {#if from}
       <!--

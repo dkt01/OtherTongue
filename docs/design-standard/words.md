@@ -51,7 +51,7 @@ Use each term for one thing only. Do not use a second word for the same thing. T
 | Right, Not quite | The 2 results of an answer | Correct, Wrong, Incorrect, Oops |
 | Check, Continue, Back, Next word | The actions of a step | Submit, Previous |
 | Continue without typing | The way on while a [retype](#retype-texts) is open | Skip, Give up, Skip typing |
-| review, items due, in review | A word that the learner answered comes back as an item. An item is due when its time comes | flashcards, overdue, backlog, to do |
+| review, item, items due, in review | A word, a letter, a phrase or an example that the learner answered comes back as an item. Thus "item" is the term for each kind of thing that is in review. An item is due when its time comes | flashcards, overdue, backlog, to do |
 | Short review, Done for now | The review that starts from the due card, and its way out | Practice session, Quit, Give up |
 | Romanization, English, Sound | The 3 helpers of Telugu | Transliteration, Translation, Audio |
 | Draft | A lesson that a native speaker did not check | Beta, Unreviewed |
@@ -129,6 +129,34 @@ These are the fixed texts of the row "Festival dates" of Settings ([Settings gro
 | Row in Settings: the hint | "The 2027 dates of moving festivals come from Telangana G.O.Rt.No.1743 (28 November 2026), Andhra Pradesh G.O.Rt.No.2231 (30 November 2026) and Government of India F.No.12/2/2023-JCA (16 July 2026)." |
 
 1. The hint names the orders that the date rows of the app cite. A new year of rows changes the hint. A PR that changes it changes this table.
+
+## Texts of the review line and the table of words
+
+These are the texts of 2 parts of a lesson end. The review line is the first line of the [list of gains](components/learning.md#list-of-gains). The [table of words](components/content.md#table-of-words) is below that list. Each text has a noun for the kind of its items. The numbers are examples.
+
+| The items of the list | Review line | With a count of 1 | Caption of the table | First column head |
+| --- | --- | --- | --- | --- |
+| Each item is a word | "3 new words are now in review" | "1 new word is now in review" | "Words in this lesson" | "Word" |
+| Each item is a letter | "3 new letters are now in review" | "1 new letter is now in review" | "Letters in this lesson" | "Letter" |
+| Each item is a phrase | "3 new phrases are now in review" | "1 new phrase is now in review" | "Phrases in this lesson" | "Phrase" |
+| The list has 2 kinds or more, or each item is an example | "3 new items are now in review" | "1 new item is now in review" | "Items in this lesson" | "Item" |
+
+1. **The record of an item gives its kind.** 3 kinds have a noun:
+   - **A letter** is a script item: a lexeme with `part_of_speech` `akshara` ([lessons spec](../specs/lessons.md), section 3). A vowel sign, the anusvara and a doubled consonant are also script items, so each of them is a "letter" in these texts. The app has the same noun in 2 other texts. The Script place has the heading "Letters" above the list of the script items of its lessons. A quiz whose choices are all script items in Telugu script has the task "Choose the letter", or "Listen, then choose the letter".
+   - **A phrase** is a lexeme with `part_of_speech` `phrase`, for example "What is your name?".
+   - **A word** is each other lexeme, and each form of a lexeme. The lessons spec has the same limits in its part "Decodable words".
+2. **An example record has no noun of its own.** An example can be a sentence or a shorter text. Thus the app does not call it a sentence. A list that has an example record is "items", also when each item of the list is an example.
+3. **A list with 2 kinds or more is "items".** 2 words and 1 letter are "3 new items". 1 phrase and 2 words are "3 new items". "Item" is the term for each thing that is in review ([Fixed terms](#fixed-terms)).
+4. A count of 1 has the singular of its noun, and "is" in the place of "are" (rule 5 of [Form](#form)). The caption has no count. Thus it has the plural also for a table with 1 row. The column head has the singular.
+5. **Each part names its own list.** The review line names the items that this run put into review. The caption and the column head name the rows of the table. Thus the 2 parts can have different nouns at one lesson end. An example is a lesson with 2 new letters and 1 new word, for a learner who has the word in review already. The review line is "2 new letters are now in review". The caption is "Items in this lesson", and the column head is "Item".
+6. The column heads "Romanization" and "Meaning" are the same for each kind.
+7. **The rule is for these 2 parts only.** This version does not change 2 other sets of texts, and they say "word" for each kind. The first set is the texts of a "new words" step: "New words", "Word 2 of 3" and "Next word". Bead OtherTongue-6l7.189 changes the texts of a step whose items are letters, so that they say "letter". The second set is one fact of the lesson start: "3 new words" (`StartScreen.svelte`). Bead OtherTongue-6l7.277 changes that fact, so that it names the kind of the new items. That bead also records the decision for the step texts of a phrase lesson. The names in the documents do not change with the kind: "table of words", "word card" and "word list".
+8. **The human has not approved 2 sets of these texts** ([R29](changing-the-standard.md#open-decisions)). The first set is the review line for a phrase. The second set is each caption and each first column head for letters, for phrases and for "items".
+
+**The app today differs from this table in 2 points.**
+
+- **A phrase is a "word" in the review line.** The app reads the kind from the ID of an item, and the ID of a phrase has no mark of its kind. Thus 2 phrases are "2 new words" today, and 1 phrase with 2 words is "3 new words". Each other text of the column "Review line" is the text of the app today. Bead OtherTongue-cdta.57 gives the review line the kind from the record ([L9](changing-the-standard.md#open-decisions)).
+- **The table has the caption "Words in this lesson" and the column head "Word" for each kind.** Bead OtherTongue-cdta.116 gives the caption and the column head the noun of the kind of the rows ([L10](changing-the-standard.md#open-decisions)).
 
 ## Texts of the day counts and the daily goal
 

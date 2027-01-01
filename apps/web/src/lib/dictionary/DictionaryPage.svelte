@@ -188,19 +188,29 @@
   }
 
   onMount(() => {
-    // A control can move on the page, so the focused one is a new element: focus it again.
+    // Spec section 16.5, rule 7.8. No layout makes a new element for a control that it shows.
     const relayout = async () => {
-      const active = document.activeElement as HTMLElement | null;
-      const key = active && root.contains(active) ? active.dataset.focus : undefined;
+      const active = document.activeElement;
       wide = media.matches;
       keepPanes(false);
       // The list gets new heights in the next frames, so no offset would hold. At the top of the
       // page, the entry needs none, on each layout.
       if (entryId) toTop();
-      if (!key) return;
+      if (!root.contains(active)) return;
       await tick();
-      // Some controls show on one layout only: then the title takes the focus.
-      (root.querySelector<HTMLElement>(`[data-focus="${CSS.escape(key)}"]`) ?? title())?.focus();
+      // A control with no box is hidden or gone on this layout: then the title takes the focus.
+      // The focus does not stay on the body.
+      if (!active?.getClientRects().length) title()?.focus();
+      // With an entry, the page went to its top: the control that has the focus comes into view
+      // again. Not at once: the page shell puts the places in the new layout after this function,
+      // and then measures its pinned bars in a frame. With no entry, the page stays where it is.
+      else if (entryId)
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            // Not if the focus went to another control in that time.
+            if (active === document.activeElement) active.scrollIntoView({ block: 'nearest' });
+          }),
+        );
     };
     media.addEventListener('change', relayout);
     return () => media.removeEventListener('change', relayout);

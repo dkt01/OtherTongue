@@ -228,17 +228,18 @@ The second view of the Dictionary ([Segmented control](actions.md#segmented-cont
 
 ## Table of words
 
-The lesson end lists the words of the lesson in a table.
+The lesson end lists the items of the lesson in a table. An item is a word, a letter, a phrase or an example. "Table of words" is the name of the component for each kind.
 
 | Part | Value |
 | --- | --- |
-| Caption | "Words in this lesson". `--c-type-size-section`, `--c-type-weight-control` |
-| Columns | "Word", "Romanization", "Meaning". The column heads are `--c-type-size-meta` in `--s-color-text-muted` |
+| Caption | "Words in this lesson", or the caption of the kind of the rows (rule 4). `--c-type-size-section`, `--c-type-weight-control` |
+| Columns | "Word", "Romanization", "Meaning". The first column head is the noun of the kind of the rows (rule 4). The column heads are `--c-type-size-meta` in `--s-color-text-muted` |
 | Row | A rule of `--c-shape-line-thin` in `--s-color-line-soft` below it. The romanization is `--c-type-weight-strong` |
 
 1. In a narrow box (22 rem or less, or 30 rem or less for a table with long words) the table becomes a list of blocks. It keeps the roles `table`, `row` and `cell`, and the column heads stay for a screen reader.
 2. The table shows the romanization and the meaning also when the helpers are off. It is the summary of the lesson.
 3. A table of counts (the review end: "Right 7", "Wrong 2", "With a hint 1") has the label at the left and the number at the right, in `--c-type-size-strong`, `--c-type-weight-control`.
+4. **The caption and the first column head name the kind of the rows,** with the rule of the review line that is above the table. A table of letters has "Letters in this lesson" and "Letter". A table of phrases has "Phrases in this lesson" and "Phrase". A table with 2 kinds or more has "Items in this lesson" and "Item". [Words](../words.md#texts-of-the-review-line-and-the-table-of-words) has each text and the rule for the kind. Reason: a screen reader says the column head with each cell, and "Word" before a letter is not true. The app today has "Words in this lesson" and "Word" for each kind, and bead OtherTongue-cdta.116 makes the change ([L10](../changing-the-standard.md#open-decisions)).
 
 ## Settings group
 

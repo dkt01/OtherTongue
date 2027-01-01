@@ -27,7 +27,7 @@ These elements need no new data. They read the derived state of the progress log
 | "12 items due" | Due card | The items of the review queue that are due | The number can go up. The card has the same look and the same text | No change |
 | The lesson-end drawing | Lesson end | None | No change | No change |
 | "6 right, 2 to review." | Lesson end | The answers of this run | Not applicable | Not applicable |
-| "3 new words are now in review" | Lesson end | The items whose first `srs.reviewed` event came in this run. The line does not show for 0 | No change | No change |
+| The review line: "3 new words are now in review" | Lesson end | The items whose first `srs.reviewed` event came in this run. The line does not show for 0. The noun is the kind of the items: "words", "letters", "phrases" or "items" ([Words](../words.md#texts-of-the-review-line-and-the-table-of-words)) | No change | No change |
 | "15 of 113 lessons done" | Sheet "Your languages". The mockups also draw it on the "Today" card, which is stage 2 | `status` of each lesson | No change | The count goes down |
 
 "Done now" and "done one time or more" are different facts. The counts use `status`. "Next" and the stamp use `everCompleted`.
