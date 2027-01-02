@@ -125,16 +125,24 @@ async function readEvents(): Promise<UserEvent[]> {
   }
 }
 
-/** Null if no content pack is installed. Rejects if the device storage fails. */
-export async function loadHome(): Promise<HomeData | null> {
+/**
+ * Null if no content pack is installed. Rejects if the device storage fails. `mark` is the mark of
+ * the Home page that reads: each new mount of Home.svelte gives a new object. The page "You" gives
+ * no mark.
+ */
+export async function loadHome(mark?: object): Promise<HomeData | null> {
   const reading = readCourseRows();
   // The rule for the day runs in this step, from the same read of the rows. The page content
   // paints after it, so a festival day has all its parts in the first paint, or none
   // (docs/specs/festivals.md section 6, rule 6). A read that fails gives no festival. Only the
-  // first read of a page view decides: a later read, after a sync or with a new pack, adds no
-  // part to a page that is in view. The promise never rejects, so an error of a decoration does
-  // not stop the lessons.
-  const festival = homeFestival(reading.catch(() => undefined));
+  // first read of a Home page decides: a later read, after a sync or with a new pack, adds no
+  // part to a page that is in view. A Home page with a new mark is a new page: the page after the
+  // first-run tour decides again. The promise never rejects, so an error of a decoration does not
+  // stop the lessons.
+  const festival = homeFestival(
+    reading.catch(() => undefined),
+    mark,
+  );
   const rows = await reading;
   if (!rows) return null;
   const events = await readEvents();

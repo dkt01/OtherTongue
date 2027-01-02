@@ -155,7 +155,9 @@
 
   // The reader and the scheduler load on demand, after the first paint.
   const loadCode = async () => (lazy ??= await import('./load'));
-  const read = async () => (await loadCode()).loadHome();
+  /** The mark of this mount. A new mount is a new page: its load step decides the festival again. */
+  const mount = {};
+  const read = async () => (await loadCode()).loadHome(mount);
 
   /** Home is the place Learn with no chosen lesson (docs/specs/whats-new.md section 1). */
   const isHome = (at: HomeRoute) => at.tab === 'lessons' && !at.selected;

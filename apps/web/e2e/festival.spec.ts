@@ -36,8 +36,9 @@ import {
   cardDrawing,
   cardLetter,
   comeBack,
-  drawn,
+  expectDrawn,
   first,
+  holdDrawingFile,
   lastLine,
   notice,
   noticeDrawing,
@@ -86,27 +87,6 @@ async function syncProgress(page: Page, stored: Awaited<ReturnType<typeof serveS
   await expect(card('First letters')).toBeVisible();
 }
 
-/** Holds the drawing file of the test skin until `release` is called. */
-async function holdDrawingFile(page: Page) {
-  let release!: () => void;
-  const held = new Promise<void>((done) => (release = done));
-  const state = { asked: 0 };
-  await page.route(`**/assets/${SKIN}-*.js`, async (route) => {
-    state.asked += 1;
-    await held;
-    await route.fallback();
-  });
-  return {
-    asked: () => state.asked,
-    /** Lets the file come, and waits for it. */
-    async release() {
-      const loaded = page.waitForResponse(`**/assets/${SKIN}-*.js`);
-      release();
-      await loaded;
-    },
-  };
-}
-
 /** Each festival part of a Home page shows. `closed`: the learner closed the notice. */
 async function expectFestival(page: Page, { closed = false, skin = SKIN } = {}) {
   await expect(root(page)).toHaveAttribute('data-festival', skin);
@@ -115,9 +95,9 @@ async function expectFestival(page: Page, { closed = false, skin = SKIN } = {}) 
   await expect(cardDrawing(page)).toBeVisible();
   await expect(cardLetter(page)).toBeHidden();
   await expect(badge(page)).toHaveCount(1);
-  expect(await drawn(cardDrawing(page)), 'the card drawing').toBe(true);
-  expect(await drawn(badge(page)), 'the badge').toBe(true);
-  if (!closed) expect(await drawn(noticeDrawing(page)), 'the drawing of the notice').toBe(true);
+  await expectDrawn(cardDrawing(page), 'the card drawing');
+  await expectDrawn(badge(page), 'the badge');
+  if (!closed) await expectDrawn(noticeDrawing(page), 'the drawing of the notice');
 }
 
 /** The page has no festival part. */
@@ -299,6 +279,42 @@ test.describe('with a drawing file that is late', () => {
     await pause(page);
     await expectNoFestival(page);
     expect(await cardTop(page)).toBe(top);
+  });
+
+  test('after a late file and the first-run tour, the new Home page shows the festival', async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    await watchFirst(page, FIRST);
+    // A day with no festival: the pack comes to the device, and the page asks for no drawing file.
+    await open(page, '/', { day: QUIET_DAY });
+    // A first pull that ran to its end, as in onboarding.spec.ts: the next load of the Home page
+    // shows the first-run tour.
+    await page.evaluate(async () => {
+      const db = await window.otEventLog!.database();
+      await db.kv.put({ key: 'lastSuccessAt', value: new Date().toISOString() });
+    });
+    const file = await holdDrawingFile(page);
+    await page.clock.setFixedTime(HARVEST_DAY);
+    await page.reload();
+
+    // The load step of the Home page did not get the file in time. The tour then took the place
+    // of that page, at the same address.
+    await expect(h1(page)).toHaveText('Before you start');
+    expect(file.asked()).toBe(1);
+    await expect(root(page)).not.toHaveAttribute('data-festival');
+
+    // The file comes while the tour is in view. The tour does not change.
+    await file.release();
+    await pause(page);
+    await expect(root(page)).not.toHaveAttribute('data-festival');
+
+    // "Skip to lessons" puts a new Home page at that address. Its load step decides again, and
+    // the first paint of its content has each festival part.
+    await page.getByRole('button', { name: 'Skip to lessons' }).click();
+    await expect(h1(page)).toHaveText('Learn');
+    expect(await first(page, 'card')).toMatchObject({ festival: SKIN, notices: 1, symbols: 3 });
+    await expectFestival(page);
   });
 });
 
@@ -824,7 +840,7 @@ test.describe('200% text', () => {
     const kicker = (await notice(page).locator('.kicker').boundingBox())!;
     expect(kicker.y).toBeGreaterThanOrEqual(drawing.y + drawing.height - 0.5);
     // The badge stays on the logo tile.
-    expect(await drawn(badge(page))).toBe(true);
+    await expectDrawn(badge(page), 'the badge');
     await expect(close(page)).toBeVisible();
     // The last line and its 2 links stay in the page.
     for (const link of [about(page), settingsLink(page)]) {

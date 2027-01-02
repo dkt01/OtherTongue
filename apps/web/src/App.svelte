@@ -145,14 +145,16 @@
   let pageView: ((open: typeof go) => void) | undefined;
   $effect.pre(() => {
     // `path` is read first, so that each change of route runs this again.
-    if (isPrivacyPath(path) || auth.ownerId || pageView) {
-      if (pageView) pageView(go);
-      else
-        void import('./lib/festival/page.svelte').then(
-          (festival) => (pageView = festival.pageView)(go),
-          () => {},
-        );
-    }
+    const wanted = isPrivacyPath(path) || auth.ownerId;
+    if (pageView) pageView(go);
+    else if (wanted)
+      void import('./lib/festival/page.svelte').then(
+        (festival) => {
+          pageView = festival.pageView;
+          pageView(go);
+        },
+        () => {},
+      );
   });
 
   // What the person typed stays only on sign-up and on the privacy note, until a sign-in.

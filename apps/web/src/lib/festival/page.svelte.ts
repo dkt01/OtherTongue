@@ -8,9 +8,10 @@
  * - A task page and the review portal have no festival part: `data-festival` goes before the page
  *   paints.
  * - A Home page (Learn or Script) has all the festival parts or none: its load step waits for the
- *   files for `WAIT_MS` at most. The load step decides one time for each page view. A page that
- *   is in view gets no festival part later: not after a sync, and not when the learner chooses a
- *   lesson.
+ *   files for `WAIT_MS` at most. Each new Home page has one load step, and that step decides one
+ *   time. A Home page that comes after the first-run tour is a new page. While a Home page stays
+ *   in view, its festival parts change only in the 3 cases of `apply`. A sync adds no part, and a
+ *   lesson that the learner chooses adds none.
  * - A page with only the badge waits for nothing: the badge shows when the files are there.
  */
 import { untrack, type Component } from 'svelte';
@@ -40,7 +41,7 @@ import { hasSkin, loadSkin } from './skins';
  * (`architect-frontend`, 2027-01-01): no person measured the load on the reference phone yet.
  * Bead OtherTongue-cdta.126 measures it before a real festival skin ships.
  */
-export const WAIT_MS = 300;
+const WAIT_MS = 300;
 
 /**
  * Copies of `LESSON_PATH` and `isDictionaryPath` of ../path/routes.ts, which App.svelte uses.
@@ -136,6 +137,12 @@ let newest: Promise<void> = Promise.resolve();
 let place: 'learn' | 'script' | undefined;
 /** The load step of the Home page that is in view made its decision (`homeFestival`). */
 let homeDecided = false;
+/**
+ * Each Home page that had its load step, by the mark that Home.svelte gives. A Home page with a
+ * new mark is a new page, also with no other page between: the first-run tour takes the place of
+ * a Home page at the same address, and a new Home page comes after it.
+ */
+const homes = new WeakSet<object>();
 /** The switch "Show festival decorations" at the last call of `apply`. */
 let decorations: boolean | undefined;
 /** The key of the festival that shows, and the day of the last decision. */
@@ -320,9 +327,11 @@ export function pageView(open: (path: string) => void) {
 
 /**
  * The load step of a Home page, and each later read of its pack rows. `reading` is that read: a
- * failed read gives undefined.
+ * failed read gives undefined. `home` is the mark of the Home page that reads: each new mount of
+ * Home.svelte has a new mark. A read with no mark is the read of another page (the page "You"
+ * reads the same data): it applies nothing.
  *
- * - The first read of a page view applies the rule for the day.
+ * - The first read of a Home page applies the rule for the day.
  * - A later read applies nothing. The page is in view then: a sync, a new pack or a lesson reset
  *   started the read. The page keeps its decision, and this module keeps the new rows for the next
  *   decision.
@@ -330,12 +339,13 @@ export function pageView(open: (path: string) => void) {
  * The promise resolves when the newest decision is applied: the page content paints after it,
  * with each festival part or with none. It never rejects: a decoration must not stop the lessons.
  */
-export async function homeFestival(reading: Promise<Rows>): Promise<void> {
+export async function homeFestival(reading: Promise<Rows>, home?: object): Promise<void> {
   try {
-    if (pageKind(location.pathname, getAuth()) !== 'home') return;
+    if (!home || pageKind(location.pathname, getAuth()) !== 'home') return;
     place = homePlace();
-    const first = !homeDecided;
+    const first = !homeDecided || !homes.has(home);
     homeDecided = true;
+    homes.add(home);
     if (first) void decide('home', reading);
     else await packData(reading);
     // With no pack on the device, the load step reads again after the install. That read decides.

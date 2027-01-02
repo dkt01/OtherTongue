@@ -23,8 +23,9 @@ import {
   cardDrawing,
   cardLetter,
   comeBack,
-  drawn,
+  expectDrawn,
   first,
+  holdDrawingFile,
   lastLine,
   notice,
   noticeDrawing,
@@ -75,7 +76,7 @@ const section = (page: Page, name: string) =>
 async function expectOnlyBadge(page: Page, skin = SKIN) {
   await expect(root(page)).toHaveAttribute('data-festival', skin);
   await expect(badge(page)).toHaveCount(1);
-  expect(await drawn(badge(page)), 'the badge').toBe(true);
+  await expectDrawn(badge(page), 'the badge');
   await expect(notice(page)).toHaveCount(0);
   await expect(lastLine(page)).toHaveCount(0);
   await expect(cardDrawing(page)).toHaveCount(0);
@@ -315,9 +316,9 @@ test('a festival day and a culture note work with no network', async ({ page, co
   await expect(root(page)).toHaveAttribute('data-festival', SKIN);
   await expect(notice(page)).toHaveAccessibleName('Harvest Days');
   await expect(lastLine(page)).toBeVisible();
-  expect(await drawn(cardDrawing(page))).toBe(true);
-  expect(await drawn(badge(page))).toBe(true);
-  expect(await drawn(noticeDrawing(page))).toBe(true);
+  await expectDrawn(cardDrawing(page), 'the card drawing');
+  await expectDrawn(badge(page), 'the badge');
+  await expectDrawn(noticeDrawing(page), 'the drawing of the notice');
 
   await notice(page).getByRole('link', { name: 'Read about Harvest Days' }).click();
   await expect(page).toHaveURL(note(HARVEST));
@@ -592,29 +593,20 @@ test.describe('a page with no festival part, on a festival day', () => {
 
     // A load of the sign-up page with no session: the festival code is not loaded. The privacy
     // note loads it. The drawing file does not come.
-    let release!: () => void;
-    const held = new Promise<void>((done) => (release = done));
-    let asked = 0;
-    await page.route(`**/assets/${SKIN}-*.js`, async (route) => {
-      asked += 1;
-      await held;
-      await route.fallback();
-    });
+    const file = await holdDrawingFile(page);
     await forgetUser(page);
     await page.goto('/sign-up');
     await expect(h1(page)).toHaveText('Create your account');
     await page.getByRole('link', { name: /privacy note/ }).click();
     await expect(page).toHaveURL('/privacy');
-    await expect.poll(() => asked).toBe(1);
+    await expect.poll(file.asked).toBe(1);
     await expectNoBadge(page);
 
     // The person goes back to the form before the file comes. No value of the session changes.
     // The file then changes nothing.
     await page.getByRole('link', { name: 'Back to create account' }).first().click();
     await expect(h1(page)).toHaveText('Create your account');
-    const loaded = page.waitForResponse(`**/assets/${SKIN}-*.js`);
-    release();
-    await loaded;
+    await file.release();
     await pause(page);
     await expectNoBadge(page);
     // The page has no symbol of a drawing.
@@ -632,13 +624,19 @@ test('a dictionary entry keeps the badge when the window gets the desktop layout
   await expectOnlyBadge(page);
   const phone = (await badge(page).boundingBox())!;
 
+  // The shell changes its layout when the media query reports the new width, after the call
+  // returns. The logo tile then is a new element. So the test waits for the new layout before it
+  // reads the badge: a read of the tile that left the page gives no box.
+  const rail = page.locator('nav.rail');
   await page.setViewportSize(DESKTOP);
+  await expect(rail).toBeVisible();
   await expectOnlyBadge(page);
   const desktop = (await badge(page).boundingBox())!;
   expect(desktop.width).toBeCloseTo(phone.width, 0);
   // The rule for the day does not read the width: the attribute did not change.
   expect(await rootValues(page)).toEqual([SKIN]);
   await page.setViewportSize(PHONE);
+  await expect(rail).toHaveCount(0);
   await expectOnlyBadge(page);
   expect(await rootValues(page)).toEqual([SKIN]);
 });

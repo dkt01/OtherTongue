@@ -5,7 +5,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { h1, openHome, type Row } from './course';
-import { festivalFiles, HARVEST_DAY, skinnedRows } from './festival-data';
+import { festivalFiles, HARVEST_DAY, SKIN, skinnedRows } from './festival-data';
 import { atRest } from './motion';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -41,12 +41,53 @@ export async function open(
   await expect(h1(page)).toBeVisible();
 }
 
-/** True if the drawing of a slot shows its symbol: the symbol is in the page and has a size. */
-export const drawn = (slot: Locator) =>
-  slot.locator('use').evaluate((use: SVGUseElement) => {
-    const box = use.getBBox();
-    return box.width > 0 && box.height > 0;
+/**
+ * Holds the drawing file of the test skin `SKIN` until `release` is called. A test that uses it
+ * must block the service workers: `page.route` sees no request that a service worker answers.
+ */
+export async function holdDrawingFile(page: Page) {
+  const file = `**/assets/${SKIN}-*.js`;
+  let release!: () => void;
+  const held = new Promise<void>((done) => (release = done));
+  const state = { asked: 0 };
+  await page.route(file, async (route) => {
+    state.asked += 1;
+    await held;
+    await route.fallback();
   });
+  return {
+    /** How many times the page asked for the file. */
+    asked: () => state.asked,
+    /** Lets the file come, and waits for it. */
+    async release() {
+      const loaded = page.waitForResponse(file);
+      release();
+      await loaded;
+    },
+  };
+}
+
+/**
+ * The drawing of a slot shows its symbol: the page has 1 such slot, and its symbol is in the page
+ * and has a size. The check repeats until it passes, because one read is not sufficient. A change
+ * of layout puts a new logo tile into the page. A read at that time can get the tile that left the
+ * page, and a symbol that is not in the page has no size.
+ */
+export const expectDrawn = (slot: Locator, name = 'the drawing') =>
+  expect
+    .poll(
+      () =>
+        slot.locator('use').evaluateAll(
+          (uses: SVGUseElement[]) =>
+            uses.length === 1 &&
+            uses.every((use) => {
+              const box = use.getBBox();
+              return box.width > 0 && box.height > 0;
+            }),
+        ),
+      { message: name },
+    )
+    .toBe(true);
 
 /** The value of a festival token on an element: empty with no festival skin. */
 export const token = (at: Locator, name: string) =>
