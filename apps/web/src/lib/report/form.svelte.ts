@@ -1,8 +1,8 @@
 /**
- * The owner of one report form: the open sheet, and the draft in it. A screen with "Report a
- * problem" has one owner (ReportEntry.svelte). The lesson player has one for all its screens, so
- * the form and its draft stay when the lesson changes screen. Call `createReportForm` while a
- * component starts: the owner has an effect.
+ * The owner of one report form: the open sheet, and the draft in it. The lesson player has one for
+ * all its screens, so the form and its draft stay when the lesson changes screen. Only a lazy chunk
+ * can import this file: ReportEntry.svelte has its own copy of these steps for the screens of the
+ * initial load. Call `createReportForm` while a component starts: the owner has an effect.
  */
 import { tick } from 'svelte';
 import type { Attachment } from 'svelte/attachments';

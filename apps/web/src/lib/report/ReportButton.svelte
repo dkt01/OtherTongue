@@ -1,6 +1,7 @@
 <!--
   "Report a problem" at the end of a signed-in screen (design/OtherTongue-6l7.38, option B). The
-  form that it opens belongs to its owner (form.svelte.ts), not to the button.
+  form that it opens belongs to its owner (form.svelte.ts), not to the button. The styles are the
+  same as in ReportEntry.svelte (report/styles.test.ts).
 -->
 <script lang="ts">
   import type { ReportForm } from './form.svelte';
