@@ -2592,6 +2592,11 @@ node scripts/cleanup-apply.mjs --help       # the options and exit codes
   links in the worktree first. If it then keeps the worktree, or the removal
   fails, run `npm ci` in the worktree to install the packages again.
 - It never stops a process. It reports each folder that it could not remove.
+- Only one run at a time works on a worktree, for example the queue runner and
+  `/cleanup`. It holds `<factory root>/_queue/remove-<folder>.lock`. A second
+  run waits up to 15 minutes, and then keeps the worktree. If the first run
+  removed the worktree, the second run reports it as `removed`. A lock of a
+  process that is gone is replaced.
 - It removes no branch, container or image, and closes no bead.
 - A Codex `app-server` daemon is not a session, as in the plan.
 - Each action goes to `<factory root>/_queue/queue.log`.

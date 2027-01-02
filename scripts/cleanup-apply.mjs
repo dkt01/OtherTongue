@@ -5,10 +5,12 @@
 // Each worktree gets a new plan immediately before its removal. Every doubt keeps it.
 import { constants, copyFileSync, mkdirSync, readdirSync, realpathSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 import { expectedIgnored, plan } from './cleanup-plan.mjs';
 import { BEAD_PREFIX, GIT, isInside, parseStatus, pathKey, STATUS } from './factory-status.mjs';
+import { acquireLock, QueueError } from './queue-store.mjs';
 import {
   factoryLog,
   INDEX_FLAGS,
@@ -112,6 +114,37 @@ function archiveScratchpad(worktree, factoryRoot, files, now) {
 }
 
 // ---------------------------------------------------------------------------
+// One remover for each worktree
+// ---------------------------------------------------------------------------
+
+/** Longer than the limit of one removal, and shorter than the limit of the runner. */
+const LOCK_WAIT_MS = 15 * 60_000;
+const LOCK_RETRY_MS = 2_000;
+/** One try must be long enough to replace the lock of a process that is gone. */
+const LOCK_TRY_MS = 500;
+
+/**
+ * Takes the lock of one worktree, so that the queue runner and /cleanup do not remove it at the
+ * same time. Returns the function that frees it, or null if another process keeps it too long.
+ * It waits with a timer: `acquireLock` blocks the process while it waits.
+ */
+async function lockWorktree(factoryRoot, worktree, { waitMs, processStart }) {
+  const dir = join(factoryRoot, '_queue');
+  mkdirSync(dir, { recursive: true });
+  const path = join(dir, `remove-${basename(worktree)}.lock`);
+  const end = Date.now() + waitMs;
+  for (;;) {
+    try {
+      return acquireLock(path, { processStart, timeoutMs: LOCK_TRY_MS });
+    } catch (error) {
+      if (!(error instanceof QueueError)) throw error;
+      if (Date.now() >= end) return null;
+    }
+    await sleep(LOCK_RETRY_MS);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Apply
 // ---------------------------------------------------------------------------
 
@@ -146,6 +179,8 @@ export async function apply({
   env = process.env,
   pid = process.pid,
   cwd = process.cwd(),
+  lockWaitMs = LOCK_WAIT_MS,
+  processStart,
 } = {}) {
   // These send each git command to another repository.
   const redirect = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR'].find(
@@ -339,6 +374,34 @@ export async function apply({
     );
   };
 
+  /** True if git does not list the worktree and its folder is gone. */
+  const isGone = async (path) => {
+    const listed = await call('git', [...GIT, 'worktree', 'list', '--porcelain'], { cwd: primary });
+    return (
+      listed.ok &&
+      !lstatOrNull(path) &&
+      !listedWorktrees(listed.stdout).some((w) => pathKey(w.path) === pathKey(path))
+    );
+  };
+
+  /** `removeOne`, while no other cleanup works on the worktree. */
+  const removeLocked = async (seen, progress) => {
+    const { path, branch, bead } = seen;
+    const release = await lockWorktree(factoryRoot, path, { waitMs: lockWaitMs, processStart });
+    if (!release) {
+      return { path, branch, bead, status: 'kept', reason: 'another cleanup still works on it' };
+    }
+    try {
+      // The other cleanup can remove the worktree after the first plan.
+      if (await isGone(path)) {
+        return { path, branch, bead, status: 'removed', reason: 'another cleanup removed it' };
+      }
+      return await removeOne(seen, progress);
+    } finally {
+      release();
+    }
+  };
+
   const missing = beads.filter((id) => !first.worktrees.some((w) => isOf(w, id)));
   // Without the beads, an id of a layer or of a second worktree matches nothing.
   const noBeads = first.warnings.some((w) => w.startsWith('bd: '));
@@ -348,7 +411,7 @@ export async function apply({
   for (const seen of chosen) {
     const progress = {};
     try {
-      results.push(await removeOne(seen, progress));
+      results.push(await removeLocked(seen, progress));
     } catch (error) {
       const outcome = {
         path: seen.path,
