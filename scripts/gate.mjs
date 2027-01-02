@@ -15,6 +15,7 @@
 import { spawn } from 'node:child_process';
 import {
   closeSync,
+  existsSync,
   mkdirSync,
   openSync,
   readdirSync,
@@ -22,7 +23,7 @@ import {
   rmSync,
   writeSync,
 } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { stripVTControlCharacters } from 'node:util';
 
@@ -99,12 +100,28 @@ export function shorten(log) {
 }
 
 /**
- * The program and arguments to start. For npm, this is the npm that runs this script, so no shell
- * is needed. npm then finds the tools of node_modules/.bin, on Windows too. So a gate command in
- * package.json is "npm run <script>".
+ * The program and arguments to start. For npm, this is the npm that runs this script. npm then
+ * finds the tools of node_modules/.bin, so a gate command in package.json is "npm run <script>".
+ * On Windows, npm and npx are .cmd files, which spawn cannot start without a shell. So there,
+ * Node starts their script, from the npm that runs this script or else from the npm next to
+ * node.exe. A shell would split or run the arguments.
  */
-function launch([command, ...args], npm = process.env.npm_execpath) {
-  return command === 'npm' && npm ? [process.execPath, [npm, ...args]] : [command, args];
+export function launch(
+  [command, ...args],
+  {
+    npm = process.env.npm_execpath,
+    node = process.execPath,
+    platform = process.platform,
+    exists = existsSync,
+  } = {},
+) {
+  if (command === 'npm' && npm) return [node, [npm, ...args]];
+  if (platform === 'win32' && (command === 'npm' || command === 'npx')) {
+    const bin = npm ? dirname(npm) : join(dirname(node), 'node_modules', 'npm', 'bin');
+    const cli = join(bin, `${command}-cli.js`);
+    if (exists(cli)) return [node, [cli, ...args]];
+  }
+  return [command, args];
 }
 
 /** Removes old logs of this gate, so that a new one makes KEPT_LOGS. */
