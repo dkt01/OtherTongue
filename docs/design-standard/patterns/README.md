@@ -34,9 +34,10 @@ The first run is light. The app does not force a tutorial.
 3. The 3 facts: lessons are short and each is open; English letters are fine for a typed answer; Help is always at the top of a main page.
 4. The learner can see the welcome page again from Help: "Show the welcome page again".
 5. The home page of a new learner starts with "Welcome. Your first lesson starts with one word." The next-lesson card says "Start here" and has the first word of the course.
-6. **A new learner sees no zero and no empty box.** No day count, no streak, no goal and no due card show.
-7. On desktop, the card "Good to know" has 3 facts: each lesson is open, words come back for review, and the app works offline.
+6. **A new learner sees no zero and no empty box.** No day count, no streak, no goal and no due card show. A unit header has the count of its lessons and no progress bar: "4 lessons" ([Unit header](../components/learning.md#unit-header), rule 5).
+7. On desktop, the card "Good to know" has 3 facts: each lesson is open, words come back for review, and the app works offline. The card is in the side column. Thus it shows only in a window of 60 rem or more ([Home on desktop](../layout-navigation.md#home-on-desktop), rule 6).
 8. **The app tells the learner when a feature shows for the first time**, with one [note](../components/feedback.md#note-for-a-new-feature). It does not use a tour with steps, a pointer on a control or a dialog, except ["What's new"](../components/feedback.md#whats-new). "What's new" is a dialog, by decision of the human (2026-12-25). It shows after an update of the app, not when one feature shows for the first time.
+9. **A new learner is a learner who has no lesson that is started, done or reset.** Rules 5 to 7 are for that learner. After the learner starts a lesson, the learner is not new. The kicker of the next-lesson card is then "Next lesson", and a unit header has "0 of 4 done". A day count, a streak, a goal and the due card do not depend on this rule. Each of them shows only when its count is 1 or more ([Motivation](motivation.md#rules), rule 3). The mockups do not say when a learner is not new ([R31](../changing-the-standard.md#open-decisions)).
 
 ## A lesson
 
@@ -53,7 +54,7 @@ The first run is light. The app does not force a tutorial.
 4. A result is "Right" or "Not quite". A lesson has no score, no pass mark, no points, no hearts, no level and no timer.
 5. The line below "Lesson complete" is a count: "6 right, 2 to review." It is not a grade. In stage 2, one text can be between the title and this line: "Welcome back." ([Learning](../components/learning.md#welcome-back)).
 6. The buttons of the lesson end are there from the start. The learner does not wait for a motion.
-7. A done lesson opens a page with its words and the button to do it again. On desktop that page shows beside the path.
+7. A done lesson opens a page with its words and the button to do it again. On desktop, in a window of 60 rem or more, that page shows beside the path. Below 60 rem it is a page of its own ([Widths between a phone and a desktop](../layout-navigation.md#widths-between-a-phone-and-a-desktop)).
 8. A short review has the same step layout. Its header has "Short review · 4 of 10" and the button "Done for now". Its end has counts only: "Done: 10 items answered". In stage 2, the goal line and the day line are 2 more counts of that end ([Lines at an end](../components/learning.md#lines-at-an-end)). The end of a short review never has "Welcome back."
 9. After a change of page or step, the focus moves to the title of the new page or step ([Accessibility](../accessibility.md#focus)).
 

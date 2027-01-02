@@ -81,6 +81,7 @@ Rules for each template:
 3. Main column: the next-lesson card, then the path. Side column: the due card, then the ["Today" card](components/learning.md#today-card) (stage 2, on Learn only) or the card "Good to know" (a new learner).
 4. The path has 2 columns on desktop in each language.
 5. A page with one column (Dictionary, Settings, a culture note) has a largest width of `--c-layout-width-page` and is in the middle. This rule does not apply to the view "Words" of the Dictionary, which has 2 columns ([The Dictionary on desktop](#the-dictionary-on-desktop)).
+6. Rules 2 and 3 apply in a window of 60 rem or more (the breakpoint `wide`). From 48 rem to below 60 rem, the home page has the rail and one column, and it has no side card ([Widths between a phone and a desktop](#widths-between-a-phone-and-a-desktop)).
 
 ### The Dictionary on desktop
 
@@ -138,12 +139,15 @@ No mockup shows a width from 600 px to 1000 px. The mockups have one breakpoint,
 | Window width | Layout |
 | --- | --- |
 | Below 48 rem | The phone layout. The page column has a largest width of `--c-layout-width-page` and is in the middle. A task page keeps `--c-layout-width-task` |
-| 48 rem to below 60 rem | The desktop layout with the rail, and one page column. The due card and the side cards are above the path, in the phone order |
+| 48 rem to below 60 rem | The desktop layout with the rail, and one page column. The home page has the parts of the phone layout, in the phone order: the due card is above the path. It has no side card (rule 1). A lesson that a tile opens is a page of its own, as on a phone |
 | 60 rem and more | The desktop layout of the mockups, with the side column |
 
 Reason for 60 rem: the rail (14 rem), the page padding (2 rem on each side), the side column (19 rem), the gap (2 rem) and a path of 2 columns (20 rem) need 59 rem.
 
-**Not in this version.** A later design bead must draw Learn, a lesson step and the typed answer at 600 px, 768 px and 1000 px, and on a phone on its side (740 by 360 px). That bead confirms or changes the 3 rows above and the breakpoint `wide`.
+1. **On the home page, a side card shows only in the side column.** The side cards are the ["Today" card](components/learning.md#today-card) and the card "Good to know" ([The first run](patterns/README.md#the-first-run), rule 7). A home page of one column does not have them: not on a phone, and not from 48 rem to below 60 rem. The mockups draw the 2 cards only in the side column. Most facts of the 2 cards are also in other places of the app, at each width. Those places are the [chips of the top bar](components/learning.md#the-chips-in-the-top-bar), the page "You" and the welcome page. The human has not approved this rule ([R31](changing-the-standard.md#open-decisions)).
+2. The due card is not a side card. It has a place at each width: in the side column at 60 rem or more, and above the path below 60 rem.
+
+**Not in this version.** A later design bead must draw Learn, a lesson step and the typed answer at 600 px, 768 px and 1000 px, and on a phone on its side (740 by 360 px). That bead confirms or changes the 3 rows and the 2 rules above, and the breakpoint `wide`.
 
 ## Small windows and large text
 
