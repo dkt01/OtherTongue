@@ -56,7 +56,7 @@
  *    scroll rests.
  * 10. A new layout gives the rows of such a part other heights (`otLayout`). The page then goes
  *    to the place of the part again. This goal moves no focus (dictionary.md, section 16.5, rule
- *    7.8).
+ *    7.11).
  */
 
 /** The field of `history.state` that holds the position, in px. Other fields stay. */
