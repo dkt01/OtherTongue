@@ -1,10 +1,11 @@
 // What NVDA says on the places Learn and Script, in the wide layout: the next-lesson card, a press
 // on a word tile, the focus after a lesson, and the "Today" card of Learn
-// (docs/screen-reader-checklist.md, section 5, "Automated steps and TalkBack"). The course is the
-// test course of src/test/course-fixtures.ts. The phone layout is a manual TalkBack check.
+// (docs/screen-reader-checklist.md, section 5, "Next-lesson card, word tile and focus after a
+// lesson", and 'The "Today" card on desktop', steps J1 and J2). The course is the test course of
+// src/test/course-fixtures.ts. The phone layout is a manual TalkBack check.
 //
-// Each action that moves the focus must make NVDA say the new item by itself: the test reads the
-// speech of that action, and does not ask NVDA for the focus.
+// Each action that moves the focus must make NVDA say the new item by itself. So the test reads the
+// speech of that action. It does not ask NVDA for the focus.
 import { nvdaTest as test } from '@guidepup/playwright';
 import { expect, type Page } from '@playwright/test';
 import { openHome, toLessonEnd } from '../../e2e/lib/course.ts';
@@ -18,8 +19,10 @@ test.use({
   nvdaStartOptions: { capture: true },
 });
 
+// The log of the run shows what NVDA said, also after a pass.
 test.afterEach(async ({ nvda }, testInfo) => {
   if (testInfo.status !== testInfo.expectedStatus) await logNvda(nvda);
+  else console.log(await nvda.spokenPhraseLog());
 });
 
 type Options = { captureOptions: { initialTimeout: number } };
@@ -134,18 +137,18 @@ for (const place of PLACES) {
       await openWithNvda({ page, nvda }, place.path, place.name);
 
       await moveTo(nvda, nvda.keyboardCommands.moveToNextHeading, heading(place.name, 1), 2);
-      const card = await readTo(
-        nvda,
-        nvda.keyboardCommands.moveToNext,
-        new RegExp(`${place.open}`),
-      );
+      const card = await readTo(nvda, nvda.keyboardCommands.moveToNext, new RegExp(place.open));
       expect(card).toMatch(place.lead);
       expect(card).toMatch(place.word);
       expect(card).toMatch(heading(place.lessonTitle, 2));
       expect(card).toMatch(/Draft lesson, not yet checked by a native speaker/);
-      expect(card).toMatch(new RegExp(`${place.open}[\\s\\S]*link|link[\\s\\S]*${place.open}`));
-      // The large letter behind the text is a decoration: NVDA does not read it by itself.
-      expect(card).not.toMatch(/^అ$/m);
+      // The last line is the one that readTo stopped on: the link of the card.
+      const link = card.split('\n').at(-1)!;
+      expect(link).toMatch(new RegExp(place.open));
+      expect(link).toMatch(/\blink\b/);
+      // The large letter behind the text is a decoration: NVDA does not read it by itself. NVDA can
+      // put words before Telugu text ("Telugu (not supported), అ"), so match the letter as an item.
+      expect(card).not.toMatch(/(?:^|[\s,.])అ(?=[,.]|$)/m);
     });
 
     test('NVDA presses a word tile, and the focus moves to the lesson and back', async ({
@@ -212,7 +215,7 @@ test.describe('Today card', () => {
         await add('onboarding.done', {}, now - 40 * day);
         await add('setting.changed', { dayNoteSeen: true }, now - 40 * day);
         await add('setting.changed', { dailyGoal: 20 }, now - 40 * day);
-        // Days before today: 7 apart from the run, then the 5 days of the run.
+        // Days ago: 0 to 4 are the 5 days in a row. 18 to 30 are 7 other days. The total is 12.
         for (const ago of [30, 28, 26, 24, 22, 20, 18, 4, 3, 2, 1, 0]) {
           await add('lesson.completed', { lessonId: 'te-lesson-1' }, now - ago * day);
         }
@@ -247,10 +250,12 @@ test.describe('Today card', () => {
     const lines = await readTo(nvda, nvda.keyboardCommands.moveToNext, /lessons? done/, 12);
     const card = `${landmark}\n${lines}`;
     expect(card).toMatch(heading('Today', 2));
-    expect(card).toMatch(/14 of 20[\s\S]*answers today/);
-    expect(card).toMatch(/12 days[\s\S]*practiced[\s\S]*5[\s\S]*in a row/);
-    expect(card).toMatch(/in review[\s\S]*1 of 4 lessons done/);
-    // The ring, the flower and the middle dot are decorations, and no part is a control.
-    expect(lines).not.toMatch(/\b(dot|graphic|image|link|button)\b/i);
+    // The rows in the order of step J2: the goal, the day count, the last line.
+    expect(card).toMatch(
+      /14 of 20[\s\S]*answers today[\s\S]*12 days[\s\S]*practiced[\s\S]*5[\s\S]*in a row[\s\S]*1 item in review[\s\S]*1 of 4 lessons done/,
+    );
+    // The ring, the flower and the middle dot are decorations, and no part is a control. The dot
+    // can show as the character or as its NVDA name, "middle dot".
+    expect(lines).not.toMatch(/·|\b(dot|graphic|image|link|button)\b/i);
   });
 });
