@@ -157,7 +157,13 @@ for (const place of PLACES) {
     }) => {
       await openHome(page);
       await openWithNvda({ page, nvda }, place.path, place.name);
-      if (place.closedUnit) await page.getByRole('button', { name: place.closedUnit }).click();
+      if (place.closedUnit) {
+        // `click` of Playwright leaves the focus on the unit button. In CI run 53228281175, the
+        // Enter of NVDA on the tile then closed the unit. This event does not move the focus.
+        const unit = page.getByRole('button', { name: place.closedUnit });
+        await unit.dispatchEvent('click');
+        await expect(unit).toHaveAttribute('aria-expanded', 'true');
+      }
 
       const tileName = new RegExp(`${place.tileNumber}\\.? ${place.tileTitle}`);
       const tile = await moveTo(nvda, nvda.keyboardCommands.moveToNextLink, tileName);
