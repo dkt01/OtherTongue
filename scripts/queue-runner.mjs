@@ -6,12 +6,12 @@ import { closeSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } f
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { RefusedCommandError, withoutSessionEnv } from './queue-exec.mjs';
-import { SourceError, readSources } from './queue-sources.mjs';
+import { READING_MAX_AGE_SECONDS, SourceError, readSources } from './queue-sources.mjs';
 import { newMemory, trackSessions } from './queue-sessions.mjs';
 import { actOnSignals } from './queue-signals.mjs';
 import { afterMerges } from './queue-merge.mjs';
 import { parkEntries } from './queue-park.mjs';
-import { READING_MAX_AGE_SECONDS, startEntries } from './queue-start.mjs';
+import { startEntries } from './queue-start.mjs';
 import {
   DamagedQueueError,
   QueueError,
@@ -62,7 +62,7 @@ export function statuslineWarning(ctx, usage) {
     command = undefined;
   }
   if (command?.includes('usage-limits')) return null;
-  return 'the usage step of the statusline is not found, so the usage is unknown and the queue starts one session at a time. See docs/building.md, "Usage limits".';
+  return 'The usage is unknown. `claude -p /usage` gave no full reading, and the statusline has no usage step. The queue starts one session at a time. See docs/building.md, "Usage limits".';
 }
 
 export const stopFile = (dir) => join(dir, 'runner.stop');

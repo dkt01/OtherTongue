@@ -26,6 +26,18 @@ export const MERGED_PR_LIST = [
   MERGED_PR_FIELDS,
 ];
 export const USAGE_MAX_AGE_MINUTES = 100_000;
+// --safe-mode and --tools keep hooks, MCP servers and tools out, also if a later
+// CLI reads "/usage" as a prompt.
+export const USAGE_COMMAND = [
+  '-p',
+  '/usage',
+  '--output-format',
+  'json',
+  '--no-session-persistence',
+  '--safe-mode',
+  '--tools',
+  '',
+];
 
 const BEAD = /^OtherTongue-[a-z0-9]+(\.\d+)*$/;
 const NOTE = /^dispatched \d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ claude session [\w-]+$/;
@@ -58,6 +70,8 @@ const ALLOWED = {
     exactly('logs', /^[0-9a-f]{8}$/),
     exactly('stop', /^[0-9a-f]{8}$/),
     launch,
+    // No model call: it prints the usage limits (factory-queue.md section 6).
+    exactly(...USAGE_COMMAND),
   ],
   bd: [
     exactly('--readonly', '--sandbox', 'list', '--all', '--limit', '0', '--json'),

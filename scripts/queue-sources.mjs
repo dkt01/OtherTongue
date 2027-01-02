@@ -28,6 +28,8 @@ import {
   MERGED_PR_LIST,
   OPEN_PR_FIELDS,
   PR_VIEW_FIELDS,
+  RefusedCommandError,
+  USAGE_COMMAND,
   USAGE_MAX_AGE_MINUTES,
 } from './queue-exec.mjs';
 import { BLOCKING, shortId } from './queue-store.mjs';
@@ -280,11 +282,164 @@ export function readProcesses(ctx) {
   }
 }
 
+/** A reading of the usage that is older than this is unknown, unless it is at the limit. */
+export const READING_MAX_AGE_SECONDS = 30 * 60;
+
+/** How long one answer of `claude -p /usage`, also a failure, is used again. */
+export const ASK_AGAIN_SECONDS = 5 * 60;
+
+const USAGE_LINES = {
+  five_hour: { label: 'Current session', seconds: 5 * 3600 },
+  seven_day: { label: 'Current week \\(all models\\)', seconds: 7 * 86400 },
+};
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** The date and time in a time zone, as if they were UTC (milliseconds). */
+function wallClock(time, timeZone) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+  }).formatToParts(time);
+  const of = (type) => Number(parts.find((p) => p.type === type).value);
+  return Date.UTC(of('year'), of('month') - 1, of('day'), of('hour'), of('minute'));
+}
+
+/**
+ * The time (Unix seconds) of a reset text such as "Jan 2, 8am" or "7:30pm" in a
+ * time zone, or undefined. The text has no year, and can have no date. So this
+ * takes the first such time after `now`.
+ */
+function resetTime(text, timeZone, now) {
+  const match =
+    /^(?:([A-Z][a-z]{2}) (\d{1,2})(?:, (\d{4}))?(?:,| at) )?(\d{1,2})(?::(\d\d))?(am|pm)$/.exec(
+      text,
+    );
+  if (!match) return undefined;
+  const [, monthName, day, year, hour, minute = '0', half] = match;
+  const month = MONTHS.indexOf(monthName);
+  if (monthName && month < 0) return undefined;
+  const today = new Date(wallClock(now * 1000, timeZone));
+  const clock = [(Number(hour) % 12) + (half === 'pm' ? 12 : 0), Number(minute)];
+  const at = (y, m, d) => {
+    const wanted = Date.UTC(y, m, d, ...clock);
+    // The offset at the first guess can differ from the offset at the result.
+    let time = wanted;
+    for (let i = 0; i < 2; i += 1) time = wanted - (wallClock(time, timeZone) - time);
+    return time / 1000;
+  };
+  const thisYear = today.getUTCFullYear();
+  const candidates = monthName
+    ? (year ? [Number(year)] : [thisYear, thisYear + 1]).map((y) => at(y, month, Number(day)))
+    : [0, 1].map((days) => at(thisYear, today.getUTCMonth(), today.getUTCDate() + days));
+  return candidates.find((time) => time > now);
+}
+
+/**
+ * The windows of the text that `claude -p /usage` prints, in the form of the
+ * usage script. The format is not documented, so a window whose line does not fit
+ * is left out.
+ */
+export function parseUsage(text, now) {
+  const windows = {};
+  for (const [name, { label, seconds }] of Object.entries(USAGE_LINES)) {
+    const line = new RegExp(`^${label}: (\\d+(?:\\.\\d+)?)% used\\b(.*?)\\r?$`, 'm').exec(text);
+    if (!line) continue;
+    const used = Number(line[1]);
+    const reset = /· resets (.+?) \(([\w+/-]+)\)\s*$/.exec(line[2]);
+    // A window with no use has not started, so it has no reset time.
+    if (!reset) {
+      if (used === 0 && !line[2].includes('resets')) {
+        windows[name] = { used_percentage: used, resets_at: 'unknown' };
+      }
+      continue;
+    }
+    let resets;
+    try {
+      resets = resetTime(reset[1], reset[2], now);
+    } catch {
+      // Intl does not know the time zone.
+    }
+    if (resets === undefined || resets > now + seconds + 3600) continue;
+    windows[name] = { used_percentage: used, resets_at: new Date(resets * 1000).toISOString() };
+  }
+  return windows;
+}
+
+/** One run of `claude -p /usage`: the windows, or why there are none. */
+function askUsage(ctx, now) {
+  let result;
+  try {
+    result = ctx.exec('claude', USAGE_COMMAND, { cwd: ctx.primary, timeout: 30_000 });
+  } catch (error) {
+    if (error instanceof RefusedCommandError) throw error;
+    return { windows: {}, why: 'the command failed' };
+  }
+  let output = null;
+  try {
+    output = JSON.parse(result.stdout);
+  } catch {
+    // Checked below, after the exit status.
+  }
+  // Before the exit status: a model call can also end in a failure.
+  if (output?.num_turns > 0 || output?.total_cost_usd > 0) {
+    const why = 'it made a model call, so it does not run again';
+    return { windows: {}, why, stopAsking: true };
+  }
+  if (result.error || result.status !== 0) return { windows: {}, why: 'the command failed' };
+  if (!output) return { windows: {}, why: 'its output cannot be read' };
+  const windows = output.is_error ? {} : parseUsage(String(output.result), now);
+  const complete = Object.keys(windows).length === Object.keys(USAGE_LINES).length;
+  return { windows, why: complete ? null : 'its output has no usage of both windows' };
+}
+
+/** The windows that Claude Code gives on demand, as readings of the usage script. */
+function usageOnDemand(ctx) {
+  const now = Math.floor(ctx.now().getTime() / 1000);
+  let last = ctx.usageAnswer;
+  if (!last || (!last.stopAsking && now - last.at >= ASK_AGAIN_SECONDS)) {
+    last = { ...askUsage(ctx, now), at: now };
+    // A failure is logged one time.
+    if (last.why && last.why !== ctx.usageAnswer?.why) {
+      ctx.log?.({ action: 'usage', result: `claude -p /usage gave no reading: ${last.why}` });
+    }
+    ctx.usageAnswer = last;
+  }
+  const current = Object.entries(last.windows).filter(
+    // An answer from before a reset says nothing about the new window.
+    ([, w]) => w.resets_at === 'unknown' || Date.parse(w.resets_at) / 1000 > now,
+  );
+  return Object.fromEntries(
+    current.map(([name, w]) => [name, { ...w, age_seconds: Math.max(0, now - last.at) }]),
+  );
+}
+
+/** True if a reading has a percentage and is not too old. */
+export const isCurrent = (reading) =>
+  typeof reading?.used_percentage === 'number' && reading.age_seconds <= READING_MAX_AGE_SECONDS;
+
+/**
+ * The Claude windows. The usage script reads what the statusline of a session
+ * saved. If a window has no current reading there, Claude Code is asked. Of the
+ * two readings of a window, the newer one counts.
+ */
 export function readUsage(ctx) {
   const args = ['scripts/usage-limits.mjs', '--max-age', String(USAGE_MAX_AGE_MINUTES)];
   const report = parseJson(read(ctx, 'node', args), 'usage-limits', '{');
   if (!report?.claude) throw new SourceError('usage-limits did not print the Claude windows');
-  return report.claude;
+  const saved = report.claude;
+  if (isCurrent(saved.five_hour) && isCurrent(saved.seven_day)) return saved;
+  const windows = { ...saved };
+  for (const [name, asked] of Object.entries(usageOnDemand(ctx))) {
+    const kept = saved[name];
+    const newer = typeof kept?.used_percentage === 'number' && kept.age_seconds < asked.age_seconds;
+    if (!newer) windows[name] = asked;
+  }
+  return windows;
 }
 
 const within = (path, parent) => pathKey(path) === pathKey(parent) || isInside(path, parent);

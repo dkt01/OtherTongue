@@ -4,15 +4,19 @@
 import { ANSWERED_SAFETY_LINE, SAFETY_LINE, launchArgs } from './claude-launch.mjs';
 import { removalReason } from './dispatch-candidates.mjs';
 import { beadIdFromBranch } from './factory-status.mjs';
-import { dispatchedSession, liveSessions, readSessions, readSources } from './queue-sources.mjs';
+import {
+  dispatchedSession,
+  isCurrent,
+  liveSessions,
+  readSessions,
+  readSources,
+} from './queue-sources.mjs';
 import { staleAnswer } from './queue-questions.mjs';
 import { confirmStart, listedSession, writeNotes } from './queue-sessions.mjs';
 import { BLOCKING, NO_AREAS, isStacked, oneLine, shortId } from './queue-store.mjs';
 import { localDate } from './tool-debt.mjs';
 
 export const QUEUE_LINE = 'The factory queue started this session. Do not open a question dialog.';
-/** A reading of the usage that is older than this is unknown, unless it is at the limit. */
-export const READING_MAX_AGE_SECONDS = 30 * 60;
 
 export const openBlockers = (bead, beads) =>
   (bead.dependencies ?? [])
@@ -41,11 +45,7 @@ export function usageReason(usage, settings, { busy, starting }) {
       return `the ${name} window is at ${used}% (limit ${limit}%) until ${localTime(reading.resets_at)}`;
     }
   }
-  const known = windows.every(
-    ([, reading]) =>
-      typeof reading?.used_percentage === 'number' &&
-      reading.age_seconds <= READING_MAX_AGE_SECONDS,
-  );
+  const known = windows.every(([, reading]) => isCurrent(reading));
   if (known) return null;
   if (busy) return 'the usage is unknown and a Claude session is busy';
   if (starting) return 'the usage is unknown, so only one probe session starts';

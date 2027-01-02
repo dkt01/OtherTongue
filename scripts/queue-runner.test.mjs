@@ -17,7 +17,13 @@ import { createInterface } from 'node:readline';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { ANSWERED_SAFETY_LINE, LAUNCH_FLAGS, SAFETY_LINE, launchArgs } from './claude-launch.mjs';
-import { RefusedCommandError, assertAllowed, guarded, withoutSessionEnv } from './queue-exec.mjs';
+import {
+  RefusedCommandError,
+  USAGE_COMMAND,
+  assertAllowed,
+  guarded,
+  withoutSessionEnv,
+} from './queue-exec.mjs';
 import { openQuestions } from './queue-questions.mjs';
 import {
   runPass,
@@ -28,6 +34,7 @@ import {
   takeRunnerLock,
 } from './queue-runner.mjs';
 import { newMemory } from './queue-sessions.mjs';
+import { parseUsage, readUsage } from './queue-sources.mjs';
 import { printedId, sessionName, usageReason } from './queue-start.mjs';
 import {
   newEntry,
@@ -134,6 +141,11 @@ function fixture(entries, over = {}) {
       const session = world.sessions.find((s) => s.id === args[1]);
       if (session) world.stop(session);
       return ok();
+    }
+    if (program === 'claude' && args[0] === '-p') {
+      const output = { num_turns: 0, total_cost_usd: 0, result: '', ...world.onDemand };
+      // onDemandRaw replaces the whole result of the command.
+      return world.onDemandRaw ?? ok(JSON.stringify(output));
     }
     if (program === 'claude') return ok(JSON.stringify(world.sessions));
     if (program === 'gh' && args[1] === 'view') {
@@ -441,6 +453,187 @@ test('an unknown usage starts one probe, and none while a Claude session is busy
   q.world.usage = { five_hour: fine(), seven_day: fine() };
   await q.pass();
   assert.equal(q.launches().length, 2);
+});
+
+const usageText = (session, week) =>
+  [
+    'You are currently using your subscription to power your Claude Code usage',
+    '',
+    `Current session: ${session}`,
+    `Current week (all models): ${week}`,
+    'Current week (Fable): 55% used · resets Jan 2, 7am (America/New_York)',
+  ].join('\n');
+
+test('parseUsage reads the percentage and the reset time of both windows', () => {
+  const now = Date.parse('2026-12-31T20:00:00Z') / 1000;
+  const text = usageText(
+    '12% used · 2h 30m of 5h · resets 5:30pm (America/New_York)',
+    '34% used · day 5 of 7 · resets Jan 2, 7am (America/New_York)',
+  );
+  assert.deepEqual(parseUsage(text, now), {
+    five_hour: { used_percentage: 12, resets_at: '2026-12-31T22:30:00.000Z' },
+    seven_day: { used_percentage: 34, resets_at: '2027-01-02T12:00:00.000Z' },
+  });
+  // The forms with a year and with " at ".
+  for (const reset of ['Jan 2, 2027, 7am', 'Jan 2, 2027 at 7am', 'Jan 2 at 7am']) {
+    assert.equal(
+      parseUsage(`Current week (all models): 34% used · resets ${reset} (UTC)`, now).seven_day
+        ?.resets_at,
+      '2027-01-02T07:00:00.000Z',
+      reset,
+    );
+  }
+  // A time with no date that is past today is a time of tomorrow.
+  assert.equal(
+    parseUsage('Current session: 1% used · resets 1am (UTC)', now).five_hour.resets_at,
+    '2027-01-01T01:00:00.000Z',
+  );
+  // A window with no use has no reset time.
+  assert.deepEqual(parseUsage('Current session: 0% used', now), {
+    five_hour: { used_percentage: 0, resets_at: 'unknown' },
+  });
+});
+
+test('parseUsage leaves out a window whose line changed', () => {
+  const now = Date.parse('2026-12-30T12:00:00Z') / 1000;
+  for (const text of [
+    '',
+    'Session usage: 10%',
+    'Current session: 10% used',
+    'Current session: 10% used · resets in 2 hours',
+    'Current session: 10% used · resets soon (UTC)',
+    'Current session: 10% used · resets 3pm (Not/AZone)',
+    // Further away than the window is long.
+    'Current session: 10% used · resets Jan 9, 3pm (UTC)',
+  ]) {
+    assert.deepEqual(parseUsage(text, now), {}, text);
+  }
+});
+
+const unknownUsage = { used_percentage: 'unknown', reason: 'missing' };
+const asks = (q) => q.calls.filter((c) => c[0] === 'claude' && c[1] === '-p');
+
+test('with no current reading the usage is asked, and sessions start from the answer', async () => {
+  const q = fixture([{ short: 'a' }, { short: 'b' }]);
+  q.world.usage = { five_hour: unknownUsage, seven_day: unknownUsage };
+  q.world.sessions = [foreign(q.primary, { status: 'busy' })];
+  q.world.onDemand = {
+    result: usageText('10% used · resets 3pm (UTC)', '20% used · resets Jan 2, 7am (UTC)'),
+  };
+  await q.pass();
+  await q.pass();
+  assert.equal(q.launches().length, 2);
+  // One answer serves 5 minutes.
+  assert.equal(asks(q).length, 1);
+  q.world.now += 5 * 60_000;
+  await q.pass();
+  assert.equal(asks(q).length, 2);
+});
+
+test('an answer at the limit holds the queue', async () => {
+  const q = fixture([{ short: 'a' }]);
+  q.world.usage = { five_hour: fine({ age_seconds: 1801 }), seven_day: fine() };
+  q.world.onDemand = {
+    result: usageText('85% used · resets 3pm (UTC)', '20% used · resets Jan 2, 7am (UTC)'),
+  };
+  await q.pass();
+  assert.equal(q.launches().length, 0);
+  assert.match(q.entry('a').reason, /5-hour window is at 85%/);
+});
+
+test('a current reading is not asked again', async () => {
+  const q = fixture([{ short: 'a' }]);
+  await q.pass();
+  assert.equal(asks(q).length, 0);
+});
+
+// Below both limits, so a case that loses its guard starts a session.
+const belowLimits = usageText('10% used · resets 3pm (UTC)', '20% used · resets Jan 2, 7am (UTC)');
+const output = (over) =>
+  JSON.stringify({ num_turns: 0, total_cost_usd: 0, result: belowLimits, ...over });
+const timedOut = { code: 'ETIMEDOUT' };
+
+test('a failed or changed usage output leaves the probe rule', async () => {
+  for (const over of [
+    { onDemandRaw: { status: null, stdout: output(), error: timedOut } },
+    { onDemandRaw: { status: 0, stdout: output(), error: timedOut } },
+    { onDemandRaw: { status: 1, stdout: output() } },
+    { onDemandRaw: { status: 0, stdout: 'not JSON' } },
+    { onDemand: { result: 'a new format' } },
+    { onDemand: { result: belowLimits, is_error: true } },
+    { onDemand: { result: belowLimits, num_turns: 1 } },
+  ]) {
+    const q = fixture([{ short: 'a' }], over);
+    q.world.usage = { five_hour: unknownUsage, seven_day: unknownUsage };
+    q.world.sessions = [foreign(q.primary, { status: 'busy' })];
+    await q.pass();
+    assert.match(q.entry('a').reason, /the usage is unknown and a Claude session is busy/);
+    assert.ok(q.logged.some((r) => r.action === 'usage'));
+    q.world.sessions = [foreign(q.primary)];
+    await q.pass();
+    assert.equal(q.launches().length, 1);
+  }
+});
+
+test('usage output that shows a model call is not asked for again', async () => {
+  for (const over of [
+    { onDemand: { total_cost_usd: 0.1 } },
+    // Also when the command then fails.
+    { onDemandRaw: { status: 1, stdout: output({ num_turns: 1 }) } },
+  ]) {
+    const q = fixture([{ short: 'a', state: 'failed' }, { short: 'b' }], over);
+    q.world.usage = { five_hour: unknownUsage, seven_day: unknownUsage };
+    q.world.sessions = [foreign(q.primary, { status: 'busy' })];
+    await q.pass();
+    q.world.now += 60 * 60_000;
+    await q.pass();
+    assert.equal(asks(q).length, 1);
+  }
+});
+
+test('a refused usage command is an error, and another error is an unknown usage', () => {
+  const q = fixture([]);
+  q.world.usage = { five_hour: unknownUsage, seven_day: unknownUsage };
+  const exec = q.ctx.exec;
+  let thrown = new RefusedCommandError('refused');
+  q.ctx.exec = (program, args, options) => {
+    if (program === 'claude') throw thrown;
+    return exec(program, args, options);
+  };
+  assert.throws(() => readUsage(q.ctx), RefusedCommandError);
+  thrown = new Error('no such program');
+  assert.deepEqual(readUsage(q.ctx), q.world.usage);
+  assert.match(q.logged.at(-1).result, /the command failed/);
+});
+
+test('a cached answer is dropped after its reset time', () => {
+  const q = fixture([]);
+  q.world.usage = { five_hour: unknownUsage, seven_day: unknownUsage };
+  q.world.onDemand = {
+    result: usageText('10% used · resets 12:02pm (UTC)', '20% used · resets Jan 2, 7am (UTC)'),
+  };
+  assert.equal(readUsage(q.ctx).five_hour.used_percentage, 10);
+  q.world.now += 3 * 60_000;
+  const later = readUsage(q.ctx);
+  assert.deepEqual(later.five_hour, unknownUsage);
+  assert.equal(later.seven_day.used_percentage, 20);
+  assert.equal(asks(q).length, 1);
+});
+
+test('a cached answer does not replace a newer saved reading', () => {
+  const q = fixture([]);
+  q.world.usage = { five_hour: unknownUsage, seven_day: unknownUsage };
+  q.world.onDemand = { result: belowLimits };
+  readUsage(q.ctx);
+  q.world.now += 4 * 60_000;
+  q.world.usage = { five_hour: fine({ used_percentage: 90 }), seven_day: unknownUsage };
+  const usage = readUsage(q.ctx);
+  assert.equal(usage.five_hour.used_percentage, 90);
+  assert.equal(usage.seven_day.used_percentage, 20);
+  // A saved reading that is older than the answer does not stay.
+  q.world.usage.five_hour = fine({ used_percentage: 90, age_seconds: 1801 });
+  assert.equal(readUsage(q.ctx).five_hour.used_percentage, 10);
+  assert.equal(asks(q).length, 1);
 });
 
 test('usageReason treats an old reading below the limit as unknown', async () => {
@@ -783,7 +976,11 @@ test('the runner refuses each command that is not on its list', async () => {
     ['docker', ['rm', 'x']],
     ['cmd.exe', ['/c', 'git', 'push']],
     ['constructor', []],
+    ['claude', ['-p', '/usage', '--output-format', 'json', '--no-session-persistence']],
+    ['claude', USAGE_COMMAND.map((arg) => (arg === '/usage' ? 'another prompt' : arg))],
   ];
+  assert.ok(USAGE_COMMAND.includes('--safe-mode'));
+  assert.equal(USAGE_COMMAND[USAGE_COMMAND.indexOf('--tools') + 1], '');
   let ran = 0;
   const run = guarded(() => ran++);
   for (const [program, args] of refused) {
@@ -1046,7 +1243,7 @@ test('queue.mjs start, a second start and stop, on a copy with a temporary queue
     pid = Number(/runner: process (\d+)/.exec(first.stdout)?.[1]);
     assert.ok(isAlive(pid));
     assert.match(first.stdout, /log: .*queue\.log/);
-    assert.match(first.stderr, /usage step of the statusline is not found/);
+    assert.match(first.stderr, /statusline has no usage step/);
     assert.match(queue('start').stdout, new RegExp(`already: process ${pid}`));
     const stopped = queue('stop');
     assert.match(stopped.stdout, /ended/, `${stopped.status} ${stopped.error} ${stopped.stderr}`);
