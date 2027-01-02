@@ -14,8 +14,9 @@ Prints each bead: description, design, acceptance criteria, notes, comments and
 linked beads. A closed linked bead shows as its id only. Of the lines
 "dispatched <time> <tool> session <id>" in the notes, only the last one shows.
 For all other output, run bd show <id>.
-Each bead prints as soon as it is read. If bd is too slow, the script names the
-ids that it did not read and exits with code 1.`;
+Each bead prints as soon as it is read. If there is no time left, the script
+names the ids that it did not read and exits with code 1. If bd cannot start,
+the script stops and exits with code 1.`;
 
 const TEXT = [
   ['description', 'Description'],
@@ -121,7 +122,7 @@ function runBd(args, timeout) {
   });
 }
 
-/** Reads one bead. Returns { bead }, { failed: true } or { slow: true }. */
+/** Reads one bead. Returns { bead }, { failed: true }, { slow: true } or { broken: true }. */
 function readBead(id, { run, err, left }) {
   const args = ['show', id, '--json', '--include-dependents', '--include-comments'];
   let result;
@@ -136,7 +137,7 @@ function readBead(id, { run, err, left }) {
   if (result.error?.code === 'ETIMEDOUT') return { slow: true };
   if (result.error) {
     err(`bead: could not run bd (${result.error.code})`);
-    return { failed: true };
+    return { broken: true };
   }
   // bd writes a missing id to stderr.
   if (result.stderr?.trim()) err(result.stderr.trim());
@@ -145,8 +146,13 @@ function readBead(id, { run, err, left }) {
     return { failed: true };
   }
   try {
-    const [bead] = JSON.parse(result.stdout);
+    const beads = JSON.parse(result.stdout);
+    const [bead] = beads;
     if (bead) return { bead };
+    if (Array.isArray(beads) && beads.length === 0) {
+      err(`bead: bd found no bead for ${id}.`);
+      return { failed: true };
+    }
   } catch {
     // The message below covers this.
   }
@@ -156,8 +162,8 @@ function readBead(id, { run, err, left }) {
 
 /**
  * Returns the exit code. Reads one bead in each call to bd and prints it at once.
- * So a slow or missing bead does not hide the others, and other sessions can take
- * the bd lock between two calls.
+ * So a slow bead does not hide the beads read before it, and a missing bead does
+ * not hide the others. Other sessions can take the bd lock between two calls.
  */
 export function main(
   ids,
@@ -173,16 +179,21 @@ export function main(
   let printed = 0;
   let code = 0;
   for (const [i, id] of ids.entries()) {
-    const { bead, slow } = readBead(id, { run, err, left });
+    const { bead, slow, broken } = readBead(id, { run, err, left });
     if (bead) {
       out(`${printed ? '\n' : ''}${formatBead(bead)}`);
       printed += 1;
       continue;
     }
     code = 1;
+    // If bd cannot start, it cannot start for the other ids.
+    if (broken) break;
     if (slow) {
       const rest = ids.slice(i).join(' ');
-      err(`bead: bd is too slow. Not read: ${rest}. Run node scripts/bead.mjs ${rest} again.`);
+      err(
+        `bead: no time left. Not read: ${rest}. Run node scripts/bead.mjs ${rest} again. ` +
+          `If it fails again, run bd show ${id} to see the problem.`,
+      );
       break;
     }
   }

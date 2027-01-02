@@ -2728,12 +2728,12 @@ prints every text field of each bead in full. It removes the padding, the titles
 of closed linked beads and the dispatch lines that a later one replaced. It runs
 `bd` read-only, with one call for each id. It prints each bead as soon as it
 reads it. `bd` calls of parallel sessions wait for one lock, so a read of many
-beads can be slow. Each call to `bd` has a timeout of 55 s, and the script tries
-a call that timed out one more time. All reads end in 110 s, which is less than
+beads can be slow. Each call to `bd` has a timeout of at most 55 s, and the
+script tries a call that timed out one more time. All reads end in 110 s, which is less than
 the default limit of the Bash tool. If there is not enough time, the script names
 the ids that it did not read and exits with code 1. It also exits with code 1 if
-it does not find an id, but it reads the other ids. It exits with code 2 for a
-flag.
+it does not find an id, but it reads the other ids. If `bd` cannot start, the
+script stops and exits with code 1. It exits with code 2 for a flag.
 [factory.md](factory.md#beads) has the rules for agents.
 
 ## Dispatch candidates

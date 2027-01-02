@@ -127,7 +127,8 @@ test('keeps the beads that it read and names the others when bd is slow', () => 
   assert.equal(seen.out.length, 1);
   assert.equal(
     seen.err.at(-1),
-    'bead: bd is too slow. Not read: y z. Run node scripts/bead.mjs y z again.',
+    'bead: no time left. Not read: y z. Run node scripts/bead.mjs y z again. ' +
+      'If it fails again, run bd show y to see the problem.',
   );
 });
 
@@ -143,6 +144,20 @@ test('gives a clear error when bd prints no JSON', () => {
   assert.equal(seen.code, 1);
   assert.deepEqual(seen.out, []);
   assert.match(seen.err[0], /^bead: bd did not print valid JSON\. Run bd show x /);
+});
+
+test('says that bd found no bead when the reply is an empty list', () => {
+  const seen = runSteps(['x'], [[{ status: 0, stdout: '[]', stderr: '' }]]);
+  assert.equal(seen.code, 1);
+  assert.deepEqual(seen.out, []);
+  assert.deepEqual(seen.err, ['bead: bd found no bead for x.']);
+});
+
+test('stops at the first id when bd cannot start', () => {
+  const seen = runSteps(['x', 'y'], [[{ error: { code: 'ENOENT' } }]]);
+  assert.equal(seen.code, 1);
+  assert.equal(seen.args.length, 1);
+  assert.deepEqual(seen.err, ['bead: could not run bd (ENOENT)']);
 });
 
 test('gives help and refuses a flag', () => {
