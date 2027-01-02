@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { show, showFocused } from './focus-in-view';
+import { show, showFocused, showMessage } from './focus-in-view';
 
 const NEAREST = { block: 'nearest', inline: 'nearest' };
 const START = { block: 'start', inline: 'nearest' };
@@ -115,6 +115,39 @@ describe('show', () => {
     const { input, calls } = mountChoice('radio', { card: 302, part: 300, cuts: false });
     show(input);
     expect(calls).toEqual([['card', NEAREST]]);
+  });
+});
+
+describe('showMessage', () => {
+  /** A text on a lesson page, which has the attribute of the pinned parts or does not. */
+  function mountText(pinned?: 'true' | 'false') {
+    const lesson = document.createElement('main');
+    if (pinned) lesson.setAttribute('data-pinned', pinned);
+    const part = document.createElement('div');
+    const text = document.createElement('p');
+    part.append(text);
+    lesson.append(part);
+    document.body.append(lesson);
+    const scroll = vi.spyOn(text, 'scrollIntoView').mockImplementation(() => {});
+    return { text, scroll };
+  }
+
+  it('brings the text into view with the smallest scroll while the bars are pinned', () => {
+    const { text, scroll } = mountText('true');
+    showMessage(text);
+    expect(scroll).toHaveBeenCalledExactlyOnceWith(NEAREST);
+  });
+
+  it('puts the text at the start of the window while nothing is pinned, so that the button below it shows', () => {
+    const { text, scroll } = mountText('false');
+    showMessage(text);
+    expect(scroll).toHaveBeenCalledExactlyOnceWith(START);
+  });
+
+  it('uses the smallest scroll on a page that has no pinned parts', () => {
+    const { text, scroll } = mountText();
+    showMessage(text);
+    expect(scroll).toHaveBeenCalledExactlyOnceWith(NEAREST);
   });
 });
 

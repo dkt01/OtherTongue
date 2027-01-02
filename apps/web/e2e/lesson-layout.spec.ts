@@ -125,6 +125,79 @@ for (const [name, textSize, viewport] of [
   });
 }
 
+// The notice of "Quiz letters as names" takes the place of the first step that shows letters. It is
+// a task page too: its header and its action bar with the 2 answers are the pinned parts. With a
+// failed save, the banner counts too.
+for (const [name, textSize, viewport, failedSave] of [
+  ...RUNS.map((run) => [...run, false] as const),
+  ...RUNS.map((run) => [...run, true] as const),
+  ['a wide window', '100%', { width: 1280, height: 800 }, true],
+] as const) {
+  const save = failedSave ? ', with a failed save' : '';
+  test(`${name}: on the letter names notice at ${textSize} text and ${viewport.width} by ${viewport.height} px, no part covers the control that has the focus${save}`, async ({
+    page,
+  }) => {
+    test.setTimeout(Math.max(test.info().timeout, 120_000));
+    await page.setViewportSize(viewport);
+    await openLesson(page, { data: { ...fixture, draft: true }, notice: true });
+    await page.evaluate((size) => (document.documentElement.style.fontSize = size), textSize);
+    await expect(button(page, 'Start lesson')).toBeVisible();
+    if (failedSave) {
+      // Each save fails, as on a full disk.
+      await page.evaluate(() => {
+        window.otEventLog!.appendEvent = () => Promise.reject(new Error('full'));
+      });
+    }
+    await press(page, 'Start lesson');
+    await expect(heading(page)).toHaveText('Learn letters by name?');
+    await expect(heading(page)).toBeFocused();
+    const banner = page.getByRole('alert').filter({ hasText: 'could not be saved' });
+    if (failedSave) await expect(banner).toBeVisible();
+
+    // The controls above the heading: the button of the banner, and the close button.
+    for (const above of failedSave ? ['Save again', 'Leave lesson'] : ['Leave lesson']) {
+      await button(page, above).focus();
+      await measured(page);
+      const onControl = await look(page);
+      expect(onControl.problem, above).toBeNull();
+      expect(onControl.free, above).toBeGreaterThanOrEqual(0.5);
+    }
+    // Then each control below it. "Report a problem" is the last control of the part that
+    // scrolls, and the 2 answers are in the action bar.
+    expect(await walk(page, 0.5)).toEqual([
+      'BUTTON Report a problem',
+      'BUTTON Use letter names',
+      'BUTTON Keep letters',
+    ]);
+
+    if (name === 'run 1' && !failedSave) {
+      // A short phone at 100% text keeps its bars: the action bar is at the bottom edge, and the
+      // document does not scroll.
+      await expect(main(page)).toHaveAttribute('data-pinned', 'true');
+      const edge = await bar(page).evaluate((element) => element.getBoundingClientRect().bottom);
+      expect(Math.abs(edge - viewport.height)).toBeLessThan(1);
+      const height = await page.evaluate(() => document.documentElement.scrollHeight);
+      expect(height).toBe(viewport.height);
+    }
+    if (name === 'run 3') {
+      // At 200% text, the bars take more than 50% of the height, so nothing is pinned.
+      await expect(main(page)).toHaveAttribute('data-pinned', 'false');
+    }
+    if (name === 'a wide window') {
+      // With room, the banner stays in view with the bars.
+      await expect(main(page)).toHaveAttribute('data-pinned', 'true');
+      await expect(banner).toBeInViewport({ ratio: 1 });
+    }
+
+    // An answer leads to the step, which has its own pinned parts.
+    await press(page, 'Keep letters');
+    await expect(heading(page)).toHaveText('New words');
+    await expect(heading(page)).toBeFocused();
+    await measured(page);
+    expect((await look(page)).problem).toBeNull();
+  });
+}
+
 // --- The text that asks again, on a step with the Telugu keyboard ---------------------------
 
 /**

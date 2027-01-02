@@ -461,13 +461,6 @@
   margin-bottom: var(--c-space-3);
 }
 
-/* Outside the column: the end screen and the letter names notice. */
-.lesson > .draft-banner {
-  align-self: center;
-  width: min(100% - 2 * var(--c-space-4), var(--c-layout-width-task));
-  margin-block: var(--c-space-2);
-}
-
 /* --- Content -------------------------------------------------------------------------------- */
 
 /*

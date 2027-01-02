@@ -5,12 +5,15 @@
  * edge of the part that scrolls, with a pinned bar beside it, can cut a part of the control. The
  * same applies to an edge of the window and to the keyboard panel.
  *
- * The lesson player uses this module on each of its screens: the lesson start, each step and the
- * lesson end. It loads with the lesson, not with the app shell. The pages with the place bar have
- * a handler of their own for their `main` part (`reveal` in src/lib/path/PageShell.svelte).
+ * The lesson player uses this module on each of its screens: the lesson start, the letter names
+ * notice, each step and the lesson end. It loads with the lesson, not with the app shell. The pages
+ * with the place bar have a handler of their own for their `main` part (`reveal` in
+ * src/lib/path/PageShell.svelte).
  */
+import { PINNED_ATTRIBUTE } from '../layout/pinned';
 
 const NEAREST = { block: 'nearest', inline: 'nearest' } as const;
+const START = { block: 'start', inline: 'nearest' } as const;
 
 /**
  * The box that shows a control to the learner. For a radio button or a checkbox in a label, this
@@ -51,8 +54,28 @@ export function show(control: Element): void {
   const box = boxOf(control);
   box.scrollIntoView(NEAREST);
   if (box === control || !higherThanView(box)) return;
-  box.scrollIntoView({ block: 'start', inline: 'nearest' });
+  box.scrollIntoView(START);
   control.scrollIntoView(NEAREST);
+}
+
+/**
+ * Brings a text that comes after a press into view: the alert of the letter names notice. The
+ * button that the learner pressed is in the action bar, below the text. It keeps the focus, so it
+ * must stay in view too.
+ *
+ * - While the bars are pinned, the action bar stays in view. The text comes into view with the
+ *   smallest scroll of the part that scrolls (`show`).
+ * - While nothing is pinned, the document scrolls. The smallest scroll can put the text at the
+ *   bottom edge of the window, and the button is then below that edge. So the start of the text
+ *   goes to the start of the window, and all that is below the text shows as far as the window has
+ *   room. The browser stops at the end of the document, so a button that is in view with the text
+ *   does not move more than it must. If the text and the button do not fit together, the text
+ *   shows.
+ */
+export function showMessage(text: Element): void {
+  const pinned = text.closest(`[${PINNED_ATTRIBUTE}]`)?.getAttribute(PINNED_ATTRIBUTE) !== 'false';
+  if (pinned) show(text);
+  else text.scrollIntoView(START);
 }
 
 /**
