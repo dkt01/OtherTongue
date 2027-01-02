@@ -191,6 +191,12 @@ function classify(ctx, entry, facts, sources) {
     (record.result === 'ready' ? prReady(record, entry, sources) : phase !== 'old');
   const prompt = listed?.waitingFor ? `: ${oneLine(listed.waitingFor)}` : '';
   if (usable) return byRecord(record, prompt);
+  // A finished session can be `blocked` before it is quiet. It asks the human
+  // nothing, so the entry is not `waiting` while its record waits for quiet.
+  if (record?.result === 'ready' && prReady(record, entry, sources)) {
+    const signal = `result record ready, PR #${record.pr}, and the session is not quiet yet`;
+    return entry.state === 'waiting' ? { signal, to: 'running', reason: null } : null;
+  }
   const blocked = seen.blocked >= BLOCKED_PASSES;
   if (blocked || (entry.state === 'waiting' && gone)) {
     return {
