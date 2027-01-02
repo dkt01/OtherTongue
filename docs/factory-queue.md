@@ -92,7 +92,7 @@ If the process list is unknown or the lock is not readable, do not replace the l
 | `buildFilesRemoved` | `true` after park removed build files. The next launch prompt says so. |
 | `marked` | The closed PR or the request for changes that already made the entry `failed` (section 7) |
 
-These values are only in the memory of the runner: the 10 minutes, the 180 minutes, each count of 2 passes, and the count for "Broken tool" (section 6). After a restart they begin at 0, so the runner acts later, not earlier. The memory also has the state of the primary checkout, and the beads that the runner cleaned up or reported. A new runner fetches `origin` before its first start. It can run the cleanup script for a bead again, and it logs each kept bead again. All other facts that it needs are in the entry or in `bd`.
+These values are only in the memory of the runner: the 10 minutes, the stall time, each count of 2 passes, and the count for "Broken tool" (section 6). After a restart they begin at 0, so the runner acts later, not earlier. The memory also has the state of the primary checkout, and the beads that the runner cleaned up or reported. A new runner fetches `origin` before its first start. It can run the cleanup script for a bead again, and it logs each kept bead again. All other facts that it needs are in the entry or in `bd`.
 
 ## 4. Commands
 
@@ -230,7 +230,7 @@ An escalated PR is a `question`. A new record replaces all keys. Old notes stay.
 The runner uses a record only if all of these are true:
 
 - `result_session` is the session of the entry.
-- The session is quiet (below). A `ready` or `stopped` record can also be used when the session is stalled, so a session that stays `busy` ends.
+- The session is quiet (below). A `ready` or `stopped` record can also be used when the session is stalled, so a session that stays `busy` with no change ends.
 - For `ready`: `result_pr` is a PR from the branch of the bead, and that PR has the label `ready for human`.
 - For `question` and `stopped`: the entry field `record` is not `old`.
 
@@ -258,7 +258,7 @@ Use the first row that applies. The first row is for an entry in any state (sect
 | **Waiting** | Record `question`. Or state `blocked` and not `busy` in 2 passes. Or the entry is `waiting` and its session has no `pid` or is lost. | `waiting`. `reason` has `waitingFor`, for example `permission prompt`. Section 8 says when it stops. |
 | **Usage limit** | No record, the session is quiet or lost, the state is not `working` or `blocked`, and a window is at 100% (the last real reading, until its reset time) | Stop the session. `queued` at the front with `resume`. No try is counted. |
 | **Failed** | No record, and the session is lost. Or no record, and the session is quiet with one of these: no `pid` and not `blocked`, state `failed` or `stopped`, or state `done` with 0 background tasks. | New try |
-| **Stalled** | No record, not `blocked`, and no change for 180 minutes | New try |
+| **Stalled** | No record, not `blocked`, and no change for the stall limit (180 or 360 minutes, "Stall limit" below) | New try |
 | **Running** | None of these | none |
 
 A `waiting` entry goes back to `running` when a pass sees its session `busy`.
@@ -273,14 +273,19 @@ A `waiting` entry goes back to `running` when a pass sees its session `busy`.
 
 **Broken tool.** If the sessions of 3 different beads in a row are lost, or end or wait with no record, set `paused` and give the reason. A usage limit does not count. A record from any session, and the command `resume`, set this count to 0.
 
-**Stall limit.** Each of these is a change:
+**Stall limit.** The limit is 180 minutes with no change. It is 360 minutes while `inFlight.kinds` in `state.json` has `local_bash`, which shows a background command. Each of these is a change:
 
 - a new `state` or `status` of the session
 - an update of the bead
 - a new tip of the bead branch (the `HEAD` of its worktree in `git worktree list`)
 - a change of the checks of the PR
+- a write to the transcript of the session or of one of its subagents
 
-A comment or another edit of the PR is not a change. The limit is long because a subagent, a gate or a CI wait can show no change. Each pass adds at most 5 minutes to the stall time and to the 10 minutes of "Quiet". So the time when the computer sleeps does not count.
+A comment or another edit of the PR is not a change. The runner expects that a subagent that works writes its transcript. Claude Code does not document this.
+
+The limits are long because a long command, a CI wait or a wait for a gate slot can show no change. A background command has an upper limit too, because it can hang. Also, the list of tasks can be old. A session that loops and writes its transcript is never stalled. The human must stop it with `claude stop <id>`.
+
+Each pass adds at most 5 minutes to the stall time and to the 10 minutes of "Quiet". So the time when the computer sleeps does not count.
 
 ### Documented and undocumented signals
 
@@ -289,6 +294,8 @@ A comment or another edit of the PR is not a change. The limit is long because a
 | `state`, `status`, `pid`, `waitingFor`, `id`, `sessionId`, `name`, `cwd` of `claude agents --json`. `--all` adds the completed background sessions. | Documented (`claude agents --help`, 2.1.358, has both options). `done` means only that the last turn finished. | No start, no stop and no removal |
 | Short id in the output of `claude --bg` | Documented | Find the session by its name |
 | `inFlight.tasks` in `jobs/<id>/state.json` of the Claude folder (`CLAUDE_CONFIG_DIR`, else `~/.claude`): the number of background tasks | Undocumented. The docs say that the file is not a stable interface. | A `done` session with a `pid` is not "Failed". It gets the stall limit. |
+| `linkScanPath` in the same file: the path of the transcript. The runner reads the write time of that file. It also reads those of the `.jsonl` files in `<transcript path without .jsonl>/subagents`, also in its subfolders. It does not read their text. | Undocumented | The work of a subagent is not a change, so a long build can be stalled. |
+| `inFlight.kinds` in the same file: the kinds of the background tasks. `local_bash` is a background command. | Undocumented | The stall limit is 180 minutes, also with a background command. |
 
 A session at a usage limit has no documented signal of its own. If it shows `blocked`, it is `waiting`. If the reader does not show 100%, its end counts as a try.
 

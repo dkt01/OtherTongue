@@ -9,6 +9,7 @@ import {
   readFileSync,
   renameSync,
   rmSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -1440,17 +1441,21 @@ const SUBAGENT_WAIT = {
 };
 
 test('a long gate, a CI wait and a subagent wait under the limit are not stalled', async () => {
-  for (const { session, inFlight } of [LONG_GATE, CI_WAIT, SUBAGENT_WAIT]) {
+  const cases = [
+    [LONG_GATE, 360],
+    [CI_WAIT, 360],
+    [SUBAGENT_WAIT, 180],
+  ];
+  for (const [{ session, inFlight }, limit] of cases) {
     const q = running(session);
     q.world.jobs.cccccccc = { inFlight };
-    await q.wait(170);
+    await q.wait(limit - 10);
     assert.equal(q.entry('a').state, 'running');
     assert.deepEqual(q.stops(), []);
-    // The limit: no change for 180 minutes.
     await q.wait(12);
     assert.deepEqual(q.stops(), ['cccccccc']);
     assert.equal(q.entry('a').tries, 1);
-    assert.ok(q.logged.some((r) => r.signal === 'no change for 180 minutes'));
+    assert.ok(q.logged.some((r) => r.signal === `no change for ${limit} minutes`));
   }
 });
 
@@ -1475,6 +1480,48 @@ test('each change starts the stall time again, and sleep time does not count', a
   asleep.world.now += 10 * 3_600_000;
   await asleep.pass();
   assert.deepEqual(asleep.stops(), []);
+});
+
+/** A session with real transcript files. `touch` sets the write time of one. */
+function transcripts() {
+  const folder = temporary();
+  const q = running(SUBAGENT_WAIT.session);
+  const linkScanPath = join(folder, 's.jsonl');
+  q.world.jobs.cccccccc = { inFlight: SUBAGENT_WAIT.inFlight, linkScanPath };
+  const touch = (name, seconds) => {
+    const file = join(folder, name);
+    mkdirSync(join(file, '..'), { recursive: true });
+    writeFileSync(file, '');
+    utimesSync(file, seconds, seconds);
+  };
+  touch('s.jsonl', 1);
+  return { q, touch };
+}
+
+test('a write to a transcript of the session or of a subagent starts the stall time again', async () => {
+  const files = ['s.jsonl', 's/subagents/agent-1.jsonl', 's/subagents/workflows/w/agent-2.jsonl'];
+  for (const file of files) {
+    const { q, touch } = transcripts();
+    touch(file, 1);
+    for (let n = 2; n < 5; n++) {
+      await q.wait(120);
+      touch(file, n);
+    }
+    await q.wait(170);
+    assert.deepEqual(q.stops(), [], file);
+    // With no more writes, the session is stalled.
+    await q.wait(20);
+    assert.deepEqual(q.stops(), ['cccccccc'], file);
+  }
+});
+
+test('a write to another file in the subagents folder does not start the stall time again', async () => {
+  const { q, touch } = transcripts();
+  touch('s/subagents/agent-1.meta.json', 1);
+  await q.wait(120);
+  touch('s/subagents/agent-1.meta.json', 2);
+  await q.wait(70);
+  assert.deepEqual(q.stops(), ['cccccccc']);
 });
 
 test('a failed session is stopped, keeps its worktree and resumes, then the entry fails', async () => {
