@@ -1,7 +1,6 @@
 /**
  * The move of guest progress into an account (docs/specs/guest-mode.md section 3, and section 4,
- * rule 3). The sign-in state loads this
- * module when it needs it.
+ * rule 3). The sign-in state loads this module when it needs it.
  */
 import { notifyAppended, setEventLogUser, withTimeout } from '../events/log';
 import { uuidv4 } from '../events/uuid';
@@ -45,7 +44,7 @@ const warn = (text: string) => (error: unknown) => console.warn(`auth: ${text}`,
 /** True if the row of the guest is still as the tab knows it ("One at a time"). */
 function hasRow(
   state: DeviceState,
-  accountId: string,
+  accountId: string | null,
   { guestId, row }: Pick<GuestQuestion, 'guestId' | 'row'>,
 ): boolean {
   if (row === 'current') return state.guestId === guestId;
@@ -71,12 +70,12 @@ async function copy(
     return 'failed';
   }
   try {
-    const moved = await device.write({
+    const ended = await device.write({
       endMoves: [guestId],
       cleanUp: [{ userId: guestId, keepUnsent: false }],
       expect: { userId: accountId, move: guestId },
     });
-    return moved ? 'done' : 'outdated';
+    return ended ? 'done' : 'outdated';
   } catch (error) {
     warn('cannot end the move')(error);
     return 'done';
@@ -93,7 +92,9 @@ async function addLocked(
 ): Promise<AddResult> {
   const { guestId, row } = question;
   try {
-    if (!hasRow(await deps.device.read(), accountId, question)) return 'outdated';
+    const now = await deps.device.read();
+    // After a sign-out in another tab, a copy would make the database of the account again.
+    if (now.userId !== accountId || !hasRow(now, accountId, question)) return 'outdated';
     if (row === 'current') {
       const stored = await deps.device.write({
         guestId: null,
@@ -114,7 +115,7 @@ interface Found {
   guestId: string | null;
   question: GuestQuestion | null;
   /** Events went to the account. */
-  moved: boolean;
+  added: boolean;
   /** A guest database went on the clean-up list. */
   due: boolean;
 }
@@ -137,7 +138,7 @@ async function checkLocked(
   const users = dataOf(deps);
   const now = await device.read();
   if (now.userId !== accountId) return 'outdated';
-  let moved = false;
+  let added = false;
   let due = false;
   let stuck: string | undefined;
   const moves = now.moves.filter((move) => move.accountId === accountId).sort(oldestFirst);
@@ -146,7 +147,7 @@ async function checkLocked(
     const result = await copy(deps, accountId, guestId);
     if (result === 'outdated') return 'outdated';
     if (result === 'failed') stuck ??= guestId;
-    else moved = due = true;
+    else added = due = true;
   }
 
   let guestId = now.guestId;
@@ -184,8 +185,13 @@ async function checkLocked(
   } else if (current !== undefined) {
     question = { guestId: guestId!, row: 'current', counts: current, failed: false };
   }
-  return { guestId, question, moved, due };
+  return { guestId, question, added, due };
 }
+
+/** What a sign-out changes on the device, besides the user. */
+export type SignOutChange = Pick<DeviceChange, 'expect' | 'guestId' | 'endMoves'> & {
+  cleanUp?: CleanUp[];
+};
 
 /** What the actions read and change in the sign-in state (auth.svelte.ts). */
 export interface GuestHost extends MoveDeps {
@@ -199,16 +205,28 @@ export interface GuestHost extends MoveDeps {
   moved?: (userId: string) => void;
   outdated(): void;
   cleanUp(): Promise<void>;
-  saveSignOut(
-    current: CurrentUser,
-    change: Pick<DeviceChange, 'expect' | 'guestId' | 'endMoves'> & { cleanUp?: CleanUp[] },
-  ): Promise<boolean>;
+  saveSignOut(current: CurrentUser, change: SignOutChange): Promise<boolean>;
   /** The state after a saved sign-out. */
   leave(): Promise<void>;
   checkGuest(skip?: string): Promise<void>;
 }
 
+/** One run at a time: a second press gets the answer of the first one. */
+function once<A extends unknown[], T>(run: (...args: A) => Promise<T>) {
+  let running: Promise<T> | undefined;
+  return (...args: A) => (running ??= run(...args).finally(() => (running = undefined)));
+}
+
+const made = new WeakMap<GuestHost, ReturnType<typeof makeActions>>();
+
+/** One set of actions for each sign-in state, so that `once` holds for all its calls. */
 export function guestActions(host: GuestHost) {
+  const actions = made.get(host) ?? makeActions(host);
+  made.set(host, actions);
+  return actions;
+}
+
+function makeActions(host: GuestHost) {
   const { device } = host;
   const users = dataOf(host);
   const useGuestLog = (id: string) => setEventLogUser(id, { guest: true });
@@ -235,7 +253,7 @@ export function guestActions(host: GuestHost) {
       // A sign-in can end during the wait for the lock. Then the log is that of the user.
       const now = await withTimeout(device.read());
       const kept = now.userId === expect.userId;
-      if (!kept || !hasRow(now, now.userId ?? '', { guestId: id, row })) {
+      if (!kept || !hasRow(now, now.userId, { guestId: id, row })) {
         host.outdated();
         return false;
       }
@@ -278,7 +296,7 @@ export function guestActions(host: GuestHost) {
     void host.checkGuest(id);
   }
 
-  return {
+  const actions = {
     /**
      * A guest that waits for another account goes away after 18 months (guest-mode.md section 4,
      * rule 3). It goes on the clean-up list, for the pass of the clean-up that runs.
@@ -333,8 +351,8 @@ export function guestActions(host: GuestHost) {
     },
 
     async finishEndedGuest(): Promise<void> {
-      await withGuestLock(finishEndedLocked).catch(warn('cannot end the discard'));
-      await host.cleanUp();
+      // No clean-up here: the start and the sign-out run one after this, and no screen waits.
+      await withGuestLock(finishEndedLocked);
     },
 
     /** The check of `checkGuest`. A change of the user during the check drops its result. */
@@ -346,7 +364,7 @@ export function guestActions(host: GuestHost) {
       if (found === 'outdated') return host.outdated();
       host.guestId = found.guestId;
       host.question = found.question;
-      if (found.moved) moved(asked);
+      if (found.added) moved(asked);
       if (found.due) await host.cleanUp();
     },
 
@@ -441,8 +459,16 @@ export function guestActions(host: GuestHost) {
           cleanUp: mine.map((id) => ({ userId: id, keepUnsent: false })),
         });
       });
-      // The clean-up of `leave` also deletes a guest that the line above discarded.
+      // The clean-up of `leave` also deletes a guest that `finishEndedLocked` discarded.
       if (saved) await host.leave();
     },
+  };
+  const { start, add, discard, signOut } = actions;
+  return {
+    ...actions,
+    start: once(start),
+    add: once(add),
+    discard: once(discard),
+    signOut: once(signOut),
   };
 }

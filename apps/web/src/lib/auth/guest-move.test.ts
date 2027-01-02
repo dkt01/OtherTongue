@@ -94,9 +94,12 @@ function setup(routes: Partial<AuthApi> = {}, { users = {}, device = realDevice 
 async function started(...args: Parameters<typeof setup>) {
   const page = setup(...args);
   await page.auth.start();
-  await page.auth.checkGuest();
+  await checked(page.auth);
   return page;
 }
+
+/** Waits for a check that the app started itself. */
+const checked = (auth: Auth) => vi.waitFor(() => expect(auth.checkingGuest).toBe(false));
 
 /** A page load after this one: nothing stays in memory. */
 async function restart(...args: Parameters<typeof setup>) {
@@ -335,6 +338,28 @@ describe('a discard that did not end', () => {
 });
 
 describe('"add"', () => {
+  it('runs once for 2 presses, with no new load', async () => {
+    const { auth, reload, question } = await waiting();
+    const presses = [auth.addGuest(question), auth.addGuest(question)];
+    expect(await Promise.all(presses)).toEqual(['added', 'added']);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('copies nothing after a sign-out in another tab', async () => {
+    quiet();
+    const copyGuestEvents = vi.fn(noSpace);
+    const one = await waiting({}, { users: { copyGuestEvents } });
+    await one.auth.addGuest(one.question);
+    const asked = one.auth.guestQuestion!;
+    const two = await restart({}, { users: { copyGuestEvents } });
+    expect(await two.auth.signOut()).toBe(true);
+    copyGuestEvents.mockImplementation(guestData.copyGuestEvents as () => Promise<never>);
+    expect(await one.auth.addGuest(asked)).toBe('outdated');
+    expect(one.reload).toHaveBeenCalled();
+    expect(await userDbs()).toEqual([userDbName(one.id)]);
+    expect((await readDevice()).moves).toHaveLength(1);
+  });
+
   it('moves each event one time, and only `userId` changes (case 19)', async () => {
     const { auth, id, question, moved, announce } = await waiting();
     const before = (await stored(id)).events;
@@ -579,7 +604,7 @@ describe('2 tabs with the question', () => {
     const { one, two } = await tabs();
     await one.auth.discardGuest();
     two.auth.hear('guest');
-    await two.auth.checkGuest();
+    await checked(two.auth);
     expect([two.auth.guestQuestion, two.auth.guestId]).toEqual([null, null]);
     expect(two.reload).not.toHaveBeenCalled();
   });
@@ -732,6 +757,20 @@ describe('"Sign out" on the question', () => {
       space: () => (full = false),
     };
   }
+
+  it('runs once for 2 presses, with no new load', async () => {
+    const { auth, reload, question } = await waiting();
+    const presses = [auth.signOutFromQuestion(question), auth.signOutFromQuestion(question)];
+    expect(await Promise.all(presses)).toEqual([true, true]);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('does not keep the lock for a log that does not close', async () => {
+    quiet();
+    const { auth, question } = await waiting();
+    vi.spyOn(getEventLog(), 'close').mockReturnValue(new Promise(() => {}));
+    expect(await auth.signOutFromQuestion(question)).toBe(true);
+  }, 15_000);
 
   it('gives the guest again and sends nothing of it (cases 42 and 44)', async () => {
     const { auth, api, id, question } = await waiting();
@@ -898,6 +937,54 @@ describe('"Sign out" on the question', () => {
     expect(two.reload).toHaveBeenCalled();
     expect(await readDevice()).toMatchObject({ userId: null, guestId: one.id, moves: [] });
     expect((await stored(one.id)).events).toHaveLength(1);
+  });
+});
+
+describe('code of the guest that does not load', () => {
+  afterEach(() => void vi.doUnmock('./guest-move'));
+
+  const unload = () => {
+    quiet();
+    vi.doMock('./guest-move', () => {
+      throw new Error('no chunk');
+    });
+  };
+
+  it('gives each function its failure value', async () => {
+    const { auth, question } = await waiting();
+    unload();
+    expect(await auth.addGuest(question)).toBe('failed');
+    expect(auth.guestQuestion?.failed).toBe(true);
+    expect(await auth.discardGuest(question)).toBe(false);
+    expect(await auth.signOutFromQuestion(question)).toBe(false);
+    await auth.accountDeleted(A);
+    expect(signedIn(auth)).toEqual(['signedIn', A]);
+    await auth.checkGuest();
+  });
+
+  it('starts no guest, and does not stop a start or a sign-out', async () => {
+    const { id } = await guest();
+    unload();
+    const { auth } = await restart();
+    expect([auth.status, auth.guestId]).toEqual(['guest', id]);
+    await auth.signIn('Asha', 'pw');
+    expect(await auth.signOut()).toBe(true);
+    await vi.waitFor(async () => expect(await userDbs()).not.toContain(userDbName(A)));
+    await writeDevice({ guestId: null });
+    const next = await restart();
+    expect(await next.auth.startGuest()).toBe(false);
+  });
+
+  it('does not stop the other clean-ups', async () => {
+    const since = '2027-01-01T00:00:00.000Z';
+    await writeDevice({
+      move: { guestId: 'waits', accountId: A, since },
+      cleanUp: [{ userId: 'earlier', keepUnsent: false }],
+    });
+    await userData.createGuest('earlier');
+    unload();
+    await restart();
+    await vi.waitFor(async () => expect(await userDbs()).toEqual([]));
   });
 });
 

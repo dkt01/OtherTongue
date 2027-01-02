@@ -16,19 +16,10 @@ import type {
   SignupRequest,
 } from '../api/client';
 import { authApi, failed, type AuthApi, type Failure, type Result } from './api';
-import {
-  readDevice,
-  tooOld,
-  utcNow,
-  writeDevice,
-  type CleanUp,
-  type DeviceChange,
-  type DeviceStore,
-  type Move,
-} from './device';
+import { readDevice, tooOld, utcNow, writeDevice, type DeviceStore, type Move } from './device';
 import type * as GuestData from './guest-data';
 import { withGuestLock } from './guest-lock';
-import type { GuestHost, GuestQuestion } from './guest-move';
+import type { GuestHost, GuestQuestion, SignOutChange } from './guest-move';
 import { heldReview } from './review-unsent';
 import { userData, type UserData } from './user-data';
 
@@ -100,9 +91,6 @@ export function createAuth({ api, device, users, announce, reload, moved }: Auth
   let wait = RETRY_MS;
   /** One clean-up of earlier users at a time. */
   let cleaning = Promise.resolve();
-  /** The start and the discard of a guest that run now. A second press gets the same answer. */
-  let starting: Promise<boolean> | undefined;
-  let discarding: Promise<boolean> | undefined;
   /** The question about guest progress, for a signed-in user. */
   let question = $state.raw<GuestQuestion | null>(null);
   /** The number of checks of the guest that run. */
@@ -187,7 +175,8 @@ export function createAuth({ api, device, users, announce, reload, moved }: Auth
   async function cleanNow(warn: (error: unknown) => void) {
     let state = await device.read();
     if (state.moves.length) {
-      await (await actions()).endOldMoves(state, warn);
+      // With no code of the guest, the other clean-ups run all the same.
+      await withActions((guest) => guest.endOldMoves(state, warn), undefined);
       state = await device.read();
     }
     const { userId, guestId: deviceGuestId, cleanUps, waiting } = state;
@@ -424,12 +413,7 @@ export function createAuth({ api, device, users, announce, reload, moved }: Auth
    * `currentGuestId`, the new ID is on the clean-up list. Thus the app deletes the database after a
    * failure or a close between the two steps. False: there is no new guest.
    */
-  function startGuest(): Promise<boolean> {
-    starting ??= actions()
-      .then((guest) => guest.start())
-      .finally(() => (starting = undefined));
-    return starting;
-  }
+  const startGuest = () => withActions((guest) => guest.start(), false);
 
   /** What the lazy module of the guest reads and changes here. */
   const host: GuestHost = {
@@ -467,10 +451,24 @@ export function createAuth({ api, device, users, announce, reload, moved }: Auth
   };
   // The code of the guest is not in the initial load, which has a size limit.
   const actions = async () => (await import('./guest-move')).guestActions(host);
+  type Actions = Awaited<ReturnType<typeof actions>>;
+
+  /**
+   * `failure`: the code of the guest did not load, or the action threw. After an `answer`, the
+   * question then shows with an error.
+   */
+  const withActions = <T>(work: (guest: Actions) => Promise<T>, failure: T, answer = false) =>
+    actions()
+      .then(work)
+      .catch((error: unknown) => {
+        console.warn('auth: guest failed', error);
+        if (answer) question &&= { ...question, failed: true };
+        return failure;
+      });
 
   /** Completes a discard that did not end, before a start with no user and before a sign-out. */
   const finishEndedGuest = async () => {
-    if (guestId) await (await actions()).finishEndedGuest();
+    if (guestId) await withActions((guest) => guest.finishEndedGuest(), undefined);
   };
 
   /**
@@ -480,8 +478,7 @@ export function createAuth({ api, device, users, announce, reload, moved }: Auth
   function checkGuest(skip?: string): Promise<void> {
     checking += 1;
     checks = checks
-      .then(async () => (await actions()).check(skip))
-      .catch((error: unknown) => console.warn('auth: cannot check the guest', error))
+      .then(() => withActions((guest) => guest.check(skip), undefined))
       .finally(() => (checking -= 1));
     return checks;
   }
@@ -490,19 +487,16 @@ export function createAuth({ api, device, users, announce, reload, moved }: Auth
    * The answer "add". `'added'`: the account has the progress. `'failed'`: the question shows with
    * an error. `'outdated'`: nothing changed, and the state loads again.
    */
-  const addGuest = async (asked: GuestQuestion) => (await actions()).add(asked);
+  const addGuest = (asked: GuestQuestion) =>
+    withActions((guest) => guest.add(asked), 'failed' as const, true);
 
   /**
    * Discards a guest and its data (guest-mode.md sections 3 and 4): the answer "discard", and
    * "Delete my progress". The database goes on the clean-up list, so a failed delete is tried
    * again. False: nothing changed.
    */
-  function discardGuest(asked: GuestQuestion | null = question): Promise<boolean> {
-    discarding ??= actions()
-      .then((guest) => guest.discard(asked))
-      .finally(() => (discarding = undefined));
-    return discarding;
-  }
+  const discardGuest = (asked: GuestQuestion | null = question) =>
+    withActions((guest) => guest.discard(asked), false, true);
 
   /** The number of unsynced changes, or `null` if the app cannot read it. */
   async function unsynced(): Promise<number | null> {
@@ -517,12 +511,10 @@ export function createAuth({ api, device, users, announce, reload, moved }: Auth
    * Saves the sign-out of `current`, with the other changes of `change`. The log of the user
    * closes first, and opens again if nothing is saved.
    */
-  async function saveSignOut(
-    current: CurrentUser,
-    change: Pick<DeviceChange, 'expect' | 'guestId' | 'endMoves'> & { cleanUp?: CleanUp[] },
-  ): Promise<boolean> {
+  async function saveSignOut(current: CurrentUser, change: SignOutChange): Promise<boolean> {
     try {
-      await setEventLogUser(null);
+      // The caller can hold the lock of the guest, which a slow close must not keep.
+      await withTimeout(setEventLogUser(null)).catch(() => undefined);
       const saved = await device.write({
         ...change,
         userId: null,
@@ -579,7 +571,8 @@ export function createAuth({ api, device, users, announce, reload, moved }: Auth
    * sends nothing of it. After a failed copy, it cancels the "add". False: the person stays signed
    * in.
    */
-  const signOutFromQuestion = async (asked: GuestQuestion) => (await actions()).signOut(asked);
+  const signOutFromQuestion = (asked: GuestQuestion) =>
+    withActions((guest) => guest.signOut(asked), false, true);
 
   /**
    * The server deleted the account (HTTP 410): the data of this user goes away (ADR-0002,
@@ -588,7 +581,8 @@ export function createAuth({ api, device, users, announce, reload, moved }: Auth
    */
   async function accountDeleted(userId: string): Promise<void> {
     if (user?.userId !== userId) return;
-    await (await actions()).deleteAccount(userId);
+    // After a failure, the account stays as it is: the next `410` tries again.
+    await withActions((guest) => guest.deleteAccount(userId), undefined);
   }
 
   /**
