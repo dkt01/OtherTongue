@@ -68,7 +68,7 @@ Use each term for one thing only. Do not use a second word for the same thing. T
 | in a row | The streak: the count of the practice days in a row, up to today. The words follow the number, and the number follows the days practiced: "12 days practiced", then "5 in a row". A sentence that explains the count says "the days in a row" | streak, day streak, Day 1, consecutive days, chain |
 | sign in, sign out, create an account | The account actions | log in, log out, register, sign up |
 | without an account | The use of the app by a person who has no account. The documents say "guest", and the app never shows that word ([texts](#texts-of-guest-mode)) | guest, anonymous, local mode |
-| This device | The place of the progress of a person with no account | Local, offline (for this) |
+| This device | The place of the progress of a person with no account. It is also the name of the [Settings group](components/content.md#settings-group) for the settings of the device | Local, offline (for this) |
 | add, discard | The 2 answers of the question about progress that is not in an account | merge, import, keep, remove |
 | Delete my progress | The action that removes the progress of a person with no account | Reset, Clear, Erase |
 
@@ -287,17 +287,21 @@ The first page has the `h1` "Welcome". Its page title is not "Welcome", because 
 | "Add" with no network, also | "You are offline. The app sends it when you are online again." |
 | Answer "discard" | "Discard it". "The app deletes this progress from this device. Nothing goes to our server. You cannot undo this." |
 | Link to the privacy note | "Your data in Alpha 1 (privacy note)" |
+| Answer "discard" after a failed copy | "Discard it". "The app deletes this progress from this device. You cannot undo this." |
+| A next question: the line below the title | "This is different progress. This device has more than one set of progress that is not in an account." |
 | Hint above "Continue" | "Nothing changes before you press “Continue”." |
 | Button | "Continue" |
 | No answer selected | "Choose an answer." |
 | Busy | "Adding…", "Discarding…", "Signing out…" |
 | Hint of "Sign out" | "Wrong account? If you sign out, the app removes the data of **ravi** from this device. The progress that is not in an account stays here." |
 | Button | "Sign out" |
+| Sending, before the sign-out | "Sending your Review answers…" |
+| After the sign-out: the line below the title of the page | "You are signed out. The progress is still on this device." |
 | Failed copy | "**The app could not add the progress.** The progress is still on this device. Free some space on this device, then try again. Or discard the progress." |
 | Failed discard | "**The app could not discard the progress.** The progress is still on this device. Try again." |
 | Failed sign-out | "**The app could not sign you out.** You are still signed in as **ravi**. The progress is still on this device. Try again." |
 
-The failed copy does not say that the account did not change. In 2 rare cases, the account already has the progress ([guest mode spec](../specs/guest-mode.md#3-the-move), "Known limit").
+The failed copy does not say that the account did not change. In 2 rare cases, the account can already have the progress ([guest mode spec](../specs/guest-mode.md#3-the-move), "Known limit"). Thus the texts of "Discard" after a failed copy also do not say what the account or our server has.
 
 The sign-out question of the app keeps its texts. This version changes none of them.
 
@@ -310,6 +314,7 @@ The sign-out question of the app keeps its texts. This version changes none of t
 | Text after "Add", with no network | "It is now in the account **ravi**. You are offline. The app sends it to our server when you are online again." |
 | Title after "Discard" | "Progress discarded" |
 | Text after "Discard" | "The app deleted it from this device. The account **ravi** did not change." |
+| Text after "Discard" of a failed copy | "The app deleted it from this device." |
 | Button | "Continue" |
 
 ### A page that needs an account
@@ -339,18 +344,21 @@ The learning settings are the settings that the app saves with the progress, for
 
 ### Install texts for a guest
 
-The other texts of the install card, box and row do not change.
+A guest sees no sync box and no "Sign in to Other Tongue first" note in the install steps. The other texts of the install card, box and row do not change, except as the table says.
 
 | Place | Text |
 | --- | --- |
-| Not an iPhone or iPad: the first text of the card in Help, and of the box at a lesson end | "Installing helps this device keep your progress. It is not a guarantee: the browser can still delete app data." |
+| With an install button: the first text of the card in Help, and of the box at a lesson end | "Installing helps this device keep your progress. It is not a guarantee: the browser can still delete app data." |
+| Browser menu, Help: the first text of the card | "Installing helps this device keep the data of the installed app. It is not a guarantee: the browser can still delete app data." |
 | iPhone or iPad, Help: the tip box, first | "**The app on the home screen starts empty.** It keeps its own data. Your progress in this browser does not go with it." |
 | iPhone or iPad, Help: after the tip box | "Installing helps this device keep the progress that you make in the app on the home screen. It is not a guarantee: the device can still delete app data." |
-| iPhone or iPad, Help: after the 3 steps | "Your progress in this browser stays in this browser. This browser and the app on the home screen do not share progress." |
+| iPhone or iPad, Help: after the 3 steps, in place of the text "The app on the home screen keeps its own data. Sign in again there…" | "Your progress in this browser stays in this browser. This browser and the app on the home screen do not share progress." |
 | iPhone or iPad, Settings, "Not installed": the hint | "The app on the home screen starts empty. Your progress in this browser does not go with it." |
-| Browser menu: after the text about the menu, the tip box | "**In Safari on a Mac, the app in the Dock starts empty.** It keeps its own data. Your progress in Safari does not go with it." |
+| Browser menu: after the text about the menu, the tip box (if a test confirms it) | "**In Safari on a Mac, the app in the Dock starts empty.** It keeps its own data. Your progress in Safari does not go with it." |
+| The same tip box, if no test confirms it | "**In Safari on a Mac, the app in the Dock can start empty.** Then your progress in Safari does not go with it." |
 | Browser menu, no item | "If the menu has neither item, keep using Other Tongue here. The app works offline." |
-| Browser menu, in another app | "Is this page open inside another app, for example a chat app? If so, you can open it in Safari, Chrome or your usual browser, and install from there. That browser starts empty: your progress here does not go with it." |
+| Browser menu, in another app (if a test confirms the last 2 sentences) | "Is this page open inside another app, for example a chat app? If so, you can open it in Safari, Chrome or another browser, and install from there. That browser starts empty. Your progress here does not go to it." |
+| The same, if no test confirms it | "Is this page open inside another app, for example a chat app? If so, you can open it in Safari, Chrome or another browser, and install from there. That browser can start empty. Then your progress here is not in it." |
 | Settings, "Installed", the browser did not agree | "The browser did not agree to keep this app’s data, so it can delete it, for example when space is low." |
 | Settings, "Installed", the browser cannot promise | "This browser cannot promise to keep app data." |
 

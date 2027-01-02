@@ -1,8 +1,8 @@
 # Guest mode: start without an account, and the way from guest to account
 
 - **Bead:** OtherTongue-oacy.4. **Date:** 2026-12-31. **State:** the human selected option A. Bead OtherTongue-oacy.6 put it into the design standard (version 23). See [The choice](#the-choice).
-- **Inputs:** [the guest mode spec](../../docs/specs/guest-mode.md) and [the design standard](../../docs/design-standard/README.md) (version 13).
-- **Next:** bead OtherTongue-oacy.6 writes the final rules and texts for the selected option. This bead changes no file of the standard.
+- **Inputs:** [the guest mode spec](../../docs/specs/guest-mode.md) and [the design standard](../../docs/design-standard/README.md) (version 13 at the time of the options).
+- **Next:** the builds use the design standard. Bead OtherTongue-oacy.4 changed no file of the standard.
 - **Details:** [details.md](details.md) has the list of the screens, the rules, each text, the checks and the full accessibility notes. It is for the builder. The human does not need it for the choice.
 - **Telugu text:** each Telugu word is from `content/te/`. No native speaker has verified it.
 
@@ -11,7 +11,7 @@
 - **2026-12-31, bead OtherTongue-oacy.5.** The human selected option A, "Same places". Exact words: "I like option A".
 - **2026-12-31, the same bead** ([Doubts](#doubts), item 9): "Yes, add a sign out option".
 - **2026-12-31, bead OtherTongue-oacy.17** ([Doubts](#doubts), item 10): "Yes, make sure there's a link to the privacy note".
-- **2027-01-02, bead OtherTongue-oacy.6, the change of the mockups.** In option A, screens 6, 6b and 7 show "Sign out" and the link "Your data in Alpha 1 (privacy note)". The explanation of "Add" has one more sentence about settings, and the text of a failed copy no longer says that the account did not change. `generator/screens.mjs` makes the change, and the script wrote the files again. Options B and C did not change.
+- **2027-01-02, bead OtherTongue-oacy.6, the change of the mockups.** In option A, screens 6, 6b and 7 show "Sign out" and the link "Your data in Alpha 1 (privacy note)". The explanation of "Add" has one more sentence about settings. The text of a failed copy no longer says that the account did not change. `generator/screens.mjs` makes the change, and the script wrote the files again. The screens of options B and C did not change. The caption of screen 7 changed for all 3 options. After the review of PR 712, screen 7 of option A also shows the "Discard" text for a failed copy.
 - **The final rules and texts** are in the design standard: [Use without an account](../../docs/design-standard/patterns/guest-mode.md) and [Texts of guest mode](../../docs/design-standard/words.md#texts-of-guest-mode). Where they differ from this folder, the standard is correct. This folder records the choice.
 
 The text below is from before the choice.

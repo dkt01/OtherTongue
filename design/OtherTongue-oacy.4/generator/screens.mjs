@@ -323,10 +323,12 @@ const DISCARD_TEXT =
 // Option A, after the choice of the human (bead OtherTongue-oacy.6). The final texts are in
 // docs/design-standard/words.md, "Texts of guest mode".
 const ADD_TEXT_A = `The app copies this progress into the account ${NAME} and sends it to our server. For a setting, such as your daily goal, the latest choice counts.${OFFLINE_SEND}`;
+const DISCARD_TEXT_FAILED_A =
+  'The app deletes this progress from this device. You cannot undo this.';
 const ASK = 'What do you want to do with this progress?';
 const COPY_ERROR = `<div class="errsum" role="group" aria-label="There is a problem" tabindex="-1">${ic('alert')}<p><strong>The app could not add the progress.</strong> The progress is still on this device, and the account ${NAME} did not change. Free some space on this device, then try again. Or discard the progress.</p></div>`;
 
-const COPY_ERROR_A = `<div class="errsum" role="group" aria-label="There is a problem" tabindex="-1">${ic('alert')}<p><strong>The app could not add the progress.</strong> The progress is still on this device. Free some space on this device, then try again. Or discard the progress.</p></div>`;
+const COPY_ERROR_A = COPY_ERROR.replace(`, and the account ${NAME} did not change`, '');
 
 /** Option A: "Sign out" on the question. It is a way out, not a third answer. */
 function signOut(ctx) {
@@ -364,7 +366,7 @@ function question(ctx, { failed = false, discard = false } = {}) {
       return `<label class="box"><input type="radio" name="${group}" aria-labelledby="${label}" aria-describedby="${about}"${checked ? ' checked' : ''}><span><span class="name" id="${label}">${name}</span><span id="${about}">${text}</span></span></label>`;
     };
     return plainFrame(
-      `${head}<fieldset class="boxes"><legend>${ASK}</legend>${answer('Add it to this account', ADD_TEXT_A, failed)}${answer('Discard it', DISCARD_TEXT, discard)}</fieldset>${PRIVACY}<p class="hint">Nothing changes before you press “Continue”.</p><div class="actions"><button type="button" class="btn primary large">Continue</button></div>${signOut(ctx)}`,
+      `${head}<fieldset class="boxes"><legend>${ASK}</legend>${answer('Add it to this account', ADD_TEXT_A, failed)}${answer('Discard it', failed ? DISCARD_TEXT_FAILED_A : DISCARD_TEXT, discard)}</fieldset>${PRIVACY}<p class="hint">Nothing changes before you press “Continue”.</p><div class="actions"><button type="button" class="btn primary large">Continue</button></div>${signOut(ctx)}`,
     );
   }
   // In B and C, the text of an answer describes its button. "Discard" opens a confirm step.
@@ -567,7 +569,7 @@ export const SCREENS = [
     part: 3,
     title: 'The question, after a failed copy',
     about:
-      '“Add” failed, for example with no space on the device. The account did not change, and the guest progress stays. The error summary of the standard is above the answers, and it takes the focus. Both answers work.',
+      '“Add” failed, for example with no space on the device. The guest progress stays. The error summary of the standard is above the answers, and it takes the focus. Both answers work.',
     notes: {
       a: '“Add it to this account” stays selected. “Continue” tries again. “Sign out” also cancels “Add”.',
       b: 'The 2 cards stay. Each button works.',
