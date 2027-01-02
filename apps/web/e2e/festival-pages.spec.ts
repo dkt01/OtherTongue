@@ -82,12 +82,6 @@ async function expectOnlyBadge(page: Page, skin = SKIN) {
   await expect(cardDrawing(page)).toHaveCount(0);
 }
 
-/**
- * The test build signs the test user in at each load of a page (lib/signed-in.ts). After this
- * call, a load has no user: the person who signed out stays signed out.
- */
-const forgetUser = (page: Page) => page.evaluate(() => localStorage.removeItem('otE2eUser'));
-
 async function expectNoBadge(page: Page) {
   await expect(root(page)).not.toHaveAttribute('data-festival');
   await expect(badge(page)).toHaveCount(0);
@@ -571,7 +565,6 @@ test.describe('a page with no festival part, on a festival day', () => {
     await expect(page.locator('.tile').locator('visible=true')).toHaveCount(1);
 
     // A load of the privacy note, then its way to the sign-in page.
-    await forgetUser(page);
     await page.goto('/privacy');
     await expectOnlyBadge(page);
     await page.getByRole('link', { name: 'Back to sign in' }).first().click();
@@ -594,7 +587,6 @@ test.describe('a page with no festival part, on a festival day', () => {
     // A load of the sign-up page with no session: the festival code is not loaded. The privacy
     // note loads it. The drawing file does not come.
     const file = await holdDrawingFile(page);
-    await forgetUser(page);
     await page.goto('/sign-up');
     await expect(h1(page)).toHaveText('Create your account');
     await page.getByRole('link', { name: /privacy note/ }).click();
