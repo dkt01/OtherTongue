@@ -32,9 +32,6 @@
     if (form && !shown) form = null;
   });
 
-  /** For a screen with its own history: "Back" closes the form (player/history.ts). */
-  export const isOpen = () => shown;
-
   async function open() {
     const userId = auth.user?.userId;
     if (!userId) return;
@@ -47,7 +44,7 @@
     }
   }
 
-  export async function close() {
+  async function close() {
     if (!form) return;
     form = null;
     await tick();
