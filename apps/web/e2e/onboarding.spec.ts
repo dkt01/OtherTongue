@@ -106,13 +106,14 @@ test.describe('the first run', () => {
 
   test('shows no tour over data that was read before the first sync ended', async ({ page }) => {
     await openHome(page);
-    // Help, so that the next read of the events is the one of a new home screen.
+    // Help, so that Learn then opens a new home screen.
     await link(page, 'Help').click();
     await expect(h1(page)).toHaveText('Help');
     // The first sync ends just after home reads the events. Its events can have the tour as done.
     // The top bar of Help reads the events too, and that read can come late. A sync that ends
     // there ends before home asks for the sync state, and then the tour is right. Home asks first,
-    // then reads the course rows, then the events. So the patch waits for the course rows.
+    // then reads the course rows, then the events. So the patch waits for a transaction with
+    // packItems. The course-row read makes one. Each open of the content database makes one too.
     await page.evaluate(() => {
       const transaction = IDBDatabase.prototype.transaction;
       let homeReads = false;
