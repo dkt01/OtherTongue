@@ -65,7 +65,7 @@ A guest has no sync state. 3 parts say where the progress is.
 
 The [spec](../../specs/guest-mode.md#3-the-move) says when the question shows. It takes the place of each page but the privacy note and the pages of the mailed links. It shows again at each start until the person answers. It has the top row of the welcome page (the logo tile and the app name) and "Report a problem". It has no place navigation.
 
-A guest with no lesson progress gets no question and no message. The page shows after the app read the guest log, or after the read failed. Thus no part comes in later. While the app reads, its loading page ("Loading…" in a status region) shows, and no other page. If the code of the question does not load, the app shows with no question. The next start or sign-in tries again. The app does both today.
+A guest with no lesson progress gets no question and no message. The page shows after the app read the guest log, or after the read failed. Thus no part comes in later. While the app reads, its loading page ("Loading…" in a status region) shows, and no other page. If the code of the question does not load, the app shows with no question. The next start or sign-in tries again.
 
 The parts, in DOM order:
 
@@ -90,7 +90,7 @@ Rules:
 3. **The counts** are the facts of the [spec](../../specs/guest-mode.md#3-the-move). A count of 0 shows, because it is a fact and not a motivation element. A guest who has no date of a last practice gets no line for it. If the app cannot read the guest log, the page has no box.
 4. **The link to the privacy note** opens the note. When the person comes back, the question shows again, and the focus goes to its title. Nothing changed, and the app does not keep the selection. After a failed copy, the question still shows its error, and rule 6 applies.
 5. **More than one guest.** The question is about one guest at a time ([spec](../../specs/guest-mode.md#3-the-move)). After the result page, the next question shows. The focus goes to its title. A [line below the title](../words.md#the-question) says that this is different progress. It is the description of the title ([Focus](../accessibility.md#focus), rule 14).
-6. **A failed copy.** While the error of a failed copy shows, "Add it to this account" is selected. This applies also at a new start, and after the privacy note. The account can already have the progress ([spec](../../specs/guest-mode.md#3-the-move), "Known limit"). Thus, after step 1 of "Add" was complete, "Discard it" and its result page have their [texts for a failed copy](../words.md#the-question). These texts do not say what the server or the account has. If step 1 failed, the texts do not change.
+6. **A failed copy.** While the error of a failed copy shows, "Add it to this account" is selected. This applies also at a new start, and after the privacy note. The account can already have the progress ([spec](../../specs/guest-mode.md#3-the-move), "Known limit"). Thus "Discard it" and its result page have their [texts for a failed copy](../words.md#the-question) if step 1 of "Add" was complete. These texts do not say what the server or the account has. If step 1 failed, they keep their normal texts. After "Sign out" and a new sign-in, the question and its result pages also have their normal texts. In the cases of "Known limit", those texts can be wrong about the account and the server.
 
 ### States of the question
 
@@ -118,11 +118,11 @@ The summary has one text at a time: the text of the last failure. The text is th
 | While the app adds or discards | `aria-disabled="true"` and the off look. It stays in the tab order |
 | While the app signs out | The button is [busy](../components/README.md#busy): "Signing out…". The radio buttons and "Continue" are off. A polite status line says the busy text one time. The sign-out waits if another tab adds or discards |
 | Offline | It works |
-| Answers or comments of Review that are not sent | The app first tries to send them one more time, as Settings does. It shows "Sending your Review answers…" in a polite status line. "Sign out" has `aria-disabled="true"` meanwhile |
+| Answers or comments of Review that are not sent | The app first tries to send them one more time, as Settings does. It shows "Sending your Review answers…" in a polite status line. "Sign out" has `aria-disabled="true"` meanwhile. If one is still not sent, the sign-out question of the app shows with the count ([review portal spec](../../specs/review-portal.md#8-client), section 8, rule 13) |
 | Changes that are not sent, or a count that the app cannot read | The sign-out question of the app shows first, with its texts. It is a native modal dialog, and the focus starts on "Cancel". Its number does not include the guest progress |
 | "Cancel" or Escape in that dialog | Nothing changes. The focus goes back to "Sign out" |
 | The confirm button of that dialog | The dialog closes. The focus goes to "Sign out", which is busy |
-| The sign-out is complete | The person is the guest again. The page at the address shows, with no result page. A [line](../words.md#the-question) is below its title, as muted text, until the person leaves the page. It is the description of the title ([Focus](../accessibility.md#focus), rule 14). The focus goes to the title. The second line of "You" is "This device" |
+| The sign-out is complete | The person is the guest again. The page at the address shows, with no result page. A [line](../words.md#the-question) is below its title, as muted text, until the person leaves the page. It is the description of the title ([Focus](../accessibility.md#focus), rule 14). The focus goes to the title. The second line of "You" is "This device". After a failed copy, the page can show a newer guest ([spec](../../specs/guest-mode.md#3-the-move), "Sign out", rule 6). Thus the line names the progress from the question |
 | The sign-out fails | The person stays signed in, and the question shows with the [error text](../words.md#the-question). The focus goes to the error summary |
 
 ## The result page
@@ -131,7 +131,7 @@ After "Add" or "Discard", a page says what the app did. It shows only in the tab
 
 1. The parts: the title (`h1`), the result text and the button "Continue" (main, large).
 2. The focus goes to the title. The result text is its description ([Focus](../accessibility.md#focus), rule 14).
-3. The page stays until the person presses "Continue". Then the app shows, and the focus goes to the title of the page. If the progress of another guest waits, the next question shows instead.
+3. The page stays until the person presses "Continue". If no other question waits, the app then shows, and the focus goes to the title of its page. If the progress of another guest waits, the question about it shows.
 4. The page has 2 versions: ["Progress added" and "Progress discarded"](../words.md#the-result-page). With no network, "Progress added" has its second text. After a failed copy, "Progress discarded" has its second text (rule 6 of the question).
 
 ## A page that needs an account
@@ -152,7 +152,7 @@ For a guest, a [quiet note](../components/feedback.md#note-for-a-new-feature) (r
 4. While the app deletes, the danger button is [busy](../components/README.md#busy): "Deleting…". "Cancel" and "Close" are off, and Escape does nothing. A polite status line says the busy text one time.
 5. If the app cannot save the delete, the sheet stays open. The [error text](../words.md#delete-my-progress) is above the actions, with the alert icon and `role="alert"`. The focus stays on the danger button, and a second press tries again. The press empties the alert region, and a failure fills it again.
 6. After the delete, [the first page](#the-first-page) shows, in this tab and in each other tab, with the result line below its title. The focus goes to the title. The delete needs no network.
-7. A saved delete can be followed by a failed delete of the database ([spec](../../specs/guest-mode.md#4-deletion-and-risks), rule 2). The app shows no error then. The first page shows as in rule 6, and the app tries again at each start. This also applies to "Discard".
+7. The app can save the delete and then fail to delete the database ([spec](../../specs/guest-mode.md#4-deletion-and-risks), rule 2). The app shows no error then. The first page shows as in rule 6. The app tries again at each start. This also applies to "Discard".
 
 ## Install texts
 
@@ -162,7 +162,7 @@ The install card of Help, the install box and the install row of Settings do not
 2. On an iPhone or iPad, the first item is a [tip box](../components/content.md#card) that says that the app on the home screen starts empty. No text says before it that installing keeps the progress.
 3. On an iPhone or iPad, the install box at the end of a lesson does not show to a guest ([spec](../../specs/guest-mode.md#6-tour-install-and-whats-new), rule 4).
 4. The page can be open in a browser that is not Safari on an iPhone or iPad. Thus the texts say "this browser". The 3 steps name Safari, as today.
-5. The texts say that an app in the Dock of a Mac, and a second browser, start empty. Nobody tested this. The builder tests it before the texts ship. If the test does not confirm it, or if there is no test, the builder uses the [texts for that case](../words.md#install-texts-for-a-guest).
+5. The texts say that an app in the Dock of a Mac, and a second browser, start empty. Nobody tested these 2 statements. The builder tests each one before its text ships. If no test confirms a statement, the builder uses its [text for that case](../words.md#install-texts-for-a-guest).
 
 ## What does not change
 
@@ -181,6 +181,6 @@ The mockups of option A draw the screens 1 to 14, 6b and 13b. These points diffe
 
 ## Tests
 
-1. NVDA and TalkBack: the screen reader says the result line after a delete and the result of each answer. It also says the storage message, the text of each failed step, the failed delete and each busy text. A person can answer the question and the sign-out question.
+1. NVDA and TalkBack: the screen reader says the result line after a delete and the result of each answer. It also says the storage message, the text of each failed step, the failed delete and each busy text. It also says the line after a sign-out, the line of a next question and the sending text. A person can answer the question and the sign-out question.
 2. Keyboard only, in Chromium and in Firefox: the question with "Sign out", the sign-out question and the delete sheet. In the sheet and in the dialog, the focus goes in, Escape closes it, and the focus goes back to the button.
 3. Forced colors: the label of each main button and main link is in view (rule 5 of [Rules for each part](#rules-for-each-part)).

@@ -68,7 +68,7 @@ Use each term for one thing only. Do not use a second word for the same thing. T
 | in a row | The streak: the count of the practice days in a row, up to today. The words follow the number, and the number follows the days practiced: "12 days practiced", then "5 in a row". A sentence that explains the count says "the days in a row" | streak, day streak, Day 1, consecutive days, chain |
 | sign in, sign out, create an account | The account actions | log in, log out, register, sign up |
 | without an account | The use of the app by a person who has no account. The documents say "guest", and the app never shows that word ([texts](#texts-of-guest-mode)) | guest, anonymous, local mode |
-| This device | The place of the progress of a person with no account. It is also the name of the [Settings group](components/content.md#settings-group) for the settings of the device | Local, offline (for this) |
+| This device | The device that the person uses now. The second line of "You" of a person with no account has this name. The [Settings group](components/content.md#settings-group) for the settings of the device has it too | Local, offline (for this) |
 | add, discard | The 2 answers of the question about progress that is not in an account | merge, import, keep, remove |
 | Delete my progress | The action that removes the progress of a person with no account | Reset, Clear, Erase |
 
@@ -261,6 +261,7 @@ The first page has the `h1` "Welcome". Its page title is not "Welcome", because 
 | Third choice, and its hint | "Create an account". "You need an invite code." |
 | Link to the privacy note | "Your data in Alpha 1 (privacy note)" |
 | Storage message | "The app could not save on this device, so it did not start. Free some space on the device, or use a window that is not private. Then try again." |
+| Way back of the other account forms, with no guest (as today) | "Back to sign in" |
 
 ### The progress on this device
 
@@ -278,6 +279,7 @@ The first page has the `h1` "Welcome". Its page title is not "Welcome", because 
 
 | Place | Text |
 | --- | --- |
+| While the app reads the guest log (as today) | "Loading…" |
 | Title | "Progress on this device" |
 | First text | "You are signed in as **ravi**." |
 | Second text | "This device has progress that is not in an account. It can be yours, or it can be from another person who used this device." |
@@ -288,7 +290,7 @@ The first page has the `h1` "Welcome". Its page title is not "Welcome", because 
 | Answer "discard" | "Discard it". "The app deletes this progress from this device. Nothing goes to our server. You cannot undo this." |
 | Link to the privacy note | "Your data in Alpha 1 (privacy note)" |
 | Answer "discard" after a failed copy | "Discard it". "The app deletes this progress from this device. You cannot undo this." |
-| A next question: the line below the title | "This is different progress. This device has more than one set of progress that is not in an account." |
+| A next question: the line below the title | "This is different progress. This device had more than one set of progress that was not in an account." |
 | Hint above "Continue" | "Nothing changes before you press “Continue”." |
 | Button | "Continue" |
 | No answer selected | "Choose an answer." |
@@ -296,7 +298,7 @@ The first page has the `h1` "Welcome". Its page title is not "Welcome", because 
 | Hint of "Sign out" | "Wrong account? If you sign out, the app removes the data of **ravi** from this device. The progress that is not in an account stays here." |
 | Button | "Sign out" |
 | Sending, before the sign-out | "Sending your Review answers…" |
-| After the sign-out: the line below the title of the page | "You are signed out. The progress is still on this device." |
+| After the sign-out: the line below the title of the page | "You are signed out. The progress from the question is still on this device." |
 | Failed copy | "**The app could not add the progress.** The progress is still on this device. Free some space on this device, then try again. Or discard the progress." |
 | Failed discard | "**The app could not discard the progress.** The progress is still on this device. Try again." |
 | Failed sign-out | "**The app could not sign you out.** You are still signed in as **ravi**. The progress is still on this device. Try again." |
@@ -352,7 +354,7 @@ A guest sees no sync box and no "Sign in to Other Tongue first" note in the inst
 | Browser menu, Help: the first text of the card | "Installing helps this device keep the data of the installed app. It is not a guarantee: the browser can still delete app data." |
 | iPhone or iPad, Help: the tip box, first | "**The app on the home screen starts empty.** It keeps its own data. Your progress in this browser does not go with it." |
 | iPhone or iPad, Help: after the tip box | "Installing helps this device keep the progress that you make in the app on the home screen. It is not a guarantee: the device can still delete app data." |
-| iPhone or iPad, Help: after the 3 steps, in place of the text "The app on the home screen keeps its own data. Sign in again there…" | "Your progress in this browser stays in this browser. This browser and the app on the home screen do not share progress." |
+| iPhone or iPad, Help: after the 3 steps, in place of the text of today that tells a person to sign in again there | "Your progress in this browser stays in this browser. This browser and the app on the home screen do not share progress." |
 | iPhone or iPad, Settings, "Not installed": the hint | "The app on the home screen starts empty. Your progress in this browser does not go with it." |
 | Browser menu: after the text about the menu, the tip box (if a test confirms it) | "**In Safari on a Mac, the app in the Dock starts empty.** It keeps its own data. Your progress in Safari does not go with it." |
 | The same tip box, if no test confirms it | "**In Safari on a Mac, the app in the Dock can start empty.** Then your progress in Safari does not go with it." |
