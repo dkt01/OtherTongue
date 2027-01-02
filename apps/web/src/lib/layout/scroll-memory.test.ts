@@ -863,6 +863,40 @@ describe('keepScroll goes to the place that a part of the page gives', () => {
   });
 });
 
+describe('keepScroll goes to the place of a part again after a new layout', () => {
+  it('after a click, and gives the part the sign of a new layout', () => {
+    pinned();
+    const at = vi.fn((layout?: boolean) => (layout ? 900 : undefined));
+    (box as PlaceBox).otPlace = at;
+    start();
+    scrollTo(box, 300);
+    box.querySelector('a')!.click();
+    vi.advanceTimersByTime(150);
+    (box as PlaceBox).otLayout!();
+    frame();
+    expect(box.scrollTop).toBe(900);
+    expect(at).toHaveBeenLastCalledWith(true);
+  });
+
+  it('and does not give the box the focus of a control that is out of view', () => {
+    pinned();
+    history.replaceState({ [SCROLL_KEY]: 300 }, '');
+    (box as PlaceBox).otPlace = () => 900;
+    start();
+    clock = 5000;
+    frame();
+    const title = box.querySelector('h1')!;
+    title.tabIndex = -1;
+    title.focus();
+    place(title, -600, -560);
+    (box as PlaceBox).otLayout!();
+    frame();
+    clock = 10_000;
+    frame();
+    expect(document.activeElement).toBe(title);
+  });
+});
+
 describe('keepScroll tells a part of the page each time it saved a position', () => {
   /** The saved position at each call. */
   let told: unknown[];

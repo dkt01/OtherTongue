@@ -24,6 +24,12 @@
   /** Marks a history entry whose list was on screen: its entrance does not play again. */
   const SHOWN = 'otListShown';
 
+  /**
+   * The field of the saved position. Not an import of the value: the screen chunk then grows, and it
+   * has no room (spec section 9). The type stops the build if the 2 names differ.
+   */
+  const SCROLL: typeof import('../layout/scroll-memory').SCROLL_KEY = 'otScroll';
+
   /** The rows of one step (spec section 16.3, rule 2). */
   const STEP = 20;
 
@@ -51,9 +57,19 @@
   import { tick, untrack } from 'svelte';
   import { PINNED_SHARE } from '../layout/pinned';
   import type { PlaceBox } from '../layout/scroll-memory';
+  import { PANES_MEDIA } from '../path/places';
   import { plainClick } from '../path/plain-click';
   import type { Word } from './data';
-  import { edgeOf, findWord, placeNow, placeOf, positionOf, writePlace } from './place';
+  import {
+    edgeOf,
+    findWord,
+    placeNow,
+    placeOf,
+    positionAfterLayout,
+    positionOf,
+    writePlace,
+    type Place,
+  } from './place';
   import ResultRow from './ResultRow.svelte';
   import type { LetterGroup } from './word-list';
 
@@ -186,12 +202,22 @@
    * letter.
    */
   function keepPlace(list: HTMLElement) {
-    const at = () => {
+    // The first row in view at the last saved position. The place can be another row: the row of an
+    // opened word. A new layout needs the first row, and only the old layout could give it.
+    let first: [position: unknown, place?: Place] | undefined;
+    const at = (layout?: boolean) => {
+      if (list.closest('[hidden]')) return;
       const saved = readPlace(history.state);
-      return saved && !list.closest('[hidden]') ? positionOf(list, saved) : undefined;
+      if (layout) {
+        const same = first && first[0] === history.state?.[SCROLL];
+        return positionAfterLayout(list, same ? first![1] : saved);
+      }
+      return saved && positionOf(list, saved);
     };
     const write = () => {
-      if (!list.closest('[hidden]')) writePlace(placeNow(list, readPlace(history.state)));
+      if (list.closest('[hidden]')) return;
+      writePlace(placeNow(list, readPlace(history.state)));
+      first = [history.state?.[SCROLL], placeNow(list)];
     };
     const changed = ({ target }: Event) => {
       if ((target as Element).matches('#dictionary-search, [data-focus="only-learned"]')) {
@@ -201,6 +227,14 @@
     const box = list.closest<PlaceBox>('main');
     // No page shell: no part of the page scrolls.
     if (!box) return;
+    // A change between 1 and 2 columns gives the rows new heights: with no entry open, the page
+    // goes to the place again (spec section 16.5, rule 7.11). With an entry open, the page goes to
+    // its top (DictionaryPage.svelte).
+    const panes = window.matchMedia?.(PANES_MEDIA);
+    const relayout = () => {
+      if (!visit.entryId) box.otLayout?.();
+    };
+    panes?.addEventListener('change', relayout);
     box.otPlace = at;
     box.otSaved = write;
     addEventListener('input', changed, true);
@@ -208,6 +242,7 @@
       // The list of a change of the check box can come before this one goes away.
       if (box.otPlace === at) box.otPlace = box.otSaved = undefined;
       removeEventListener('input', changed, true);
+      panes?.removeEventListener('change', relayout);
     };
   }
 

@@ -54,6 +54,9 @@
  *    saved a position, and the part then writes its place in the same task. So the place and the
  *    position in a history entry are of the same moment, also when the learner leaves before a
  *    scroll rests.
+ * 10. A new layout gives the rows of such a part other heights (`otLayout`). The page then goes
+ *    to the place of the part again. This goal moves no focus (dictionary.md, section 16.5, rule
+ *    7.11).
  */
 
 /** The field of `history.state` that holds the position, in px. Other fields stay. */
@@ -78,7 +81,13 @@ const WAIT_MS = 3000;
  * - `otSaved` runs each time this module saved a position in the history entry, in the same task.
  *   The part writes its place to that entry then. It does not run while a goal is there (rule 6).
  */
-export type PlaceBox = HTMLElement & { otPlace?: () => number | undefined; otSaved?: () => void };
+export type PlaceBox = HTMLElement & {
+  /** `layout` is true for the goal of a new layout (rule 10). */
+  otPlace?: (layout?: boolean) => number | undefined;
+  otSaved?: () => void;
+  /** A part of the page calls it when the layout changed (rule 10). This module puts it here. */
+  otLayout?: () => void;
+};
 
 /** The boxes in the page. While there is one, the browser restores no scroll position. */
 let boxes = 0;
@@ -127,6 +136,8 @@ export function keepScroll(box: PlaceBox, ready: () => boolean): () => void {
   let address = '';
   /** Where the page was when a goal ended before its content was there (rule 6). Else -1. */
   let held = -1;
+  /** True while the goal is for a new layout (rule 10). */
+  let layout = false;
 
   function save(): void {
     clearTimeout(timer);
@@ -197,7 +208,7 @@ export function keepScroll(box: PlaceBox, ready: () => boolean): () => void {
    */
   function showFocused(): void {
     const control = document.activeElement;
-    if (!control || control === box || !box.contains(control)) return;
+    if (layout || !control || control === box || !box.contains(control)) return;
     const view = box.getBoundingClientRect();
     const { top, bottom } = control.getBoundingClientRect();
     if (bottom > Math.max(view.top, 0) && top < Math.min(view.bottom, window.innerHeight)) {
@@ -223,7 +234,7 @@ export function keepScroll(box: PlaceBox, ready: () => boolean): () => void {
   /** One frame of rules 3 and 4. */
   function step(): void {
     if (goal === null) return;
-    if (!returned) {
+    if (!returned && !layout) {
       // Rule 2. The learner opened this page, and the box came later. This check is in a frame:
       // the page of a "Back" can bring its box before the `popstate` gets to `cameBack`.
       goal = null;
@@ -243,7 +254,7 @@ export function keepScroll(box: PlaceBox, ready: () => boolean): () => void {
     let complete = false;
     if (ready()) {
       // Rule 9.
-      goal = box.otPlace?.() ?? goal;
+      goal = box.otPlace?.(layout) ?? goal;
       const now = range();
       if (now !== lastRange) {
         lastRange = now;
@@ -273,6 +284,7 @@ export function keepScroll(box: PlaceBox, ready: () => boolean): () => void {
 
   /** A history entry shows. The first move is in the next frame, after the focus of the page. */
   function arrive(): void {
+    layout = false;
     // A position that waits for its rest is of the entry before. This entry gets one: rule 2.
     rest(keep);
     cancelAnimationFrame(frame);
@@ -305,6 +317,11 @@ export function keepScroll(box: PlaceBox, ready: () => boolean): () => void {
   // The mode belongs to the history entry. A new entry gets the mode of the entry before it.
   history.scrollRestoration = 'manual';
   arrive();
+  // Rule 10. The first move of the goal is in a frame, so the flag is set in time.
+  box.otLayout = () => {
+    arrive();
+    layout = true;
+  };
 
   return () => {
     boxes -= 1;

@@ -1993,15 +1993,25 @@ test.describe('word list', () => {
     });
   }
 
-  test('with no entry open, a change between 2 columns and 1 keeps the place in the list', async ({
+  test('with no entry open, a change between 2 columns and 1 keeps the first word in view', async ({
     page,
   }) => {
     await page.setViewportSize(DESKTOP);
     await openList(page);
     await expect(wordList(page).locator('a[href="/dictionary/te-long-59"]')).toBeAttached();
     const main = page.locator('main');
+    /** The first row that is fully in view, below the top of the scroll box. */
+    const firstInView = () =>
+      listRows(page).evaluateAll((rows) => {
+        const box = document.querySelector('main')!.getBoundingClientRect();
+        const row = rows.find((element) => {
+          const { top, bottom } = element.getBoundingClientRect();
+          return top >= Math.max(0, box.top) && bottom <= Math.min(innerHeight, box.bottom);
+        });
+        return row!.getAttribute('href')!;
+      });
     // The learner scrolls the control that has the focus out of view. "Report a problem" is the
-    // last control of the page.
+    // last control of the page. At 0, the list is at its start.
     for (const [control, place] of [
       [h1(page), 1500],
       [listRows(page).nth(1), 1500],
@@ -2010,17 +2020,61 @@ test.describe('word list', () => {
       await control.focus();
       await main.evaluate((box, top) => (box.scrollTop = top), place);
       await restingTop(control);
-      for (const viewport of [NARROW, DESKTOP]) {
+      for (const viewport of [NARROW, DESKTOP, PHONE, DESKTOP, LOW, DESKTOP]) {
+        const at = `${place} px, at ${viewport.width} px`;
+        // The app saves the position, and the place with it, when the scroll rests.
+        await expect
+          .poll(() =>
+            page.evaluate(
+              () =>
+                (history.state as { otScroll?: number }).otScroll ===
+                Math.round(window.scrollY + document.querySelector('main')!.scrollTop),
+            ),
+          )
+          .toBe(true);
+        const first = wordList(page).locator(`a[href="${await firstInView()}"]`);
         await page.setViewportSize(viewport);
         await expect(page.locator('.panes')).toHaveCount(viewport === DESKTOP ? 1 : 0);
-        await restingTop(control);
-        await expect(control).toBeFocused();
-        // The page did not go to the control. The rows have other heights, so the place is not
-        // the same to the px.
-        await expect(control).not.toBeInViewport();
-        expect(Math.abs((await main.evaluate((box) => box.scrollTop)) - place)).toBeLessThan(500);
+        await expect(first, at).toBeInViewport({ ratio: 0.99 });
+        await restingTop(first);
+        await expect(first, at).toBeInViewport({ ratio: 0.99 });
+        expect(await uncovered(first), at).toBe(true);
+        // The focus stays, and the page does not go to the control.
+        await expect(control, at).toBeFocused();
+        if (place) await expect(control, at).not.toBeInViewport();
       }
     }
+  });
+
+  test('after "Back" from a low row, a change to 1 column keeps the first word in view', async ({
+    page,
+  }) => {
+    await page.setViewportSize(DESKTOP);
+    await openList(page);
+    await expect(wordList(page).locator('a[href="/dictionary/te-long-59"]')).toBeAttached();
+    await page.locator('main').evaluate((box) => (box.scrollTop = 1500));
+    await restingTop(h1(page));
+    /** The rows that are fully in view, below the top of the scroll box. */
+    const inView = await listRows(page).evaluateAll((rows) => {
+      const box = document.querySelector('main')!.getBoundingClientRect();
+      return rows
+        .filter((row) => {
+          const { top, bottom } = row.getBoundingClientRect();
+          return top >= Math.max(0, box.top) && bottom <= Math.min(innerHeight, box.bottom);
+        })
+        .map((row) => row.getAttribute('href')!);
+    });
+    const byHref = (href: string) => wordList(page).locator(`a[href="${href}"]`);
+    // The saved place is the row of the opened word, and not the first row in view.
+    await byHref(inView.at(-1)!).click();
+    await expect(page).toHaveURL(inView.at(-1)!);
+    await page.goBack();
+    await expect(h1(page)).toHaveText('Dictionary');
+    await restingTop(byHref(inView[0]!));
+    await page.setViewportSize(LOW);
+    await expect(page.locator('.panes')).toHaveCount(0);
+    await restingTop(byHref(inView[0]!));
+    await expect(byHref(inView[0]!)).toBeInViewport({ ratio: 0.99 });
   });
 
   test('beside the list, a scroll down keeps the entry in view and the report button free', async ({
