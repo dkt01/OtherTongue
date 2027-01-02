@@ -675,8 +675,8 @@
     }
   }
   /*
-   * To close has no motion yet. ReportEntry.svelte takes the sheet out of the page when the
-   * dialog closes, so no part is left to move. The focus is back on the page at once.
+   * To close has no motion yet. ReportEntry.svelte and ReportSheetHost.svelte take the sheet out of
+   * the page when the dialog closes, so no part is left to move. The focus is back on the page at once.
    *
    * Reduced motion: one fade to open.
    */
