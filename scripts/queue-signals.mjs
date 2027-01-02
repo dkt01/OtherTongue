@@ -68,7 +68,8 @@ function observe(ctx, memory, entry, listed, sources) {
   const busy = listed?.status === 'busy';
   const own = [Boolean(listed?.pid), listed?.state, listed?.status];
   const quietSign = JSON.stringify(own);
-  const stallSign = JSON.stringify([own, progress(entry, sources)]);
+  const written = lastWrite(ctx, listed?.id ?? entry.session.id);
+  const stallSign = JSON.stringify([own, progress(entry, sources), written]);
   let seen = memory.timers.get(entry.bead);
   if (seen?.key !== key) seen = { key, at: now, quietMs: 0, stallMs: 0, blocked: 0 };
   const step = Math.min(Math.max(now - seen.at, 0), MAX_STEP_MS);
@@ -85,17 +86,46 @@ function observe(ctx, memory, entry, listed, sources) {
   return next;
 }
 
-/** The number of background tasks of a session, or null if it is unknown. */
-function backgroundTasks(ctx, id) {
+/** state.json of a session, or null if it is unknown. The format is undocumented. */
+function jobState(ctx, id) {
   if (!/^[0-9a-f]+$/.test(id ?? '')) return null;
   const folder = ctx.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude');
   try {
-    const text = ctx.readText(join(folder, 'jobs', id, 'state.json'));
-    const tasks = JSON.parse(text).inFlight?.tasks;
-    return Number.isInteger(tasks) ? tasks : null;
+    return JSON.parse(ctx.readText(join(folder, 'jobs', id, 'state.json')));
   } catch {
     return null;
   }
+}
+
+/** The number of background tasks of a session, or null if it is unknown. */
+function backgroundTasks(ctx, id) {
+  const tasks = jobState(ctx, id)?.inFlight?.tasks;
+  return Number.isInteger(tasks) ? tasks : null;
+}
+
+/**
+ * The newest write time of the transcripts of a session and of its subagents, or
+ * null if it is unknown. Only these show that a subagent works.
+ */
+function lastWrite(ctx, id) {
+  const transcript = jobState(ctx, id)?.linkScanPath;
+  if (typeof transcript !== 'string' || !transcript.endsWith('.jsonl')) return null;
+  const subagents = join(transcript.slice(0, -'.jsonl'.length), 'subagents');
+  const time = (file) => {
+    try {
+      return ctx.modifiedAt(file);
+    } catch {
+      return 0;
+    }
+  };
+  let files = [];
+  try {
+    files = ctx.listFiles(subagents).filter((name) => name.endsWith('.jsonl'));
+  } catch {
+    // A session with no subagent has no folder.
+  }
+  const newest = Math.max(time(transcript), ...files.map((name) => time(join(subagents, name))));
+  return newest || null;
 }
 
 const windowFull = (usage) =>

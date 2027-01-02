@@ -101,6 +101,8 @@ function fixture(entries, over = {}) {
     now: AT.getTime(),
     // state.json of each job, and each PR that left the open list.
     jobs: {},
+    // The write time of each transcript file, by its name.
+    writes: {},
     views: {},
     // What `claude stop` does: the real one leaves the session listed with no pid.
     stop: (session) => {
@@ -187,6 +189,12 @@ function fixture(entries, over = {}) {
       const job = world.jobs[file.split(/[\\/]/).at(-2)];
       if (!job) throw new Error('no such file');
       return JSON.stringify(job);
+    },
+    listFiles: () => Object.keys(world.writes).filter((name) => name.startsWith('agent-')),
+    modifiedAt: (file) => {
+      const time = world.writes[file.split(/[\\/]/).at(-1)];
+      if (time === undefined) throw new Error('no such file');
+      return time;
     },
     exec: guarded(run),
     queue: () => readQueue(dir),
@@ -1475,6 +1483,23 @@ test('each change starts the stall time again, and sleep time does not count', a
   asleep.world.now += 10 * 3_600_000;
   await asleep.pass();
   assert.deepEqual(asleep.stops(), []);
+});
+
+test('a write to a transcript of the session or of a subagent starts the stall time again', async () => {
+  for (const file of ['s.jsonl', 'agent-1.jsonl']) {
+    const q = running(SUBAGENT_WAIT.session);
+    q.world.jobs.cccccccc = { inFlight: SUBAGENT_WAIT.inFlight, linkScanPath: 'p/s.jsonl' };
+    q.world.writes[file] = 1;
+    for (let n = 2; n < 5; n++) {
+      await q.wait(120);
+      q.world.writes[file] = n;
+    }
+    await q.wait(170);
+    assert.deepEqual(q.stops(), [], file);
+    // With no more writes, the session is stalled.
+    await q.wait(20);
+    assert.deepEqual(q.stops(), ['cccccccc'], file);
+  }
 });
 
 test('a failed session is stopped, keeps its worktree and resumes, then the entry fails', async () => {

@@ -230,7 +230,7 @@ An escalated PR is a `question`. A new record replaces all keys. Old notes stay.
 The runner uses a record only if all of these are true:
 
 - `result_session` is the session of the entry.
-- The session is quiet (below). A `ready` or `stopped` record can also be used when the session is stalled, so a session that stays `busy` ends.
+- The session is quiet (below). A `ready` or `stopped` record can also be used when the session is stalled, so a session that stays `busy` with no change ends.
 - For `ready`: `result_pr` is a PR from the branch of the bead, and that PR has the label `ready for human`.
 - For `question` and `stopped`: the entry field `record` is not `old`.
 
@@ -279,8 +279,9 @@ A `waiting` entry goes back to `running` when a pass sees its session `busy`.
 - an update of the bead
 - a new tip of the bead branch (the `HEAD` of its worktree in `git worktree list`)
 - a change of the checks of the PR
+- a write to the transcript of the session or of one of its subagents
 
-A comment or another edit of the PR is not a change. The limit is long because a subagent, a gate or a CI wait can show no change. Each pass adds at most 5 minutes to the stall time and to the 10 minutes of "Quiet". So the time when the computer sleeps does not count.
+A comment or another edit of the PR is not a change. A subagent that works writes its transcript, so its session is not stalled. The limit is long because a long command, a CI wait or a wait for a gate slot can show no change. Each pass adds at most 5 minutes to the stall time and to the 10 minutes of "Quiet". So the time when the computer sleeps does not count.
 
 ### Documented and undocumented signals
 
@@ -289,6 +290,7 @@ A comment or another edit of the PR is not a change. The limit is long because a
 | `state`, `status`, `pid`, `waitingFor`, `id`, `sessionId`, `name`, `cwd` of `claude agents --json`. `--all` adds the completed background sessions. | Documented (`claude agents --help`, 2.1.358, has both options). `done` means only that the last turn finished. | No start, no stop and no removal |
 | Short id in the output of `claude --bg` | Documented | Find the session by its name |
 | `inFlight.tasks` in `jobs/<id>/state.json` of the Claude folder (`CLAUDE_CONFIG_DIR`, else `~/.claude`): the number of background tasks | Undocumented. The docs say that the file is not a stable interface. | A `done` session with a `pid` is not "Failed". It gets the stall limit. |
+| `linkScanPath` in the same file: the path of the transcript. The write times of that file and of the `.jsonl` files in the `subagents` folder beside it. The runner does not read their text. | Undocumented | The work of a subagent is not a change, so a long build can be stalled. |
 
 A session at a usage limit has no documented signal of its own. If it shows `blocked`, it is `waiting`. If the reader does not show 100%, its end counts as a try.
 
