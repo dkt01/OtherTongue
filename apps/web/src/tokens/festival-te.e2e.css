@@ -1,0 +1,48 @@
+/*
+ * The colors of the festival skins of the end-to-end tests (../lib/festival/test-skins/). Only
+ * the `--mode e2e` build loads this file (../lib/festival/skins.ts). The colors are test values:
+ * no festival has them. The rules for the file are those of festival-te.css.
+ */
+:root[data-skin='te'][data-festival='harvest'],
+:root[data-skin='te'] [data-festival='harvest'] {
+  --f-color-1: #2e7d32;
+  --f-color-2: #f9a825;
+  --f-color-3: #6d4c41;
+}
+
+:root[data-skin='te'][data-festival='river'],
+:root[data-skin='te'] [data-festival='river'] {
+  --f-color-1: #1565c0;
+  --f-color-2: #00897b;
+  --f-color-3: #d84315;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-skin='te'][data-festival='harvest']:not([data-theme='light']),
+  :root[data-skin='te']:not([data-theme='light']) [data-festival='harvest'] {
+    --f-color-1: #81c784;
+    --f-color-2: #ffd54f;
+    --f-color-3: #bcaaa4;
+  }
+
+  :root[data-skin='te'][data-festival='river']:not([data-theme='light']),
+  :root[data-skin='te']:not([data-theme='light']) [data-festival='river'] {
+    --f-color-1: #90caf9;
+    --f-color-2: #80cbc4;
+    --f-color-3: #ffab91;
+  }
+}
+
+:root[data-skin='te'][data-festival='harvest'][data-theme='dark'],
+:root[data-skin='te'][data-theme='dark'] [data-festival='harvest'] {
+  --f-color-1: #81c784;
+  --f-color-2: #ffd54f;
+  --f-color-3: #bcaaa4;
+}
+
+:root[data-skin='te'][data-festival='river'][data-theme='dark'],
+:root[data-skin='te'][data-theme='dark'] [data-festival='river'] {
+  --f-color-1: #90caf9;
+  --f-color-2: #80cbc4;
+  --f-color-3: #ffab91;
+}

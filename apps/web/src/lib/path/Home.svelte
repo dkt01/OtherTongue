@@ -18,8 +18,6 @@
   import { syncStore } from '../sync/store.svelte';
   import type { CourseLesson, Unit } from './course';
   import { afterPaint } from './after-paint';
-  import LetterGrid from './LetterGrid.svelte';
-  import { scriptLetters } from './letters';
   import type { HomeData, Popup, Visit } from './load';
   import { mainNext, scriptNext } from './next';
   import NextLessonCard from './NextLessonCard.svelte';
@@ -35,7 +33,6 @@
     cardText,
     cardWord,
     dueText,
-    GOOD_TO_KNOW,
     isNewLearner,
     lessonsInTab,
     lessonState,
@@ -170,6 +167,8 @@
    * phase is `ready`.
    */
   const DayNote = $derived(phase === 'ready' ? lazy?.dayNoteNow() : null);
+  /** The lazy code, for the parts of the page that show after the load step. */
+  const code = $derived(phase === 'ready' ? lazy : undefined);
 
   /**
    * The "Today" card, if this page view shows it (../practice/TodayCard.svelte): on Learn, in the
@@ -179,6 +178,11 @@
   const TodayCard = $derived(phase === 'ready' && wide && !script ? lazy?.todayCardNow() : null);
   /** The lessons of the pack that are done now, for the last line of the card. */
   const doneCount = $derived(lessons.filter(isDone).length);
+  /**
+   * The notice and the last line of a festival day, if this page view shows them
+   * (docs/specs/festivals.md section 6). They are on the page with the next-lesson card only.
+   */
+  const Festival = $derived(!lessonPage && tabLessons.length ? code?.festivalNow() : null);
 
   /** A visit to home with no load step (docs/specs/whats-new.md section 4, rule 2). */
   function visitWithNoLoad() {
@@ -337,7 +341,9 @@
       // the input of a slow phone for longer.
       await tick();
       if (gone) return;
-      if (focusOnShow || again || held) void focus('heading', 'lesson-heading');
+      // After "Back", the link of the festival notice that opened the next page takes the focus.
+      if (focusOnShow || again || held)
+        void focus(String(history.state?.otOpened), 'heading', 'lesson-heading');
       // The content of home shows: the times of "What's new" start now.
       if (!again && isHome(route)) {
         if (visit) visit.show();
@@ -527,6 +533,7 @@
       <p class="first-line"><strong>Welcome.</strong> Your first lesson starts with one word.</p>
     {/if}
     {@render switches()}
+    {#if Festival}<Festival.Notice />{/if}
     {@render notice()}
     {#if DayNote}<DayNote />{/if}
     {#if next}
@@ -606,10 +613,16 @@
   {/if}
 {/snippet}
 
+<!-- The letters come with the path, so the lazy code of home has their component: the first
+     load of the app stays small (scripts/check-bundle-size.mjs). -->
 {#snippet letters()}
-  {#if script && listShown}
+  {#if script && listShown && code}
     <div class="home-letters">
-      <LetterGrid letters={scriptLetters(data!.course)} inReview={data!.inReview} {visible} />
+      <code.LetterGrid
+        letters={code.scriptLetters(data!.course)}
+        inReview={data!.inReview}
+        {visible}
+      />
     </div>
   {/if}
 {/snippet}
@@ -695,15 +708,8 @@
           <!-- The "Today" card, or the card of a new learner in its place. -->
           {#if TodayCard}
             <TodayCard inReview={data!.inReview.size} done={doneCount} total={lessons.length} />
-          {:else if newLearner && !script}
-            <div class="plain-card">
-              <h2>Good to know</h2>
-              <ul class="facts">
-                {#each GOOD_TO_KNOW as fact (fact.icon)}
-                  <li><PathIcon name={fact.icon} />{fact.text}</li>
-                {/each}
-              </ul>
-            </div>
+          {:else if newLearner && !script && code}
+            <code.GoodToKnow />
           {/if}
           {@render letters()}
         </div>
@@ -716,6 +722,8 @@
         {@render letters()}
       </div>
     {/if}
+    <!-- The last line of a festival day comes with the path, so it moves no part that is in view. -->
+    {#if Festival && listShown}<Festival.Last />{/if}
     <ReportEntry place={{ screen: script ? 'script' : 'lessons' }} />
     {#if popup}<popup.Sheet seen={popup.seen} onclose={closePopup} />{/if}
   </div>

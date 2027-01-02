@@ -13,9 +13,15 @@
 // The dictionary has lazy chunks (dictionary spec section 9): the module, the screens, the entry
 // body, the audio buttons and the word list. Each one counts with its static imports that the
 // earlier loads do not have. The initial load must not hold the module.
+// The festival code is lazy (festivals spec section 10). The festival rule chunk is the rule for
+// the day, the skin list and the page views: each page loads it after the initial load. The
+// festival chunk is the store, the notice and the last line, JS and CSS, with the static imports
+// that the rule chunk does not have. Each festival skin has 1 drawing file, a lazy chunk of its
+// own. Each of these files must be in the service worker precache. The build must hold no festival
+// skin of the end-to-end tests (apps/web/src/lib/festival/test-skins/).
 // The culture notes are a lazy chunk of their own (festivals spec section 10): the list and the
-// page of a note, JS and CSS, with the static imports that the dictionary screens do not have. Its
-// files must be in the service worker precache.
+// page of a note, JS and CSS, with the static imports that the dictionary screens and the festival
+// rule chunk do not have. Its files must be in the service worker precache.
 // The chips of the top bar (the day counts) are a lazy chunk of their own (practice-days spec
 // section 8, rules 5, 6 and 8): the page shell has only a slot for them. The files of the chunk,
 // JS and CSS, must be in the service worker precache.
@@ -40,6 +46,8 @@ import { gzipSync } from 'node:zlib';
 // `dictionaryWordList` is the word list of the landing page (dictionary spec section 9,
 // definition 10).
 // `culture` is the chunk of the culture notes, JS and CSS (festivals spec section 10, rule 7).
+// `festivalRule`, `festival` and `festivalSkin` are the festival rule chunk, the festival chunk
+// and the drawing file of 1 festival skin (the same rule).
 // `whatsNew` is the popup "What's new". If an entry breaks it, remove the oldest release texts and
 // keep at least the 3 newest (whats-new spec section 6, rule 4).
 const BUDGET = {
@@ -52,6 +60,9 @@ const BUDGET = {
   dictionaryAudio: 2,
   dictionaryWordList: 3,
   culture: 7,
+  festivalRule: 3,
+  festival: 4,
+  festivalSkin: 4,
   whatsNew: 6,
   keyboardJs: 12,
   keyboardCss: 3,
@@ -204,12 +215,56 @@ report(
   BUDGET.dictionaryWordList,
   'dictionary word list chunk',
 );
+// The festival code. Each page loads the rule chunk after the initial load. The festival chunk
+// loads only on a day with a festival, after the rule chunk.
+const withCss = (js) =>
+  new Set([...js, ...[...keysOf(js)].flatMap((key) => manifest[key].css ?? [])]);
+const reportWithCss = (own, budget, name) => {
+  const size = gzKiB(own);
+  const over = size > budget;
+  failed ||= over;
+  console.log(
+    `${over ? 'FAIL' : 'OK  '} ${name}, lazy JS and CSS (gzip): ${size.toFixed(1)} KiB of ${budget} KiB (${own.size} files)`,
+  );
+};
+const FESTIVAL_RULE = 'src/lib/festival/page.svelte.ts';
+const FESTIVAL = 'src/lib/festival/chunk.ts';
+lazy([FESTIVAL_RULE, FESTIVAL]);
+const ruleJs = staticFiles([FESTIVAL_RULE]);
+const ruleKeys = keysOf(ruleJs);
+const ruleFiles = withCss(ruleJs);
+reportWithCss(ruleFiles, BUDGET.festivalRule, 'festival rule chunk');
+const festivalFiles = withCss(staticFiles([FESTIVAL], ruleKeys));
+reportWithCss(festivalFiles, BUDGET.festival, 'festival chunk');
+// The drawing file of each festival skin: a lazy chunk of its own (`import.meta.glob` in
+// apps/web/src/lib/festival/skins.ts). A build can have no festival skin.
+const SKIN_FILE = /^src\/lib\/festival\/skins\/[^/]+\/[^/]+\.svg\?raw$/;
+const skinKeys = Object.keys(manifest).filter((key) => SKIN_FILE.test(key));
+lazy(skinKeys);
+const skinFiles = new Set();
+let largestSkin = 0;
+for (const key of skinKeys) {
+  const own = staticFiles([key]);
+  for (const file of own) skinFiles.add(file);
+  const size = gzKiB(own);
+  largestSkin = Math.max(largestSkin, size);
+  if (size > BUDGET.festivalSkin) {
+    failed = true;
+    console.log(
+      `FAIL festival skin drawing file ${key} (gzip): ${size.toFixed(1)} KiB of ${BUDGET.festivalSkin} KiB`,
+    );
+  }
+}
+console.log(
+  `OK   festival skin drawing files, lazy JS (gzip): the largest is ${largestSkin.toFixed(1)} KiB of ${BUDGET.festivalSkin} KiB (${skinKeys.length} skins)`,
+);
 // The culture notes load from the dictionary screens, when the learner opens the view or a note.
 // The chunk counts with its CSS. It shares the audio buttons with the entry page: they have their
-// own row.
+// own row. It shares the rule for the day and the skin list with the festival rule chunk, which
+// each page loads before: they have their own row too.
 const CULTURE = 'src/lib/culture/Culture.svelte';
 lazy([CULTURE]);
-const cultureJs = staticFiles([CULTURE], screenKeys);
+const cultureJs = staticFiles([CULTURE], new Set([...screenKeys, ...ruleKeys]));
 const cultureFiles = new Set([
   ...cultureJs,
   ...[...keysOf(cultureJs)].flatMap((key) => manifest[key].css ?? []),
@@ -275,6 +330,23 @@ if (unlisted.length > 0) {
   console.error('The list is not from this build. Build again.');
   process.exit(1);
 }
+// The festival skins of the end-to-end tests are in the `--mode e2e` build only. A release that
+// holds one would show a test drawing to a learner.
+const TEST_SKIN = /^src\/lib\/festival\/test-skins\/|^src\/tokens\/festival-[^/]*\.e2e\.css/;
+const testSkins = [
+  ...Object.keys(manifest).filter((key) => TEST_SKIN.test(key)),
+  ...Object.keys(modulesOf).filter(
+    (f) => Array.isArray(modulesOf[f]) && modulesOf[f].some((path) => TEST_SKIN.test(path)),
+  ),
+];
+if (testSkins.length > 0) {
+  console.error(
+    `FAIL the build holds a festival skin of the end-to-end tests: ${testSkins.join(', ')}`,
+  );
+  console.error('Only a build with "--mode e2e" has them (apps/web/src/lib/festival/skins.ts).');
+  process.exit(1);
+}
+console.log('OK   no festival skin of the end-to-end tests is in the build');
 const practiceIn = (f) => modulesOf[f].filter((path) => path.startsWith(PRACTICE));
 const practiceFiles = Object.keys(modulesOf).filter((f) => practiceIn(f).length > 0);
 if (practiceFiles.length === 0) {
@@ -335,6 +407,21 @@ if (cultureUncached.length > 0) {
   process.exit(1);
 }
 console.log('OK   the culture notes chunk is in the precache');
+// A festival day must work with no network, so the rule chunk, the festival chunk and each
+// drawing file must be in the precache.
+const festivalUncached = [...ruleFiles, ...festivalFiles, ...skinFiles].filter(
+  (file) => !serviceWorker.includes(`"${file}"`),
+);
+if (festivalUncached.length > 0) {
+  console.error(
+    `FAIL the festival files are not in the service worker precache: ${festivalUncached.join(', ')}`,
+  );
+  console.error('Check "globPatterns" in apps/web/src/lib/pwa/workbox.ts, then build again.');
+  process.exit(1);
+}
+console.log(
+  `OK   the festival rule chunk, the festival chunk and the drawing files are in the precache (${ruleFiles.size + festivalFiles.size + skinFiles.size} files)`,
+);
 // The chips must show with no network, so the files of their chunk must be in the precache.
 const chipsUncached = [...chipsFiles].filter((file) => !serviceWorker.includes(`"${file}"`));
 if (chipsUncached.length > 0) {

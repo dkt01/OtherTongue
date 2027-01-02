@@ -71,10 +71,19 @@ export const settingDefs = {
   /** Lesson start screen: the learner closed the first-run tip. */
   lessonTipSeen: { default: false, isValid: isBoolean } satisfies SettingDef<boolean>,
   /**
-   * "Show festival decorations" (docs/specs/festivals.md section 9). A culture note reads it. No
-   * control writes it yet: bead OtherTongue-cdta.36 builds the switch and amends ADR-0002.
+   * "Show festival decorations" (docs/specs/festivals.md section 9; ADR-0002, amendment 2027-01-01).
+   * The switch is in the group "Festivals" of Settings. Off: no page has a festival part.
    */
   festivalDecorations: { default: true, isValid: isBoolean } satisfies SettingDef<boolean>,
+  /**
+   * The festival notices that the learner closed: keys `<festival id>:<start>` of a date row
+   * (the same section and amendment). ../festival/page.svelte.ts removes a key 7 days after its
+   * `start`, and each value that is not a key. Device only: it is no event, and it does not sync.
+   */
+  festivalClosed: {
+    default: [],
+    isValid: (v: unknown): v is string[] => Array.isArray(v),
+  } satisfies SettingDef<string[]>,
 };
 
 export type SettingKey = keyof typeof settingDefs;

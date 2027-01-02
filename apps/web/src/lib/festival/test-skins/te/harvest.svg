@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- A skin of the end-to-end tests: plain shapes, and no drawing of a real festival. Only the
+       e2e build has this file (../../skins.ts). The test festival "Harvest Days" uses it. -->
+  <symbol id="card" viewBox="0 0 120 120">
+    <circle cx="60" cy="60" r="40" />
+    <path d="M60 6v10M60 104v10M6 60h10M104 60h10" fill="none" stroke-width="8" stroke-linecap="round" />
+  </symbol>
+  <symbol id="badge" viewBox="-10 -10 20 20">
+    <circle class="f2" r="7.5" />
+  </symbol>
+  <symbol id="tile" viewBox="0 0 72 72">
+    <circle class="f2" cx="36" cy="30" r="18" />
+    <path class="f1" d="M36 34l16 26H20z" />
+    <path class="l3" d="M8 66h56" />
+  </symbol>
+</svg>

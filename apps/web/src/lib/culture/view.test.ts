@@ -3,6 +3,7 @@ import { aliasesIn, dictionary, entries, examplesIn } from '../dictionary/data';
 import * as entry from '../dictionary/entry';
 import { cultureOf } from './data';
 import {
+  aboutOther,
   AUDIO_FAILED,
   backLabel,
   DECORATIONS_OFF,
@@ -12,6 +13,8 @@ import {
   NO_AUDIO,
   NOTE_UNVERIFIED,
   noteView,
+  ofDayId,
+  otherLook,
   unverified,
   type Device,
 } from './view';
@@ -211,8 +214,9 @@ describe('the list of culture notes', () => {
 });
 
 describe('the page of a culture note', () => {
+  const DAY = '2027-03-11';
   const view = (skins: string[], decorations = true, rows = HARVEST) =>
-    noteView(build(rows), 'harvest', device(skins, decorations))!;
+    noteView(build(rows), 'harvest', device(skins, decorations), DAY)!;
 
   it('has the name, the paragraphs, the greetings and the words that the pack has', () => {
     const page = view(['harvest']);
@@ -311,9 +315,89 @@ describe('the page of a culture note', () => {
 
   it('gives null for an ID that the read layer does not return', () => {
     const d = build([...HARVEST, festival('lost', 'Lost Day')]);
-    expect(noteView(d, 'lost', device([]))).toBeNull();
-    expect(noteView(d, 'te-kite', device([]))).toBeNull();
-    expect(noteView(d, 'unknown', device([]))).toBeNull();
+    expect(noteView(d, 'lost', device([]), DAY)).toBeNull();
+    expect(noteView(d, 'te-kite', device([]), DAY)).toBeNull();
+    expect(noteView(d, 'unknown', device([]), DAY)).toBeNull();
+  });
+});
+
+// Spec section 6, rule 4, and section 8, rules 2 and 4: 2 festivals on one day.
+describe('a day with 2 festivals', () => {
+  const on = (start: string, end: string) => ({ dates: [{ start, end, certainty: 'fixed' }] });
+  const skin = (name: string, order: number) => ({
+    skin: name,
+    decoration: true,
+    list_order: order,
+    look_en: `The look of ${name}.`,
+  });
+  // "Long Days" has a row of 3 days, and "Short Day" has a row of 1 day in it.
+  const rows = [
+    festival('long', 'Long Days', { ...skin('long', 1), ...on('2027-03-10', '2027-03-12') }),
+    note('long', 'Text.'),
+    festival('short', 'Short Day', { ...skin('short', 2), ...on('2027-03-11', '2027-03-11') }),
+    note('short', 'Text.'),
+    festival('plain', 'A Plain Day', on('2027-03-11', '2027-03-11')),
+    note('plain', 'Text.'),
+  ];
+  const BOTH = device(['long', 'short']);
+  const why = (id: string, day: string, with_ = BOTH, list = rows) =>
+    noteView(build(list), id, with_, day)!.why;
+
+  it('gives the festival of the day: the shorter row, then the lower list order', () => {
+    expect(ofDayId(build(rows), '2027-03-10', BOTH)).toBe('long');
+    expect(ofDayId(build(rows), '2027-03-11', BOTH)).toBe('short');
+    expect(ofDayId(build(rows), '2027-03-13', BOTH)).toBeUndefined();
+    const same = rows.map((row) =>
+      row.id === 'long' ? { ...row, ...on('2027-03-11', '2027-03-11') } : row,
+    );
+    expect(ofDayId(build(same), '2027-03-11', BOTH)).toBe('long');
+    // A festival with no skin in the app, and the setting off.
+    expect(ofDayId(build(rows), '2027-03-11', device(['long']))).toBe('long');
+    expect(ofDayId(build(rows), '2027-03-11', device(['long', 'short'], false))).toBeUndefined();
+  });
+
+  it('has the festival of the day first in the list, then the other festivals that are on', () => {
+    const d = build(rows);
+    const ids = (day: string) => listRows(d, day, ofDayId(d, day, BOTH)).map((row) => row.id);
+    // By name: "A Plain Day", "Long Days", "Short Day". The festival of the day goes first.
+    expect(ids('2027-03-11')).toEqual(['short', 'plain', 'long']);
+    expect(ids('2027-03-10')).toEqual(['long', 'plain', 'short']);
+  });
+
+  it('names the festival of the day in the note of the other festival that is on', () => {
+    expect(why('long', '2027-03-11')).toEqual({
+      text: 'The app shows the festival look of Short Day now.',
+      off: false,
+      other: { id: 'short', nameEn: 'Short Day' },
+    });
+    expect(otherLook('Short Day')).toBe('The app shows the festival look of Short Day now.');
+    expect(aboutOther('Short Day')).toBe('About Short Day');
+  });
+
+  it('has the text of the record in the note of the festival of the day', () => {
+    expect(why('short', '2027-03-11')).toEqual({ text: 'The look of short.', off: false });
+    expect(why('long', '2027-03-10')).toEqual({ text: 'The look of long.', off: false });
+  });
+
+  it('has the text of the record on a day when the festival is not on', () => {
+    // "Long Days" is the festival of the day, and "Short Day" is not on.
+    expect(why('short', '2027-03-10')).toEqual({ text: 'The look of short.', off: false });
+    expect(why('long', '2027-03-20')).toEqual({ text: 'The look of long.', off: false });
+  });
+
+  it('has only the text "off" with the setting off', () => {
+    expect(why('long', '2027-03-11', device(['long', 'short'], false))).toEqual({
+      text: DECORATIONS_OFF,
+      off: true,
+    });
+  });
+
+  it('has no such part in the note of a festival with no decoration', () => {
+    expect(why('plain', '2027-03-11')).toBeNull();
+  });
+
+  it('keeps the drawing of its own festival in each case', () => {
+    expect(noteView(build(rows), 'long', BOTH, '2027-03-11')!.drawing).toBe('long');
   });
 });
 
@@ -321,6 +405,9 @@ describe('the way back of a note', () => {
   it('names the page that opened the note', () => {
     expect(backLabel('list')).toBe('Back to culture notes');
     expect(backLabel('word')).toBe('Back');
+    expect(backLabel('note')).toBe('Back');
+    expect(backLabel('learn')).toBe('Back to Learn');
+    expect(backLabel('script')).toBe('Back to Script');
     for (const none of [undefined, null, true, 'unknown', 'constructor', 'toString'])
       expect(backLabel(none)).toBe('Back to culture notes');
   });

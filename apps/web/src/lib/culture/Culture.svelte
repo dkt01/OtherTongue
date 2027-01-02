@@ -27,7 +27,7 @@
   import './culture.css';
   import CultureList from './CultureList.svelte';
   import CultureNote from './CultureNote.svelte';
-  import { backLabel, LIST_TITLE, listRows, noteView } from './view';
+  import { backLabel, LIST_TITLE, listRows, noteView, ofDayId, type Device } from './view';
 
   let {
     visit,
@@ -58,14 +58,17 @@
   const festivalId = untrack(() => visit.culture ?? '');
   /** The day of this page view. A page that stays in view does not change at midnight. */
   const day = today();
-  const rows = $derived(dictionary && !festivalId ? listRows(dictionary, day) : []);
+  /** What the rule for the day reads on this device. */
+  const device = $derived<Device>({
+    hasSkin: (skin) => hasSkin(LANGUAGE, skin),
+    decorations: settings.get('festivalDecorations'),
+  });
+  // The festival of the day is the first row of the list (spec section 8, rule 2).
+  const rows = $derived(
+    dictionary && !festivalId ? listRows(dictionary, day, ofDayId(dictionary, day, device)) : [],
+  );
   const note = $derived(
-    dictionary && festivalId
-      ? noteView(dictionary, festivalId, {
-          hasSkin: (skin) => hasSkin(LANGUAGE, skin),
-          decorations: settings.get('festivalDecorations'),
-        })
-      : null,
+    dictionary && festivalId ? noteView(dictionary, festivalId, device, day) : null,
   );
   /** The page that opened this note is the history entry before it. */
   const from: unknown = history.state?.[NOTE_FROM];
@@ -132,6 +135,9 @@
     open(notePath(id), { [NOTE_FROM]: 'list' }, 'open', `note-${id}`);
   const openWord = (id: string) =>
     open(entryPath(id), { [FROM_ENTRY]: true }, 'open', `word-${id}`);
+  /** The note of the festival of the day, from the note of another festival that is on. */
+  const openOther = (id: string) =>
+    open(notePath(id), { [NOTE_FROM]: 'note' }, 'open', `other-${id}`);
   // The view "Words" puts the focus on its title for a visit from the history, and for no other
   // visit. A new route needs that focus (rule 10), so this visit has that kind.
   const openWords = () => open(DICTIONARY_PATH, null, 'history');
@@ -163,6 +169,7 @@
       onback={back}
       onlist={openList}
       onword={openWord}
+      onnote={openOther}
       onsettings={openSettings}
     />
   {:else if phase === 'ready' && festivalId}

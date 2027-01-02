@@ -60,13 +60,24 @@ Use these Dexie databases:
 |---|---|---|
 | `ot-content` (one for each device) | `packs`, `packItems`, `activePacks`, `device` | Pack versions with their state: `staging`, `ready` or `retired`. Content items keyed by pack version and stable item ID. The pointer from each pack ID to its active version, with the reader revision of that version ("Content packs", rule 14). The `device` table holds the current user pointer and the guest pointer. |
 | `ot-user-<userId>` (one for each user who signed in on the device, and one for each guest) | `events`, `outbox`, `kv` | The local copy of the user's event log; IDs of events that the server has not acknowledged; device ID, sync cursor, last sync time, `persist()` result and the personal app settings that do not sync. A setting that syncs is an event in `events`, not a value in `kv` |
-| `ot-settings` (one for each device) | `kv` | Device and keyboard preferences only (keyboard mode, panel hidden, hint seen, color choice). It survives sign-out. It holds no personal data. Personal settings go in `ot-user-<userId>`. Keys use the prefix `setting:`. |
+| `ot-settings` (one for each device) | `kv` | Device and keyboard preferences only (keyboard mode, panel hidden, hint seen, color choice, festival decorations, closed festival notices). It survives sign-out. It holds no personal data. Personal settings go in `ot-user-<userId>`. Keys use the prefix `setting:`. |
 
 Amended 2026-12-06 (uei.11). The human approved this in chat on 2026-12-06. The amendment adds the `ot-settings` row, adds sentences to sign-out rule 5, rewords the `ot-user-<userId>` row and rule 2, and changes the table lead-in from "Use two kinds of Dexie database:" to "Use these Dexie databases:".
 
 The app also keeps one value in `localStorage`: the key `otTheme`. It is a copy of the color choice in `ot-settings`, so that the first paint has the chosen colors. It holds only `light` or `dark` (the choice "System" removes it), so it holds no personal data. It survives sign-out, and every user of the device shares it.
 
 Amended 2026-12-12 (gi70). The human approved this in chat on 2026-12-12. The amendment adds the `otTheme` paragraph above, adds the color choice to the `ot-settings` row and to sign-out rule 5, and adds `otTheme` to rule 5.
+
+Amended 2027-01-01 (bead OtherTongue-cdta.36). Approval of this text is pending: the human approves it at the merge of the PR of that bead. The amendment adds 2 device preferences to the `ot-settings` row and to sign-out rule 5. The [festival spec](../specs/festivals.md) gives their rules (section 9):
+
+| Key | Value |
+|---|---|
+| `setting:festivalDecorations` | A boolean. The default is `true`. It is the switch "Show festival decorations" of Settings |
+| `setting:festivalClosed` | A list of keys `<festival id>:<start>`: one key for each festival notice that a person closed on this device. `<start>` is the first date of the date row of that festival. The settings store removes a key whose `<start>` is more than 7 days before the day of the device |
+
+- The 2 values hold no personal data: a boolean, and IDs and dates of the content pack. They survive sign-out, and each user and each language of the device shares them.
+- They are not events. They do not sync, and the app sends them to no server. The festival feature adds no event and no telemetry.
+- The festival feature adds no key to `localStorage`.
 
 Rules:
 
@@ -256,7 +267,7 @@ Rules:
 2. **Maximum age.** A database that waits for its user has a maximum age. After that age, the app deletes it. The value is 18 months (Q6).
 3. **Sign-out.** If the outbox is empty, delete the database of the user. If the outbox is not empty, ask the user to confirm the loss of unsynced events. Delete the database only after the user confirms.
 4. **Cancelled sign-out.** If the user cancels, the user stays signed in. Nothing is deleted.
-5. **What sign-out deletes.** The user database, including `kv`. No Cache Storage cache holds personal data now (see "Service worker caching"). If a later feature adds one, sign-out deletes it too. Content packs and their caches stay, because they hold no personal data. `ot-settings` stays too. It holds only device and keyboard preferences (mode, panel hidden, hint seen, color choice). Every user of the device shares it. The `localStorage` key `otTheme` stays too.
+5. **What sign-out deletes.** The user database, including `kv`. No Cache Storage cache holds personal data now (see "Service worker caching"). If a later feature adds one, sign-out deletes it too. Content packs and their caches stay, because they hold no personal data. `ot-settings` stays too. It holds only device and keyboard preferences (mode, panel hidden, hint seen, color choice, festival decorations, closed festival notices). Every user of the device shares it. The `localStorage` key `otTheme` stays too.
 6. **Limit.** A database that waits for a sign-in stays on the device. A person with access to the browser developer tools can read it. The UI never shows it to another user.
 7. **Guest.** A guest has no sign-out. The app deletes the database of a guest after the move, after "discard", or after "Delete my progress" in Settings. Until then, each person who opens the app continues as that guest. A move that is not complete waits for its account, with the maximum age of rule 2. "Sign out" on the question about that progress cancels the move, and the person is the guest again. If the device already has a newer guest, the move continues to wait ([guest mode](../specs/guest-mode.md) section 3, "Sign out").
 

@@ -18,6 +18,7 @@ import {
   SKIN,
   SPRING,
   SPRING_DAY,
+  withSkin,
 } from './lib/festival-data';
 import { writeSettings } from './lib/lesson';
 import { atRest } from './lib/motion';
@@ -46,7 +47,10 @@ interface Options {
   /** The day of the device. */
   day?: Date;
   records?: Row[];
-  /** The app has the skin of the festival `HARVEST`. Only the test build can get one this way. */
+  /**
+   * True: `HARVEST` has its test skin, which only the test build has. False: it has a skin that
+   * the app does not have, as each festival of a release with no drawing file.
+   */
   skin?: boolean;
 }
 
@@ -57,13 +61,7 @@ async function open(
   { day = QUIET_DAY, records = festivalRows(), skin = false }: Options = {},
 ) {
   await page.clock.setFixedTime(day);
-  if (skin) {
-    await page.addInitScript(
-      (skins) => localStorage.setItem('otE2eSkins', skins),
-      JSON.stringify([SKIN]),
-    );
-  }
-  await openHome(page, '/', records, festivalFiles());
+  await openHome(page, '/', skin ? withSkin(records) : records, festivalFiles());
   await page.waitForLoadState('networkidle');
   if (path !== '/') await page.goto(path);
 }

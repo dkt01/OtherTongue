@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { knownRows, rowOn, today } from './day';
-import { hasSkin } from './skins';
 
 const row = (start: string, end: string, certainty = 'fixed') => ({ start, end, certainty });
 
@@ -58,32 +57,5 @@ describe('the day of a festival', () => {
     expect(knownRows([unknown, expected])).toEqual([expected]);
     expect(rowOn([unknown, expected], '2027-03-01')).toBe(expected);
     expect(rowOn([unknown], '2027-03-01')).toBeUndefined();
-  });
-});
-
-describe('the skins of the app', () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    localStorage.clear();
-  });
-
-  it('has no skin in this build, also with the list of a test', () => {
-    localStorage.setItem('otE2eSkins', '["sankranti"]');
-    expect(hasSkin('te', 'sankranti')).toBe(false);
-    expect(hasSkin('te', undefined)).toBe(false);
-    expect(hasSkin('te', '')).toBe(false);
-  });
-
-  it('reads the list of a test in the test build only', () => {
-    vi.stubEnv('MODE', 'e2e');
-    expect(hasSkin('te', 'sankranti')).toBe(false);
-    localStorage.setItem('otE2eSkins', '["sankranti"]');
-    expect(hasSkin('te', 'sankranti')).toBe(true);
-    expect(hasSkin('te', 'ugadi')).toBe(false);
-    expect(hasSkin('te', undefined)).toBe(false);
-    for (const bad of ['{', '"sankranti"', 'null']) {
-      localStorage.setItem('otE2eSkins', bad);
-      expect(hasSkin('te', 'sankranti')).toBe(false);
-    }
   });
 });

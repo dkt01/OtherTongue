@@ -3,7 +3,9 @@
   (docs/design-standard/components/learning.md, "Next-lesson card"). It names the next lesson and
   opens it. The card is not a link: the button is the one control. The large letter behind the text
   is the letter of the language skin (docs/design-standard/motifs.md, "Slots"). It is a
-  decoration.
+  decoration. On a festival day, the card drawing of the festival takes its place: the root element
+  then has `data-festival`, and the page has the symbol `f-motif-card`
+  (../festival/store.svelte.ts).
 -->
 <script lang="ts">
   import { fitCardWord } from './card-word';
@@ -40,7 +42,9 @@
 </script>
 
 <div class={['ncard', { second }]}>
-  <span class="ncard-art" aria-hidden="true"><span {lang}>{letter}</span></span>
+  <span class="ncard-art" aria-hidden="true">
+    <span {lang}>{letter}</span><svg><use href="#f-motif-card" /></svg>
+  </span>
   <p class="ncard-kicker">{lead}</p>
   {#if word}
     <!-- A new element for a new word, so that the fit measures the word that shows. -->
@@ -129,6 +133,29 @@
     font-size: var(--_art-size);
     font-weight: var(--c-type-weight-strong);
     line-height: 1;
+  }
+
+  /*
+   * The slot `f-motif-card`, 9.5rem. The drawing has the one color of the letter, so a festival
+   * adds no color pair (docs/design-standard/festivals.md, "The declared case").
+   */
+  .ncard-art > svg {
+    display: none;
+    position: absolute;
+    inset-inline-end: -0.25rem;
+    inset-block-end: -0.75rem;
+    width: 9.5rem;
+    height: 9.5rem;
+    fill: var(--_art);
+    stroke: var(--_art);
+  }
+
+  :global(:root[data-festival]) .ncard-art > svg {
+    display: block;
+  }
+
+  :global(:root[data-festival]) .ncard-art > span {
+    display: none;
   }
 
   /* Each other part is on top of the drawing. */

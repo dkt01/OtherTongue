@@ -748,7 +748,9 @@ test.describe('the item cards', () => {
     const tile = bar.locator('.tile');
     await expect(tile).toHaveAttribute('aria-hidden', 'true');
     await expect(tile.locator('[lang="te"]')).toHaveCount(1);
-    await expect(bar.locator('svg')).toHaveCount(0);
+    // The tile has the slot of the festival badge. The review portal never shows a festival part
+    // (festival-pages.spec.ts), so no drawing shows in the bar.
+    await expect(bar.locator('svg').locator('visible=true')).toHaveCount(0);
     await expect(bar).toHaveCSS('border-bottom-width', '0px');
     // On a wide screen, the way back is at the end of the row.
     await page.setViewportSize({ width: 1280, height: 800 });

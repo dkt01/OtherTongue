@@ -59,8 +59,30 @@ describe('the selection', () => {
 
   // The culture notes are a view of the Dictionary, with a folder of their own.
   test('has the spec of the culture notes for their code and for the day of a festival', () => {
-    expect(chromium('apps/web/src/lib/culture/view.ts')).toEqual(['culture.spec.ts']);
-    expect(chromium('apps/web/src/lib/festival/day.ts')).toEqual(['culture.spec.ts']);
+    expect(chromium('apps/web/src/lib/culture/view.ts')).toEqual([
+      'culture.spec.ts',
+      'festival-pages.spec.ts',
+    ]);
+    expect(chromium('apps/web/src/lib/festival/day.ts')).toEqual([
+      'culture.spec.ts',
+      'festival-pages.spec.ts',
+      'festival.spec.ts',
+    ]);
+  });
+
+  // A festival day changes the Home pages, and its switch is in Settings.
+  test('has the 2 festival specs for the festival code, for home and for Settings', () => {
+    const festival = ['festival-pages.spec.ts', 'festival.spec.ts'];
+    for (const file of [
+      'apps/web/src/lib/festival/rule.ts',
+      'apps/web/src/lib/festival/Notice.svelte',
+      'apps/web/src/lib/path/Home.svelte',
+      'apps/web/src/lib/path/NextLessonCard.svelte',
+      'apps/web/src/lib/settings/FestivalsGroup.svelte',
+      'apps/web/e2e/lib/festival-data.ts',
+    ])
+      expect(chromium(file), file).toEqual(expect.arrayContaining(festival));
+    expect(chromium('apps/web/e2e/lib/festival-page.ts')).toEqual(festival);
   });
 
   test('does not repeat a smoke spec in Chromium', () => {

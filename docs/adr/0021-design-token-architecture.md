@@ -6,6 +6,7 @@
 - **Bead:** OtherTongue-cdta.7 (epic OtherTongue-cdta)
 - **Decision record:** in the design field of the bead, revision 2. The skeptic answered on 2026-12-23. The human gave the 2 scope answers in chat on 2026-12-23 (see "Context"). The human accepted the record in chat on 2026-12-23 (the record, section "Acceptance"). That is not an acceptance of this ADR. Section 7 lists where this text differs from the record.
 - **Spec:** none. The [design standard](../design-standard/README.md) holds the token names, the values, the pair list and the recipe. This ADR links to its chapters.
+- **Corrected 2027-01-01** (bead OtherTongue-cdta.36): the festival token file and `data-festival` are in alpha.3. The human decided this on 2026-12-24 (section 3, rule 5). The correction changes section 2.1 (item 5), section 3 (rule 5), section 4 (case (f) and rule 4), the 2 tables of section 6, and one follow-up line. Approval of the text is pending: the human approves it at the merge of the PR of that bead.
 - **Relation to other ADRs:** This ADR amends no ADR. It uses the `otTheme` copy of [ADR-0002](0002-offline-storage-and-sync.md), the Telugu font stack and line height of [ADR-0003](0003-telugu-fonts.md), and the `packages/` folder of [ADR-0001](0001-technology-stack.md).
 
 ## Context
@@ -41,7 +42,7 @@ In this ADR, **stage 0** is the work of bead OtherTongue-cdta.10: the rename wit
 
 ## Decision
 
-Each design token has one owner layer. The letter in its name says which files can set it: `c` core, `s` language skin, `f` festival skin. A CI check reads the names. The values are in 2 style files of the app. Bead OtherTongue-cdta.10 writes them by hand. Bead OtherTongue-cdta.21 builds the token data, the palette recipe and the generator. Bead OtherTongue-cdta.11 puts the generator output into the same 2 files.
+Each design token has one owner layer. The letter in its name says which files can set it: `c` core, `s` language skin, `f` festival skin. A CI check reads the names. The values are in 2 style files of the app, and the 3 festival colors are in a third file (section 2.1, item 5). Bead OtherTongue-cdta.10 writes the 2 files by hand. Bead OtherTongue-cdta.21 builds the token data, the palette recipe and the generator. Bead OtherTongue-cdta.11 puts the generator output into the same 2 files.
 
 ## 1. Owner rule and names
 
@@ -68,7 +69,7 @@ The group `motif` is the id of a drawing file, not a custom property ([Tokens](.
 2. `apps/web/src/tokens/skin-te.css` declares only `--s-*` tokens.
 3. These 2 paths do not change when the files become generator output (section 2.3).
 4. The 2 files are static files of the app shell. They are in the initial CSS, so the first paint has each value, with no script and with no network. The CSS budget of `scripts/check-bundle-size.mjs` applies to them.
-5. In alpha.3, no file declares an `--f-*` token (section 6).
+5. A third file, `apps/web/src/tokens/festival-<lang>.css`, declares only `--f-*` tokens. Bead OtherTongue-cdta.36 adds it ([festival spec](../specs/festivals.md), section 10). It is in the initial CSS. It is not generator output: a person writes the 3 colors of each festival skin. An `--f-*` token has a value only where `data-festival` names its skin (section 3, rule 5).
 
 ### 2.2 Stage 0: written by hand
 
@@ -161,7 +162,10 @@ Rules:
 2. **Light and dark apply as today:** `data-theme`, `prefers-color-scheme` and the `otTheme` copy of ADR-0002. Stage 0 does not change this mechanism.
 3. **The script tokens have 2 selectors.** `:lang(te)` gives each Telugu text the Telugu values, also on a page of another language ([Layers](../design-standard/layers.md#how-each-layer-applies), rule 2). `:root[data-skin='te']` is also necessary. Reason: rules of today read the script font and the script size on elements with no `lang` (a text field and a key).
 4. **The name is not `data-lang`.** The `lang` attribute is the language of a text, and a screen reader uses it. The skin attribute must not look like it.
-5. **`data-festival` is not in alpha.3** (section 6).
+5. **`data-festival` is in alpha.3.** The human decided on 2026-12-24 that the rest of the redesign is in alpha.3: "Have a pm agent move the rest of the cdta redesign into alpha.3". Before that decision, this rule said that `data-festival` is not in alpha.3. The [festival spec](../specs/festivals.md) gives the rules (sections 6 and 10), and bead OtherTongue-cdta.36 builds them:
+   - The value of the attribute is the `skin` of a festival record.
+   - The app sets the attribute on the root element for a page view that shows the festival of the day, and it removes the attribute for each other page view. No code sets it before the first paint.
+   - A culture note has the attribute on the box of its drawing, on each day of the year.
 
 ## 4. Name check
 
@@ -178,13 +182,14 @@ The check fails in these cases:
 | (c) | A file outside `apps/web/src/tokens/` declares a token |
 | (d) | Another custom property does not start with `--_`, and it is not in `scripts/token-names-old.txt` |
 | (e) | A color token has no dark value, or the 2 dark blocks of a file differ |
+| (f) | From bead OtherTongue-cdta.36. A festival file gives a token a value where the page shows no festival skin, or for forced colors. Or a festival skin does not have its 3 colors. Or a file of `apps/web/src` outside `apps/web/src/lib/festival/` reads an `--f-*` token |
 
 Rules:
 
 1. A test proves each failure.
 2. `scripts/token-names-old.txt` is the list of the old private names. A name with no use must leave the list, so the list only gets shorter. A bead that restyles a component gives its private properties `--_` names.
 3. The check stays the same when the files become generator output.
-4. In alpha.3 no file declares an `--f-*` token. Thus case (a) fails for each read of one. That is correct: no page can read a festival color before the festival feature is built.
+4. Bead OtherTongue-cdta.36 extends the check for the festival file (section 2.1, item 5): the file has the owner `f`, cases (b) and (e) apply to it, and case (f) is new. In that file, case (e) applies to each festival skin. Before that bead, no file declared an `--f-*` token, and case (a) failed for each read of one.
 5. The check does not test the widths in `@media` rules (section 6).
 
 Examples:
@@ -221,14 +226,14 @@ The order is OtherTongue-cdta.10, then OtherTongue-cdta.21, then OtherTongue-cdt
 | The rename of the 22 names. The 2 token files, by hand. `data-skin`. The name check | OtherTongue-cdta.10 |
 | `packages/design-tokens` (token data, pair list, recipe, generator, pair test, the 2 test data files of section 5). `skin.json`. The generated tables in `docs/design-standard/reference/`, with a drift check. The CI rule below. This bead changes no file of `apps/web` | OtherTongue-cdta.21 |
 | The generator output in the 2 token files. The 2 forced-colors blocks. The copies of the page color (`public/theme.js`, `index.html`, the manifest colors in `vite.config.ts`) | OtherTongue-cdta.11 |
+| The festival token file, `data-festival`, the file contract for drawings and the name check for the festival file. The [festival spec](../specs/festivals.md) decides them (sections 6 and 10). This part is in alpha.3 after the human decision of 2026-12-24 (section 3, rule 5) | OtherTongue-cdta.36 |
 
 **CI rule for the generated tables.** `scripts/ci-changes.mjs` gives no CI job to a PR that changes only `.md` files in `docs/`. Thus a PR that changes only a generated table does not run the drift check. Bead OtherTongue-cdta.21 adds a rule: a change in `docs/design-standard/reference/` runs the job that has the drift check. It also adds a case to `scripts/ci-changes.test.mjs`, and `docs/building.md` names the rule.
 
-Alpha.3 leaves out these parts:
+Alpha.3 leaves out these parts. Until 2026-12-24 the festival files were in this table. The 2 questions of that row have these answers in the festival spec (section 10): the file `festival-<lang>.css` declares the `--f-*` tokens, and they need no value while no festival is active.
 
 | Part | Bead |
 |---|---|
-| The festival files, `data-festival` and the file contract for drawings. Also: which file declares the `--f-*` tokens, and if they need a value while no festival is active. The standard gives no such value: a festival drawing shows only with `data-festival` | No bead yet. Bead OtherTongue-cdta.4 (festival spec, not started) makes the build beads |
 | The check of `@media` widths. The app has old widths until beads OtherTongue-cdta.12 and OtherTongue-cdta.15 merge | No bead yet |
 | Skin data that is not a token (helpers, script place, keyboard kind). The skin at the first paint with 2 languages. These are the open decisions A3 and A4 of the standard | No bead yet |
 | `--_` names for the old private names | Each bead that restyles the component |
@@ -289,7 +294,7 @@ The human accepted revision 2 of the record. The record did not change after tha
 - **Follow-up:**
   - Bead OtherTongue-cdta.3 corrects the standard: [Layers](../design-standard/layers.md) (rule 3, the row "Theme: forced colors", the row "Language skin: script type", and the paths in "For stage 0") and [Color](../design-standard/color/README.md#forced-colors) (rule 1). The new words: core decides the forced-colors value, the file of the owner holds it, and a skin has no input.
   - Bead OtherTongue-cdta.3 also corrects the scrim in 3 places (section 2.4, item 6). The places are the row `--c-color-scrim` of [the token table](../design-standard/color/README.md#color-tokens), rule 7 of [Forced colors](../design-standard/color/README.md#forced-colors), and rule 5 of [Sheet and side panel](../design-standard/components/feedback.md#sheet-and-side-panel). The new words: the token is `Canvas`, and the sheet sets the opacity of its scrim layer. The sheet chapter also gets the fallback value of section 2.4, item 7.
-  - Bead OtherTongue-cdta.4 makes the build beads for the festival skin. They decide the open points of section 6 (the first row of the second table).
+  - Bead OtherTongue-cdta.4 wrote the [festival spec](../specs/festivals.md). It decides the points of the festival skin that section 6 left open before 2026-12-24. Bead OtherTongue-cdta.36 builds them.
   - No bead exists yet for the check of `@media` widths and for the skin data that is not a token. The human decides if each part gets a bead (section 6).
 
 ## Revisit when

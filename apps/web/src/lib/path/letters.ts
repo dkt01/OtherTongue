@@ -1,7 +1,6 @@
 /**
- * The letters of the course, for the place Script. It is not in course.ts: Home.svelte imports it,
- * so course.ts and the item and answer rules would be in the initial chunk
- * (scripts/check-bundle-size.mjs). Import only types here.
+ * The letters of the course, for the place Script. Home.svelte gets it with the lazy code of home
+ * (load.ts), as it gets the component of the letters.
  */
 import type { ItemView } from '../player/items';
 import type { Course } from './course';

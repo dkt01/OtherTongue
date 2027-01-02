@@ -8,6 +8,7 @@ import {
   type Progress,
 } from '../events/progress';
 import type { UserEvent } from '../events/types';
+import { homeFestival } from '../festival/page.svelte';
 import { readCourseRows } from '../packs/startup';
 import { findTeluguVoice, pickTeluguVoice, usableVoice } from '../player/voice';
 import { noteView, pageView } from '../practice/bar.svelte';
@@ -20,9 +21,19 @@ import { dueCount } from '../srs/due';
 import { dueCards, schedule } from '../srs/scheduler';
 import { buildCourse, type Course } from './course';
 
+// The letters of the place Script and the card "Good to know" show after this code loaded. So
+// their components are here, and not in the first load of the app.
+export { default as GoodToKnow } from './GoodToKnow.svelte';
+export { default as LetterGrid } from './LetterGrid.svelte';
+export { scriptLetters } from './letters';
 // The first load of home needs these too. So they are in its chunk, not in the first one.
 export { syncedNow, tourNow } from '../onboarding/tour-now';
 export { askOtherPlace, startVisit, type Popup, type Visit } from '../whats-new/visit.svelte';
+/**
+ * The notice and the last line of a festival day, if this page view of Learn or Script shows them,
+ * or null (docs/specs/festivals.md section 6, rule 6). Reactive.
+ */
+export { festivalNow } from '../festival/page.svelte';
 
 /**
  * The component of the note "New: days practiced" if the page view of Learn or Script shows it
@@ -115,9 +126,15 @@ async function readEvents(): Promise<UserEvent[]> {
 
 /** Null if no content pack is installed. Rejects if the device storage fails. */
 export async function loadHome(): Promise<HomeData | null> {
-  const rows = await readCourseRows();
+  const reading = readCourseRows();
+  // The rule for the day runs in this step, from the same read of the rows. The page content
+  // paints after it, so a festival day has all its parts in the first paint, or none
+  // (docs/specs/festivals.md section 6, rule 6). A read that fails gives no festival.
+  const festival = homeFestival(reading.catch(() => undefined));
+  const rows = await reading;
   if (!rows) return null;
   const events = await readEvents();
+  await festival;
   const { cards, ...home } = summarize(rows, events);
   const now = Date.now();
   const countDue = async () => {

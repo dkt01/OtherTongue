@@ -1,7 +1,9 @@
 // The name check of the design tokens (ADR-0021, section 4; docs/building.md, "Token name check").
 // A design token is a CSS custom property `--<c|s|f>-<group>-<role>[-<variant>]`. The letter is
 // the owner: `c` core, `s` language skin, `f` festival skin. Only a token file of the owner sets a
-// token: apps/web/src/tokens/core.css (`c`) or apps/web/src/tokens/skin-<id>.css (`s`).
+// token: apps/web/src/tokens/core.css (`c`), apps/web/src/tokens/skin-<id>.css (`s`) or
+// apps/web/src/tokens/festival-<id>.css (`f`). festival-<id>.e2e.css is the festival file of the
+// end-to-end tests. It has the same rules.
 //
 // The check reads apps/web: `src`, `e2e`, `public` and `index.html`. It finds a custom property in
 // a declaration, in `var()`, in a Svelte `style:--x` directive, in `setProperty` and in
@@ -11,7 +13,11 @@
 //   (c) A file outside the token folder sets a token.
 //   (d) Another custom property does not start with `--_`, and it is not in
 //       scripts/token-names-old.txt. That list holds the old private names. It only gets shorter.
-//   (e) A color token has no dark value, or the 2 dark blocks of a token file differ.
+//   (e) A color token has no dark value, or the 2 dark blocks of a token file differ. In a
+//       festival file, each festival skin has its own dark values.
+//   (f) A festival file sets a token where the page has no festival skin, or for forced colors,
+//       or a skin has not its 3 colors. Or a file of `src` outside src/lib/festival/ reads an
+//       `--f-*` token: only a festival drawing reads one (festivals spec, section 10, rule 1).
 // It needs no build and no `npm ci`.
 //
 //   node scripts/check-token-names.mjs [repository root]
@@ -45,6 +51,12 @@ const OLD_NAME = /^--[A-Za-z][A-Za-z0-9_-]*$/;
 export const OLD_NAMES_MAX = 29;
 
 export const TOKEN_FOLDER = 'src/tokens/';
+/** The folder of the festival drawings: only its files read an `--f-*` token. */
+export const FESTIVAL_FOLDER = 'src/lib/festival/';
+/** A festival token file. Group 1 is the ID of the language skin. */
+const FESTIVAL_FILE = /^festival-([a-z0-9-]+?)(?:\.e2e)?\.css$/;
+/** The 3 colors of each festival skin (docs/design-standard/motifs.md, "Slots"). */
+export const FESTIVAL_COLORS = ['--f-color-1', '--f-color-2', '--f-color-3'];
 const SCANNED = /\.(css|svelte|ts|js|mjs|cjs|html|svg)$/;
 
 /** The owner letter of a token file, from its path in apps/web. Undefined: not a token file. */
@@ -53,6 +65,7 @@ export function tokenFileOwner(path) {
   const name = path.slice(TOKEN_FOLDER.length);
   if (name === 'core.css') return 'c';
   if (/^skin-[a-z0-9-]+\.css$/.test(name)) return 's';
+  if (FESTIVAL_FILE.test(name)) return 'f';
   return '?';
 }
 
@@ -154,8 +167,12 @@ export function customProperties(path, text) {
   return { found, rules };
 }
 
-/** The dark rules of a token file: for a dark device, and for the choice "Dark". */
-function darkLists(rules) {
+/**
+ * The dark rules of a token file: for a dark device, and for the choice "Dark". `scope` gives the
+ * part of the page that a rule is for: the festival skin, in a festival file. A token has a value
+ * for each part, so the key of a value is the name and the part.
+ */
+function darkLists(rules, scope = () => '') {
   const device = new Map();
   const choice = new Map();
   const base = new Map();
@@ -165,9 +182,85 @@ function darkLists(rules) {
     if (/prefers-color-scheme:\s*dark/.test(media)) list = device;
     else if (/forced-colors/.test(media)) continue;
     else if (/\[data-theme=(["'])dark\1\]/.test(rule.selector)) list = choice;
-    for (const { name, value } of rule.declarations) list.set(name, value.toLowerCase());
+    const part = scope(rule);
+    for (const { name, value } of rule.declarations)
+      list.set(part ? `${name} (${part})` : name, value.toLowerCase());
   }
   return { base, device, choice };
+}
+
+/** The selectors of a rule: the parts between the commas that are not in brackets. */
+function selectorsOf(selector) {
+  const parts = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < selector.length; i += 1) {
+    if ('([{'.includes(selector[i])) depth += 1;
+    else if (')]}'.includes(selector[i])) depth -= 1;
+    else if (selector[i] === ',' && depth === 0) {
+      parts.push(selector.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  return [...parts, selector.slice(start).trim()];
+}
+
+const FESTIVAL_SKIN = /\[data-festival=(["'])([a-z0-9-]+)\1\]/g;
+/** The festival skins that the selectors of a rule name. */
+const skinsOf = (selector) => [...selector.matchAll(FESTIVAL_SKIN)].map((match) => match[2]);
+/** The part of the page of a rule of a festival file: its festival skin. */
+const skinScope = (rule) => {
+  const skins = new Set(skinsOf(rule.selector));
+  return skins.size === 1 ? `festival skin ${[...skins][0]}` : '';
+};
+
+/**
+ * Case (f) for a festival token file: a token has a value only on a page of the language skin
+ * that shows a festival skin, and never for forced colors. Each skin has its 3 colors.
+ */
+function festivalFileProblems(path, rules) {
+  const problems = [];
+  const language = FESTIVAL_FILE.exec(path.slice(TOKEN_FOLDER.length))[1];
+  const root = new RegExp(`^:root\\[data-skin=(["'])${language}\\1\\]`);
+  const colors = new Map();
+  for (const rule of rules) {
+    if (rule.declarations.length === 0) continue;
+    if (/forced-colors/.test(rule.at.join(' '))) {
+      problems.push(
+        `${path}: (f) The rule "${rule.selector}" sets a festival token for forced colors. Each festival drawing is hidden there, so a festival token has no value.`,
+      );
+      continue;
+    }
+    const selectors = selectorsOf(rule.selector);
+    const bad = selectors.filter(
+      (selector) => !root.test(selector) || skinsOf(selector).length !== 1,
+    );
+    if (bad.length > 0) {
+      problems.push(
+        `${path}: (f) The selector "${bad[0]}" must start with :root[data-skin='${language}'] and have one [data-festival='<skin>']. A festival token has a value only on a page that shows that festival skin.`,
+      );
+      continue;
+    }
+    const skins = new Set(skinsOf(rule.selector));
+    if (skins.size !== 1) {
+      problems.push(
+        `${path}: (f) The rule "${rule.selector}" is for ${skins.size} festival skins. A rule sets the tokens of 1 skin.`,
+      );
+      continue;
+    }
+    const [skin] = skins;
+    if (!colors.has(skin)) colors.set(skin, new Set());
+    for (const { name } of rule.declarations) colors.get(skin).add(name);
+  }
+  for (const [skin, names] of colors) {
+    const lacks = FESTIVAL_COLORS.filter((name) => !names.has(name));
+    if (lacks.length > 0) {
+      problems.push(
+        `${path}: (f) The festival skin ${skin} does not set ${lacks.join(', ')}. Each festival skin has 3 colors.`,
+      );
+    }
+  }
+  return problems;
 }
 
 /**
@@ -190,7 +283,7 @@ export function checkTokenNames({ files, oldNames }) {
     if (owner === undefined) continue;
     if (owner === '?') {
       problems.push(
-        `${path}: (b) The check does not know the owner of this token file. A token file is core.css or skin-<id>.css.`,
+        `${path}: (b) The check does not know the owner of this token file. A token file is core.css, skin-<id>.css, festival-<id>.css or festival-<id>.e2e.css.`,
       );
       continue;
     }
@@ -211,11 +304,14 @@ export function checkTokenNames({ files, oldNames }) {
       }
     }
 
-    const { base, device, choice } = darkLists(rules);
+    if (owner === 'f') problems.push(...festivalFileProblems(path, rules));
+    const { base, device, choice } = darkLists(rules, owner === 'f' ? skinScope : undefined);
+    /** The token of a key of the dark lists: a key of a festival file also names the skin. */
+    const tokenOf = (key) => key.split(' ')[0];
     const DEVICE = 'a dark device (@media (prefers-color-scheme: dark))';
     const CHOICE = `the choice "Dark" ([data-theme='dark'])`;
     for (const name of base.keys()) {
-      if (refused.has(name) || !/^--[csf]-color-/.test(name)) continue;
+      if (refused.has(tokenOf(name)) || !/^--[csf]-color-/.test(name)) continue;
       if (!device.has(name) && !choice.has(name)) {
         problems.push(
           `${path}: (e) The color token ${name} has no dark value. Give it a value for ${DEVICE} and for ${CHOICE}.`,
@@ -223,7 +319,7 @@ export function checkTokenNames({ files, oldNames }) {
       }
     }
     for (const name of new Set([...device.keys(), ...choice.keys()])) {
-      if (refused.has(name)) continue;
+      if (refused.has(tokenOf(name))) continue;
       if (!base.has(name)) {
         problems.push(`${path}: (e) ${name} has a dark value, but no value in the light theme.`);
       } else if (device.has(name) !== choice.has(name)) {
@@ -249,6 +345,15 @@ export function checkTokenNames({ files, oldNames }) {
           );
         } else if (kind === 'read' && !declared.has(name)) {
           problems.push(`${place}: (a) ${name} is read, but no token file declares it.`);
+        } else if (
+          kind === 'read' &&
+          name.startsWith('--f-') &&
+          path.startsWith('src/') &&
+          !path.startsWith(FESTIVAL_FOLDER)
+        ) {
+          problems.push(
+            `${place}: (f) ${name} is a festival token. Only a festival drawing reads one: a file in ${FESTIVAL_FOLDER}.`,
+          );
         }
       } else if (owner !== undefined && kind === 'set') {
         // Case (b) has this name.

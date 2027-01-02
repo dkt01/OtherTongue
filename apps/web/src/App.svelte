@@ -138,6 +138,18 @@
     }
   });
 
+  // The festival of the day (docs/specs/festivals.md section 6). Each change of route is a new page
+  // view. The code is a small lazy chunk: it removes `data-festival` before a task page paints.
+  // A visitor with no data on this device gets it only on the privacy note.
+  $effect.pre(() => {
+    // `path` is read first, so that each change of route runs this again.
+    if (isPrivacyPath(path) || auth.ownerId)
+      void import('./lib/festival/page.svelte').then(
+        (festival) => festival.pageView(go),
+        () => {},
+      );
+  });
+
   // What the person typed stays only on sign-up and on the privacy note, until a sign-in.
   $effect(() => {
     const onDraftPage = path === SIGN_UP_PATH || isPrivacyPath(path);

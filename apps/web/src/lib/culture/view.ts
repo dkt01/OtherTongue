@@ -2,6 +2,7 @@
 import type { Dictionary, Example, Word } from '../dictionary/data';
 import type { Playable } from '../dictionary/entry';
 import { knownRows, rowOn } from '../festival/day';
+import { festivalOfDay, type Device } from '../festival/rule';
 import { LANGUAGE_NAME } from '../packs/id';
 import { cultureOf, type Festival } from './data';
 
@@ -35,13 +36,25 @@ export const READ_AGAIN =
   'This note stays in the Dictionary, under “Culture notes”. You can read it on any day of the year.';
 
 /**
+ * In the part "Why the app looks different" of a festival that is on, when another festival is
+ * the festival of the day (spec section 8, rule 4). The link below it opens the note of that
+ * festival.
+ */
+export const otherLook = (nameEn: string) => `The app shows the festival look of ${nameEn} now.`;
+export const aboutOther = (nameEn: string) => `About ${nameEn}`;
+
+/**
  * The pages that open a culture note, as the mark `NOTE_FROM` of its history entry names them,
- * with the text of the way back. A note with no mark goes back to the list. Bead
- * OtherTongue-cdta.36 adds the notice and the last line of a Home page ("Back to Learn").
+ * with the text of the way back. A note with no mark goes back to the list. `learn` and `script`
+ * are the notice and the last line of a Home page (../festival/store.svelte.ts). `note` is the
+ * link of another culture note.
  */
 export const BACK_LABELS: Record<string, string> = {
   list: 'Back to culture notes',
   word: 'Back',
+  note: 'Back',
+  learn: 'Back to Learn',
+  script: 'Back to Script',
 };
 export const backLabel = (from: unknown) =>
   (typeof from === 'string' && Object.hasOwn(BACK_LABELS, from) && BACK_LABELS[from]) ||
@@ -87,9 +100,8 @@ const isUnverified = (festival: Festival, name: Word | undefined) =>
 /**
  * The rows of the list, in the order of spec section 8, rule 2: the festivals that are on, then
  * the festivals with a later date row by its start, then the other festivals. `ofDay` is the ID
- * of the festival of the day: it is the first of the festivals that are on. Bead
- * OtherTongue-cdta.36 gives it (2 festivals on one day). Without it, the festivals that are on
- * are in the order of `name_en`.
+ * of the festival of the day (`ofDayId`): it is the first of the festivals that are on. The other
+ * festivals that are on are in the order of `name_en`.
  */
 export function listRows(dictionary: Dictionary, day: string, ofDay?: string): ListRow[] {
   const festivals = [...cultureOf(dictionary).festivals.values()];
@@ -122,6 +134,10 @@ export function listRows(dictionary: Dictionary, day: string, ofDay?: string): L
   });
 }
 
+/** The ID of the festival of the day, or undefined (spec section 6, rules 3 and 4). */
+export const ofDayId = (dictionary: Dictionary, day: string, device: Device) =>
+  festivalOfDay(cultureOf(dictionary).festivals.values(), day, device)?.festival.id;
+
 export interface GreetingView extends Playable {
   id: string;
   translation: string;
@@ -150,28 +166,29 @@ export interface NoteView extends NameView {
   /** The skin of the drawing beside the name. Null: the page has no drawing. */
   drawing: string | null;
   /**
-   * "Why the app looks different". Null: the page has no such part. `off` is true with the
-   * setting off: the text then says that, and it is not `look_en`.
-   *
-   * Room for bead OtherTongue-cdta.36 (spec section 8, rule 4): on a day when this festival is on
-   * and another festival is the festival of the day, a second fixed text names that festival and
-   * links to its note.
+   * "Why the app looks different". Null: the page has no such part. The text is `look_en`, or 1
+   * of 2 fixed texts (spec section 8, rule 4):
+   * - `off` is true with the setting off: the text says that.
+   * - `other` is the festival of the day, on a day when this festival is on and does not
+   *   decorate the app: the text names that festival, and a link opens its note.
    */
-  why: { text: string; off: boolean } | null;
+  why: { text: string; off: boolean; other?: { id: string; nameEn: string } } | null;
   /** At least one greeting has a clip. */
   hasClip: boolean;
 }
 
-/** What the app knows on this device, next to the pack. */
-export interface Device {
-  /** True if the app has the drawings of a skin (`../festival/skins.ts`). */
-  hasSkin: (skin: string | undefined) => boolean;
-  /** The setting "Show festival decorations". */
-  decorations: boolean;
-}
+export type { Device };
 
-/** The culture note of a festival ID, or null if the read layer does not return it. */
-export function noteView(dictionary: Dictionary, id: string, device: Device): NoteView | null {
+/**
+ * The culture note of a festival ID, or null if the read layer does not return it. `day` is the
+ * day of the page view.
+ */
+export function noteView(
+  dictionary: Dictionary,
+  id: string,
+  device: Device,
+  day: string,
+): NoteView | null {
   const culture = cultureOf(dictionary);
   const festival = culture.festivals.get(id);
   const note = culture.notes.get(id);
@@ -208,6 +225,11 @@ export function noteView(dictionary: Dictionary, id: string, device: Device): No
   });
   // The app decorates for this festival: the pack allows it, and the app has the drawings.
   const decorates = festival.decoration && device.hasSkin(festival.skin);
+  // This festival is on, and another festival is the festival of the day.
+  const ofDay = rowOn(festival.dates, day)
+    ? festivalOfDay(culture.festivals.values(), day, device)?.festival
+    : undefined;
+  const other = ofDay && ofDay.id !== id ? { id: ofDay.id, nameEn: ofDay.name_en } : undefined;
   return {
     id,
     ...nameView(festival, name),
@@ -224,9 +246,11 @@ export function noteView(dictionary: Dictionary, id: string, device: Device): No
     drawing: decorates && device.decorations ? festival.skin! : null,
     why: !decorates
       ? null
-      : device.decorations
-        ? { text: festival.look_en ?? '', off: false }
-        : { text: DECORATIONS_OFF, off: true },
+      : !device.decorations
+        ? { text: DECORATIONS_OFF, off: true }
+        : other
+          ? { text: otherLook(other.nameEn), off: false, other }
+          : { text: festival.look_en ?? '', off: false },
     hasClip: greetings.some((greeting) => greeting.clip),
   };
 }

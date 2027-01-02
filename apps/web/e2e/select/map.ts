@@ -39,8 +39,15 @@ const QUIZ = [
   'word-step.spec.ts',
 ];
 
+/**
+ * A festival day (docs/specs/festivals.md): the Home pages, and each other page. The festival
+ * parts are on the Home pages, in the page shell, in Settings and in the culture notes.
+ */
+const FESTIVAL = ['festival.spec.ts', 'festival-pages.spec.ts'];
+
 const HOME = [
   'axe.spec.ts',
+  ...FESTIVAL,
   'forced-colors.spec.ts',
   'motion.spec.ts',
   'onboarding.spec.ts',
@@ -90,7 +97,8 @@ export const MAP: Record<string, string[] | typeof ALL> = {
     'redo.spec.ts',
     'update.spec.ts',
   ),
-  'apps/web/src/lib/culture/': ['culture.spec.ts'],
+  // The note of a festival on a day with 2 festivals is in festival-pages.spec.ts.
+  'apps/web/src/lib/culture/': ['culture.spec.ts', 'festival-pages.spec.ts'],
   'apps/web/src/lib/db/': ALL,
   // The sizes of a word of the dictionary: script-wrap.spec.ts checks them with each course word.
   'apps/web/src/lib/dictionary/dictionary.css': [...DICTIONARY, 'script-wrap.spec.ts'],
@@ -110,8 +118,9 @@ export const MAP: Record<string, string[] | typeof ALL> = {
     'sync.spec.ts',
     'voice-check.spec.ts',
   ),
-  // The day of a festival and the skins of the app. Only the culture notes read them now.
-  'apps/web/src/lib/festival/': ['culture.spec.ts'],
+  // The rule for the day, the skins of the app, the notice and the last line. The culture notes
+  // read the day and the skins too.
+  'apps/web/src/lib/festival/': ['culture.spec.ts', ...FESTIVAL],
   'apps/web/src/lib/i18n/': ALL,
   'apps/web/src/lib/keyboard/': [
     'forced-colors.spec.ts',
@@ -208,6 +217,8 @@ export const MAP: Record<string, string[] | typeof ALL> = {
     'axe.spec.ts',
     'device-voice.spec.ts',
     'draft-banner.spec.ts',
+    // The switch "Show festival decorations", and the 2 settings of a festival day.
+    ...FESTIVAL,
     'forced-colors.spec.ts',
     'install.spec.ts',
     'keyboard.spec.ts',
@@ -253,6 +264,8 @@ export const MAP: Record<string, string[] | typeof ALL> = {
   'apps/web/voice-check/': ['voice-check.spec.ts'],
   'apps/web/e2e/lib/audio-set.ts': ['review-audio.spec.ts'],
   'apps/web/e2e/lib/capture.ts': ['screenshots.spec.ts'],
+  'apps/web/e2e/lib/festival-data.ts': ['culture.spec.ts', ...FESTIVAL],
+  'apps/web/e2e/lib/festival-page.ts': FESTIVAL,
   'apps/web/e2e/lib/shots.ts': ['screenshots.spec.ts'],
   'apps/web/e2e/lib/task-layout.ts': ['lesson-layout.spec.ts', 'typed-step-layout.spec.ts'],
   'apps/web/e2e/lib/tti.ts': ['fold-time.spec.ts', 'keyboard-timing.spec.ts', 'tti.spec.ts'],
