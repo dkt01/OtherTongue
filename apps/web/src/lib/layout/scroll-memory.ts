@@ -37,8 +37,8 @@
  * 5. The learner wins. A key, a wheel, a touch that moves, a press of a pointer or a click ends
  *    the goal. Assistive technology can send a click with no key and no press of a pointer. The
  *    goal also ends when another page shows with no click and no `popstate`: the address is new,
- *    and the entry does not have the position of the goal. An entry that gets a new address and
- *    keeps its state is the same entry, and its goal stays.
+ *    and the entry does not have the saved position that the goal started with. An entry that
+ *    gets a new address and keeps its state is the same entry, and its goal stays.
  * 6. While a goal is there, no position is saved: the scroll events are from this module, or from
  *    content that arrives. When the goal ends, the position of the page is saved. If the goal
  *    ends before its content is there, the saved position stays until the learner scrolls the
@@ -47,6 +47,13 @@
  *    (`showFocused`; docs/design-standard/accessibility.md, "Focus", rule 12).
  * 8. A scroll that the page makes itself is not undone while the range stays the same. So a title
  *    that gets the focus comes into view (docs/design-standard/accessibility.md, "Focus", rule 4).
+ * 9. A part of a page can give the goal (`PlaceBox`). A number of px is not sufficient for a list
+ *    whose parts out of view have an estimated height: the word list of the Dictionary gives the
+ *    position that puts a row at its saved distance (docs/specs/dictionary.md, section 16.5). This
+ *    module stays the only code that moves the page to a goal. It tells that part each time it
+ *    saved a position, and the part then writes its place in the same task. So the place and the
+ *    position in a history entry are of the same moment, also when the learner leaves before a
+ *    scroll rests.
  */
 
 /** The field of `history.state` that holds the position, in px. Other fields stay. */
@@ -64,8 +71,14 @@ const SETTLE_MS = 500;
 /** How long a page can take to get the content that the goal needs. */
 const WAIT_MS = 3000;
 
-/** The events of the learner that end a goal (rule 5). A click has its own handler. */
-const INPUTS = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const;
+/**
+ * Rule 9. The box of the page, with the 2 functions that a part of the page can put on it.
+ * - `otPlace` gives the position of the place that the page must show, in px, or nothing when the
+ *   saved position is the goal. It runs in each frame of a goal, so it must be fast.
+ * - `otSaved` runs each time this module saved a position in the history entry, in the same task.
+ *   The part writes its place to that entry then. It does not run while a goal is there (rule 6).
+ */
+export type PlaceBox = HTMLElement & { otPlace?: () => number | undefined; otSaved?: () => void };
 
 /** The boxes in the page. While there is one, the browser restores no scroll position. */
 let boxes = 0;
@@ -83,19 +96,15 @@ function cameBack(): void {
 }
 
 /**
- * Svelte attachment for the box: `<main {@attach keepScroll(() => content)}>`. It saves the
- * position of the page in the history entry, and it restores the position when the box comes into
- * the page and after each `popstate`. It stops when the box goes away.
+ * For a Svelte attachment of the box: `<main {@attach (box) => keepScroll(box, () => content)}>`.
+ * It saves the position of the page in the history entry, and it restores the position when the
+ * box comes into the page and after each `popstate`. It stops when the box goes away.
  *
  * `ready` gives false while the page shows only its loading blocks. A page gives the focus to its
  * title when its content comes, at the latest. The first move is in a frame after that, so the
  * scroll of the browser for that focus does not undo the move.
  */
-export function keepScroll(ready: () => boolean = () => true) {
-  return (box: HTMLElement): (() => void) => attach(box, ready);
-}
-
-function attach(box: HTMLElement, ready: () => boolean): () => void {
+export function keepScroll(box: PlaceBox, ready: () => boolean): () => void {
   const page = document.documentElement;
   const position = (): number => box.scrollTop + page.scrollTop;
   /** How far the page can scroll now, in px. */
@@ -103,6 +112,11 @@ function attach(box: HTMLElement, ready: () => boolean): () => void {
     box.scrollHeight - box.clientHeight + page.scrollHeight - page.clientHeight;
 
   let goal: number | null = null;
+  /**
+   * The saved position of the entry that the goal is for. The goal starts as this position. A part
+   * of the page can then give the goal another position (rule 9), and the entry keeps this one.
+   */
+  let entry: unknown;
   /** The range at the last move to the goal, and the time of that move. */
   let lastRange = -1;
   let movedAt = 0;
@@ -124,7 +138,10 @@ function attach(box: HTMLElement, ready: () => boolean): () => void {
       history.replaceState({ ...history.state, [SCROLL_KEY]: now }, '');
     } catch {
       // WebKit limits the number of calls in a period. The next rest saves the position.
+      return;
     }
+    // Rule 9.
+    box.otSaved?.();
   }
 
   /** Runs `then` after a rest. A new rest takes the place of one that waits. */
@@ -213,7 +230,7 @@ function attach(box: HTMLElement, ready: () => boolean): () => void {
       return;
     }
     if (location.href !== address) {
-      if (history.state?.[SCROLL_KEY] !== goal) {
+      if (history.state?.[SCROLL_KEY] !== entry) {
         // Rule 5. Another page shows, with no `popstate` and no click.
         goal = null;
         rest(keep);
@@ -225,6 +242,8 @@ function attach(box: HTMLElement, ready: () => boolean): () => void {
     const time = performance.now();
     let complete = false;
     if (ready()) {
+      // Rule 9.
+      goal = box.otPlace?.() ?? goal;
       const now = range();
       if (now !== lastRange) {
         lastRange = now;
@@ -259,8 +278,8 @@ function attach(box: HTMLElement, ready: () => boolean): () => void {
     cancelAnimationFrame(frame);
     held = -1;
     address = location.href;
-    const saved: unknown = history.state?.[SCROLL_KEY];
-    goal = typeof saved === 'number' ? saved : null;
+    entry = history.state?.[SCROLL_KEY];
+    goal = typeof entry === 'number' ? entry : null;
     if (goal === null) return;
     lastRange = -1;
     deadline = performance.now() + WAIT_MS;
@@ -278,7 +297,10 @@ function attach(box: HTMLElement, ready: () => boolean): () => void {
   // In the capture phase: before the handler that adds a history entry.
   window.addEventListener('click', clicked, { ...on, capture: true });
   window.addEventListener('pagehide', saveNow, on);
-  for (const input of INPUTS) window.addEventListener(input, finish, { ...on, capture: true });
+  // The events of the learner that end a goal (rule 5). A click has its own handler.
+  for (const input of ['wheel', 'touchmove', 'keydown', 'pointerdown']) {
+    window.addEventListener(input, finish, { ...on, capture: true });
+  }
   boxes += 1;
   // The mode belongs to the history entry. A new entry gets the mode of the entry before it.
   history.scrollRestoration = 'manual';

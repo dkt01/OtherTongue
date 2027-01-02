@@ -2,6 +2,7 @@
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Word } from './data';
+import type { Visit } from './view';
 import { wordList } from './word-list';
 import WordList from './WordList.svelte';
 
@@ -14,6 +15,9 @@ const word = (letter: string): Word => ({
   part_of_speech: 'noun',
   verification: 'native-verified',
 });
+
+/** The landing page, from a place or a link. */
+const LIST: Visit = { entryId: null, how: 'link' };
 
 const all = ['a', 'b', 'c'].map(word);
 const groups = (ids: string[]) => wordList(all, new Set(ids), true).groups;
@@ -36,7 +40,7 @@ function show(ids: string[], tops: (element: Element) => number) {
   const props = $state({
     groups: groups(ids),
     onlyLearned: true,
-    current: null,
+    visit: LIST,
     onopen: () => {},
     onshowall: () => {},
   });
@@ -85,7 +89,7 @@ describe('the empty list', () => {
     const props = $state({
       groups: groups([]),
       onlyLearned: true,
-      current: null,
+      visit: LIST,
       onopen: () => {},
       onshowall: () => {},
     });
@@ -108,7 +112,7 @@ describe('the sheet "Go to a letter"', () => {
     const props = $state({
       groups: wordList(many, new Set<string>(), false).groups,
       onlyLearned: false,
-      current: null as string | null,
+      visit: LIST,
       onopen: () => {},
       onshowall: () => {},
     });
@@ -123,12 +127,12 @@ describe('the sheet "Go to a letter"', () => {
 
     // A move in the history to an entry: on a phone, the entry page is there in place of the list.
     open();
-    props.current = 'a';
+    props.visit = { entryId: 'a', how: 'history' };
     flushSync();
     expect(document.querySelector('dialog')).toBeNull();
     // A move to the list with no entry.
     open();
-    props.current = null;
+    props.visit = { entryId: null, how: 'history' };
     flushSync();
     expect(document.querySelector('dialog')).toBeNull();
     // The page gives the focus to its heading or to a row. The list gives it to no control.
