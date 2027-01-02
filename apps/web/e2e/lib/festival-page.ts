@@ -201,8 +201,22 @@ export const rootValues = (page: Page) =>
 /**
  * The place of each heading and each control that shows, by its name. `skip` is a selector of
  * parts that the test does not compare. 2 items with one name get a number.
+ *
+ * The name of the place "You" has the sync state, and a sync changes it for a short time: "You,
+ * Syncing". A test compares 2 reads, so a read in that time gives a name that the other read does
+ * not have. On a busy machine the sync is not over when the page is ready. Thus the read repeats
+ * until no sync runs. The check is on the same read, so no sync can start between them.
  */
-export const places = (page: Page, skip = '.no-such-part') =>
+export async function places(page: Page, skip = '.no-such-part') {
+  let found: Record<string, string> = {};
+  await expect(async () => {
+    found = await read(page, skip);
+    expect(Object.keys(found).filter((name) => name.startsWith('a You, Syncing'))).toEqual([]);
+  }).toPass({ timeout: 15_000 });
+  return found;
+}
+
+const read = (page: Page, skip: string) =>
   page.evaluate((skip) => {
     const found: Record<string, string> = {};
     const items = document.querySelectorAll<HTMLElement>(
