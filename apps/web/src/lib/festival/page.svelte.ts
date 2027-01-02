@@ -40,8 +40,16 @@ import { hasSkin, loadSkin } from './skins';
  * the time when the pack rows and the settings are ready. The number is provisional
  * (`architect-frontend`, 2027-01-01): no person measured the load on the reference phone yet.
  * Bead OtherTongue-cdta.126 measures it before a real festival skin ships.
+ *
+ * The build of the end-to-end tests (`--mode e2e`) has a longer limit. A test that expects a
+ * festival part must not depend on the speed of the machine. On a machine that runs many tests at
+ * one time, a load in 300 ms is not sure: at a CPU that is 16 times slower, 1 of 5 loads was late.
+ * The page then shows no festival part, as the rule says, and the test fails. A longer wait in the
+ * test cannot help. The tests of a late file hold the file until the limit is over, so they prove
+ * the rule with each limit. A release build has 300 ms: the build tool puts the mode in as fixed
+ * text, and the other number goes away.
  */
-const WAIT_MS = 300;
+const WAIT_MS = import.meta.env.MODE === 'e2e' ? 3000 : 300;
 
 /**
  * Copies of `LESSON_PATH` and `isDictionaryPath` of ../path/routes.ts, which App.svelte uses.
