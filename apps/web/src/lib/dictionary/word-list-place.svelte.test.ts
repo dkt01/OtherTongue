@@ -158,6 +158,30 @@ describe('a list that comes into the page with a place', () => {
     expect(main.otPlace!()).toBeUndefined();
   });
 
+  it('gives the position of the place after a new layout, with the room of a pinned heading', () => {
+    history.replaceState(place('m100', 50), '');
+    show(5000, { entryId: null, how: 'load' });
+    expect(main.otPlace!(true)).toBe(300 + 100 * 90 - 100 - 50);
+    row('m100').style.scrollMarginTop = '70px';
+    expect(main.otPlace!(true)).toBe(300 + 100 * 90 - 100 - 70);
+    // A place above the view stays above it.
+    history.replaceState(place('m100', -20), '');
+    expect(main.otPlace!(true)).toBe(300 + 100 * 90 - 100 + 20);
+  });
+
+  it('with no place, moves after a new layout only if the first row is below the view', () => {
+    show(52, { entryId: null, how: 'load' });
+    // The first row starts 200 px below the top of `main`: it is in view.
+    expect(main.otPlace!(true)).toBe(0);
+    main.scrollTop = 40;
+    expect(main.otPlace!(true)).toBe(40);
+    // A low window: the first row comes to the end of the part in view.
+    main.scrollTop = 0;
+    vi.stubGlobal('innerHeight', 250);
+    expect(main.otPlace!(true)).toBe(300 + 90 - 250);
+    vi.unstubAllGlobals();
+  });
+
   it('gives no position while an entry is in its place on a phone, and none after it goes away', () => {
     history.replaceState(place('m100', 50), '');
     show(5000, { entryId: null, how: 'load' });

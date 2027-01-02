@@ -124,6 +124,23 @@ export function positionOf(list: Element, place: Place): number {
   return Math.max(0, scrolled(list) + top - edge - distance);
 }
 
+/**
+ * The position of the page after a change between 1 and 2 columns (spec section 16.5, rule 7.11).
+ * The rows have new heights, so the position in px shows another part of the list.
+ * - With a place, its row stays at its distance. The pinned heading can be higher on the new
+ *   layout, so the row also gets the room of its scroll margin.
+ * - With no place, the list is at its start. The page keeps its position, and it scrolls down only
+ *   if the first row is then below the view.
+ */
+export function positionAfterLayout(list: Element, place?: Place): number | undefined {
+  const row = place ? rowOf(list, place.id) : list.querySelector<HTMLElement>(ROW);
+  if (!row) return undefined;
+  const id = row.dataset.focus!.slice(4);
+  if (!place) return Math.max(scrolled(list), Math.ceil(positionOf(list, { id, top: Infinity })));
+  const room = parseFloat(getComputedStyle(row).scrollMarginTop) || 0;
+  return positionOf(list, { id, top: place.top < 0 ? place.top : Math.max(place.top, room) });
+}
+
 /** The position of the page now, in px. */
 const scrolled = (list: Element) =>
   (boxOf(list)?.scrollTop ?? 0) + document.documentElement.scrollTop;
