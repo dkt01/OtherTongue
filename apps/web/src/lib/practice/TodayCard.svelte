@@ -9,8 +9,8 @@
   - The text for a screen reader is the text in view: "12 days practiced, 5 in a row". The comma
     is not in view. The ring and the flower are decorations.
   - The streak is the third line of the day row. card.svelte.ts decides its motion (motion 15 of
-    docs/design-standard/motion.md): only the number moves, and the flower does not turn. The old
-    number of a rise is in the markup only while it moves.
+    docs/design-standard/motion.md): only the number moves, and the flower does not turn.
+    StreakNumber.svelte draws the number.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -21,6 +21,8 @@
   import DayFlower from './DayFlower.svelte';
   import GoalRing from './GoalRing.svelte';
   import { getPractice } from './store.svelte';
+  import { restAfter } from './streak-motion.svelte';
+  import StreakNumber from './StreakNumber.svelte';
   import { ANSWERS_TODAY, daysText, IN_A_ROW, PRACTICED } from './texts';
 
   let {
@@ -49,18 +51,7 @@
   });
 
   /** The new number moves longest, so its end is the end of the motion. */
-  function motionEnd(event: AnimationEvent) {
-    if ((event.target as Element).classList.contains('in')) card.rest();
-  }
-
-  /**
-   * A motion that the browser cancels is at its end too. The device can start to ask for reduced
-   * motion while the number moves: without this, the old number stays on top of the new one.
-   */
-  function onCancel(row: HTMLElement) {
-    row.addEventListener('animationcancel', motionEnd);
-    return () => row.removeEventListener('animationcancel', motionEnd);
-  }
+  const atMotionEnd = restAfter('new', card.rest);
 </script>
 
 {#if view.card}
@@ -82,8 +73,7 @@
         class="row day"
         class:rise={change.kind === 'rise'}
         class:enter={change.kind === 'start' || change.kind === 'other'}
-        onanimationend={motionEnd}
-        {@attach onCancel}
+        {@attach atMotionEnd}
       >
         <DayFlower />
         <!-- The comma has no space before it. A line break between 2 parts is a space of the
@@ -92,16 +82,7 @@
           <strong>{daysText(view.days)}</strong>
           <span class="quiet">{PRACTICED}</span>{#if streak}<span class="comma">,</span>
             <span class="k">
-              {#if change.kind === 'none'}
-                <span class="num">{streak.count}</span>
-              {:else}
-                <span class="num box">
-                  {#if change.kind === 'rise'}
-                    <span class="out" aria-hidden="true">{change.from}</span>
-                  {/if}
-                  <span class="in">{streak.count}</span>
-                </span>
-              {/if}
+              <StreakNumber count={streak.count} {change} place="card" />
               <span class="tail">{IN_A_ROW}</span>
             </span>
           {/if}
@@ -187,25 +168,6 @@
     font-size: 0;
   }
 
-  /* Each digit has the same width, so "in a row" does not move when a digit changes. */
-  .num {
-    font-variant-numeric: tabular-nums;
-  }
-
-  /*
-   * Motion 15: the box of the number. It is one line high and as wide as the wider number, and it
-   * cuts what is outside it. `clip` keeps the baseline of the text.
-   */
-  .box {
-    display: inline-grid;
-    overflow: clip;
-  }
-
-  .box > * {
-    grid-area: 1 / 1;
-    justify-self: end;
-  }
-
   .last {
     font-size: var(--c-type-size-small);
   }
@@ -219,27 +181,12 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    /* The times start 5 units after the start of the page view (motion.md, rule 10). */
+    /*
+     * The times start 5 units after the start of the page view (motion.md, rule 10).
+     * StreakNumber.svelte moves the number.
+     */
     .day {
       --_wait: calc(var(--c-motion-stagger) * 5);
-    }
-
-    /* A rise: the old number goes up and out. The new number starts 2 units later. */
-    .rise .out {
-      --_motion-to: translateY(-100%);
-      --_motion-o: 0;
-      animation: to var(--c-motion-leave-step) var(--c-ease-exit) var(--_wait) both;
-    }
-
-    .rise .in,
-    .enter .in {
-      --_motion-from: translateY(100%);
-      --_motion-o: 0;
-      animation: from var(--c-motion-step) var(--c-ease-enter) var(--_wait) both;
-    }
-
-    .rise .in {
-      animation-delay: calc(var(--c-motion-stagger) * 7);
     }
 
     /* A start at 1 and a change by more than 1: the words fade in. Their place is kept. */

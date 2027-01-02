@@ -18,6 +18,7 @@ import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { ANSWERED_SAFETY_LINE, LAUNCH_FLAGS, SAFETY_LINE, launchArgs } from './claude-launch.mjs';
 import { RefusedCommandError, assertAllowed, guarded, withoutSessionEnv } from './queue-exec.mjs';
+import { openQuestions } from './queue-questions.mjs';
 import {
   runPass,
   runRunner,
@@ -1138,6 +1139,26 @@ test('a ready record needs the label and the own branch, and a busy session is n
   q.world.prs = [readyPr()];
   await q.wait(60);
   assert.deepEqual(q.stops(), []);
+});
+
+test('a blocked session with a usable ready record is no question before it is quiet', async () => {
+  const blocked = { state: 'blocked', status: 'idle' };
+  for (const state of ['running', 'waiting']) {
+    const entry = runningEntry('a', { state });
+    const q = fixture([entry]);
+    q.world.sessions = [own(q, blocked)];
+    q.world.beads[0].metadata = record('ready', { result_pr: 5 });
+    q.world.prs = [readyPr()];
+    await q.pass();
+    await q.wait(8);
+    assert.equal(q.entry('a').state, 'running', state);
+    assert.deepEqual(openQuestions(q.ctx.queue(), new Map()), []);
+    assert.equal(q.memory.brokenBeads.length, 0);
+    assert.deepEqual(q.stops(), []);
+    await q.wait(2);
+    assert.equal(q.entry('a').state, 'review', state);
+    assert.deepEqual(q.stops(), ['cccccccc']);
+  }
 });
 
 test('a stopped record fails the entry with no new try', async () => {

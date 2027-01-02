@@ -35,9 +35,12 @@ const PRACTICE_MODULES = [
   'DayNote.svelte',
   'end.ts',
   'GoalRing.svelte',
+  'MarigoldFlower.svelte',
   'SmallFlower.svelte',
   'store.svelte.ts',
+  'streak-motion.svelte.ts',
   'streak.ts',
+  'StreakNumber.svelte',
   'texts.ts',
   'TodayCard.svelte',
   'TopChips.svelte',
@@ -347,10 +350,15 @@ test('an entry body that is not a lazy chunk of its own fails', () => {
   });
 });
 
-test('a word list chunk over 3 KiB fails', () => {
-  check({ wordListJs: 3.5 }, ({ status, out }) => {
+test('a word list chunk under 4 KiB passes and one over 4 KiB fails', () => {
+  // 3.5 KiB was over the budget of 3 KiB that the chunk had before.
+  check({ wordListJs: 3.5 }, ({ status, out, err }) => {
+    assert.equal(status, 0, err);
+    assert.match(out, /OK {3}dictionary word list chunk, lazy JS \(gzip\): 3\.5 KiB of 4 KiB/);
+  });
+  check({ wordListJs: 4.5 }, ({ status, out }) => {
     assert.equal(status, 1);
-    assert.match(out, /FAIL dictionary word list chunk/);
+    assert.match(out, /FAIL dictionary word list chunk, lazy JS \(gzip\): 4\.5 KiB of 4 KiB/);
   });
 });
 

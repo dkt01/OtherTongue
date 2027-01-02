@@ -185,7 +185,7 @@ describe('the drawing', () => {
 
   it('has 3 rings of 16, 12 and 8 petals, a center and 14 pieces, each as one part', () => {
     const svg = render().querySelector('svg.marigold')!;
-    const petals = (ring: string) => svg.querySelectorAll(`g.ring.${ring} > ellipse`).length;
+    const petals = (ring: string) => svg.querySelectorAll(`g.${ring} > ellipse`).length;
     expect([petals('outer'), petals('second'), petals('inner')]).toEqual([16, 12, 8]);
     expect(svg.querySelectorAll('circle.center')).toHaveLength(1);
     expect(svg.querySelectorAll('.piece')).toHaveLength(14);

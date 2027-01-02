@@ -129,7 +129,7 @@ These values are only in the memory of the runner: the 10 minutes, the 180 minut
 | `queued` | It can start. `reason` says what it waits for, for example a new blocker. | `starting` |
 | `starting` | The start is saved, but the session is not confirmed. | `running`. If the session is lost: `queued` (new try) or `failed`. |
 | `running` | The session works. | `review`, `waiting`, `queued` (new try or usage limit), `failed` |
-| `waiting` | The session has a question and is open. | `parked`. `running` if the human answers in the session. `queued` (new try, or an `answer` that the session did not get). `review`, `failed`. |
+| `waiting` | The session has a question and is open. | `parked`. `running` if the human answers in the session, or if a `ready` record is not usable yet (section 6). `queued` (new try, or an `answer` that the session did not get). `review`, `failed`. |
 | `parked` | The question is saved and the session has no process. | `queued` at the front, after an answer |
 | `review` | The PR is ready for the human, or it is merged and the bead is still open. | `done`. `failed` if the human closes the PR or requests changes (section 7, "A PR for the human"). |
 | `failed` | The entry needs the human. The worktree and the branch stay. | `queued`, after `retry` or an answer |
@@ -263,6 +263,8 @@ Use the first row that applies. The first row is for an entry in any state (sect
 
 A `waiting` entry goes back to `running` when a pass sees its session `busy`.
 
+**Ready record that is not usable yet.** The session wrote a `ready` record, and its `result_pr` meets the `ready` condition of "Result record". But the session is not quiet or stalled. Then the **Waiting** row and the rows below it do not apply, also when the state is `blocked`. A `running` entry stays `running`. A `waiting` entry goes to `running`. So `questions` does not show a finished session as an open question.
+
 **Changed session id.** Claude Code can give a session a new `sessionId` with the same `id` (seen one time). The runner then cannot prove that the session is its own, so the human decides. This is true in each state. The entry remembers the new id, and the runner does not act on that session. After `claude stop` and `retry`, a new session can start. Beads OtherTongue-cce6.6 and OtherTongue-cce6.7 must test this case: no stop, no deletion and no second session.
 
 **Stop.** Each stop is `claude stop <id>` with the proof of section 7. Then the runner reads the list again. If one of these two reads does not show the session, the entry keeps its state, and the rule "Lost session" (section 5) decides. If the session still has a `pid`, the entry keeps its state, `reason` says that the session does not end (section 5, rule 3), and the next pass tries again. Until then the runner starts nothing and deletes nothing for that bead. A lost session counts as a session with no `pid`. A `waiting` session is lost if 2 passes do not find it.
@@ -330,6 +332,7 @@ Limits and rules:
 - A stopped session can leave background commands. If a process names the folder, the runner deletes nothing in it. It reports the process and does not stop it. The process list does not show a process that uses only relative paths or only has its working directory in the folder. If the system refuses to remove a folder because of such a process, the folder stays.
 - **Partial removal.** A process can hold a file, and the removal then ends before all files are gone. The script stops, reports the path, and does not try again. For a worktree, `/cleanup` completes the removal. For build files, the entry still goes to `parked`, because a resumed session runs `npm ci`.
 - **Codex.** The script cannot ask if a Codex session works in a folder. So it keeps the worktree in 2 cases: the bead notes name a Codex session, or a Codex process with no bead id runs. An `app-server` daemon does not count.
+- **One remover.** The runner and `/cleanup` can run the script at the same time. The script takes a lock for each worktree ([Cleanup apply](building.md#cleanup-apply)).
 - The runner does not delete branches, containers or images. `/cleanup` does.
 - The runner writes each full path to the log before it deletes the path. In `/cleanup`, the human reads literal paths instead.
 

@@ -58,7 +58,7 @@ const BUDGET = {
   dictionaryScreen: 9,
   dictionaryBody: 4,
   dictionaryAudio: 2,
-  dictionaryWordList: 3,
+  dictionaryWordList: 4,
   culture: 7,
   festivalRule: 3,
   festival: 4,

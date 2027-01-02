@@ -2,6 +2,12 @@
   "Report a problem" at the end of a signed-in screen (design/OtherTongue-6l7.38, option B). The
   form is a lazy chunk, which the service worker precaches, so it also opens offline. The draft
   ends with the form: at Close, with its screen, at sign-out and at a change of the account.
+
+  This is for a screen that stays while the form is open. The lesson player draws the button on
+  more than one screen, so it uses form.svelte.ts, ReportButton.svelte and ReportSheetHost.svelte.
+  This component does not use them: they would add bytes to the initial load, which has a budget
+  (scripts/check-bundle-size.mjs). Change the button, its styles and the steps to open in both
+  places.
 -->
 <script lang="ts">
   import { tick } from 'svelte';
@@ -26,23 +32,19 @@
     if (form && !shown) form = null;
   });
 
-  /** For a screen with its own history: "Back" closes the form (player/history.ts). */
-  export const isOpen = () => shown;
-
   async function open() {
     const userId = auth.user?.userId;
     if (!userId) return;
-    const at = place;
     failed = false;
     try {
       const { default: Sheet } = await import('./ReportSheet.svelte');
-      form = { Sheet, userId, place: at };
+      form = { Sheet, userId, place };
     } catch {
       failed = true;
     }
   }
 
-  export async function close() {
+  async function close() {
     if (!form) return;
     form = null;
     await tick();
