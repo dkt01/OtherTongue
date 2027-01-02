@@ -54,7 +54,7 @@ The pack build gets a second mode, `alpha`. An alpha pack can hold lessons with 
 Amended 2027-01-02 (bead OtherTongue-cdta.52): section 5, rule 2. The draft banner also shows on the lesson end, and on the end screen of a review session.
 
 - **Lesson end.** On 2026-12-25 the human picked the offered option "Keep the banner (Recommended)" for the draft banner on the lesson end. The app already shows it there.
-- **Review session end.** The human's answer did not cover this screen. The source is the [design standard](../design-standard/layout-navigation.md), template "End". The amendment of 2027-01-02 in [ADR-0011](0011-spaced-repetition-scheduler.md) gives the details.
+- **Review session end.** On 2027-01-02 the human decided this in chat: "Yes, show the banner on the review session end, too." This screen is not built yet. The amendment of 2027-01-02 in [ADR-0011](0011-spaced-repetition-scheduler.md#amendments) gives the details.
 
 ## 1. Pack modes and how the build selects the mode
 

@@ -77,8 +77,8 @@ The human's answers of 2026-12-22 were picks of offered options. The question fo
 
 Amended 2027-01-02 (bead OtherTongue-cdta.52): section 5, "Review session", item 10. The end screen of a review session now shows the draft banner if any step of the session does. This reverses the rule accepted on 2026-12-22: "The end screen shows none."
 
-- **Source.** The rule rests on the [design standard](../design-standard/layout-navigation.md), template "End". That template puts the draft banner on the lesson end and on the review end. The rule does not rest on the human's words.
-- **The human's answer.** On 2026-12-25 the human picked the offered option "Keep the banner (Recommended)". The question was about the lesson end only. It did not cover the end of a review session.
+- **Review session end.** On 2027-01-02 the human decided this rule in chat: "Yes, show the banner on the review session end, too." The [design standard](../design-standard/layout-navigation.md#page-templates), template "End", has the same rule.
+- **Lesson end.** On 2026-12-25 the human picked the offered option "Keep the banner (Recommended)". That answer was about the lesson end only.
 - **Not built.** The review session screen is not built yet (bead OtherTongue-6l7.67).
 - **Other ADR.** [ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) section 5, rule 2 changes with this item.
 
