@@ -136,7 +136,7 @@ A word card teaches one word.
 1. The word is text with its `lang`. It is never a button.
 2. The order is word, romanization, meaning, sound. Each helper line can be hidden.
 3. In a "new words" step, the player shows one word on each screen. [Step dots](#step-dots) show the place: "Word 2 of 3".
-4. "Next word" and "Back" change the word. A polite status line says the new word: "Word 2 of 3: అవును, avunu, yes". The romanization and the meaning are in the line only when their helpers are on. While the bars are pinned, the focus stays on the button. While the bars are not pinned, the focus moves to the new word. The word is then still text: the Tab key does not stop on it. Rule 6 of the [focus rules](../accessibility.md#focus) has the 2 cases.
+4. "Next word" and "Back" change the word. A polite status line says the new word: "Word 2 of 3: అవును, avunu, yes". The romanization and the meaning are in the line only when the new card shows them. The meaning of a letter is the name of the letter, and the card shows that name also while "English" is off. While the setting "Quiz letters as names" is on, the line also has the letter names of the word, directly after the word. While the bars are pinned, the focus stays on the button. While the bars are not pinned, the focus moves to the new word. The word is then still text: the Tab key does not stop on it. Rule 6 of the [focus rules](../accessibility.md#focus) has the 2 cases.
 
 ## Word list
 
