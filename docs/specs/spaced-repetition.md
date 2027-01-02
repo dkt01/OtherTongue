@@ -234,7 +234,7 @@ Rules:
 4. **Skip and leave.** As in a lesson. There is no resume.
 5. **Another session.** Save the answers, then read the events and `now` again. If the app cannot save the answers, it starts no session. The number of items, the number still due and the offer of another session use steps 2, 4 and 5 with the present sound state. If no card passes, the app does not offer another session.
 6. **Errors.** If the app cannot read the events, show an error state, not an empty session.
-7. **Draft banner.** Each step copied from a draft lesson shows the banner of [ADR-0012](../adr/0012-alpha-mode-draft-lessons-and-draft-audio.md) section 5. A start screen shows it if any step of the session does. The end screen shows none.
+7. **Draft banner.** Each step copied from a draft lesson shows the banner of [ADR-0012](../adr/0012-alpha-mode-draft-lessons-and-draft-audio.md) section 5. A start screen and the end screen show it if any step of the session does.
 
 ## 7. Test cases
 
@@ -277,7 +277,7 @@ Tests of bead OtherTongue-6l7.63 are in `apps/web/src/lib/srs/scheduler.test.ts`
 | An early `correct`, and an early `wrong`, in a session                             | No change of box or due time, and box 1                                  | 6l7.266 |
 | A session with no card that passes steps 2, 4 and 5                                | No session                                                               | 6l7.266 |
 | A session from start to end                                                        | `srs.reviewed` events only, each with the lesson of its step             | 6l7.266 |
-| An alpha pack, a card with only draft-lesson steps, in a session                   | Offered. The step and a start screen show the banner. The end screen does not                                       | 6l7.266 |
+| An alpha pack, a card with only draft-lesson steps, in a session                   | Offered. The step, a start screen and the end screen show the banner                                                 | 6l7.266 |
 | "Sound steps" changes before the start                                             | Chosen again with the same events and `now`                              | 6l7.266 |
 | Events rejected or synced while a session runs                                     | The session keeps its steps                                              | 6l7.266 |
 | A skipped item                                                                     | No event. The card is as before                                          | 6l7.266 |
