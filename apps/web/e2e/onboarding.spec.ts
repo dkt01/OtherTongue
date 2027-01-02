@@ -110,12 +110,21 @@ test.describe('the first run', () => {
     await link(page, 'Help').click();
     await expect(h1(page)).toHaveText('Help');
     // The first sync ends just after home reads the events. Its events can have the tour as done.
+    // The top bar of Help reads the events too, and that read can come late. A sync that ends
+    // there ends before home asks for the sync state, and then the tour is right. Home asks first,
+    // then reads the course rows, then the events. So the patch waits for the course rows.
     await page.evaluate(() => {
+      const transaction = IDBDatabase.prototype.transaction;
+      let homeReads = false;
+      IDBDatabase.prototype.transaction = function (...args) {
+        if ([args[0]].flat().includes('packItems')) homeReads = true;
+        return transaction.apply(this, args);
+      };
       const getAll = IDBObjectStore.prototype.getAll;
       let done = false;
       IDBObjectStore.prototype.getAll = function (...args) {
         const request = getAll.apply(this, args);
-        if (this.name === 'events' && !done) {
+        if (this.name === 'events' && homeReads && !done) {
           done = true;
           const { db } = this.transaction;
           request.addEventListener('success', () => {
