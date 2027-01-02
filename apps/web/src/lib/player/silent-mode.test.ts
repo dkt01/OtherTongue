@@ -62,6 +62,7 @@ describe('the voice note', () => {
 
 const ITEM = {
   ref: 'x',
+  kind: 'word',
   script: 'నీరు',
   romanization: 'neeru',
   otherRomanizations: [],

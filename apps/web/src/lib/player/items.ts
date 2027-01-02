@@ -1,12 +1,29 @@
 /** What the player shows for one ref. */
 import { entryId } from '../lesson/answers';
-import { indexRecords } from '../lesson/refs';
+import { indexRecords, type Item } from '../lesson/refs';
 import type { Clip } from '../packs/clip';
 import { disambiguator, type KinRule } from './disambiguator';
 import type { EnglishFields, PackFields, PlayerRecord } from './types';
 
+/**
+ * The kind of an item, for a text that names it (docs/design-standard/words.md, "Texts of the
+ * review line and the table of words", rule 1).
+ */
+export type ItemKind = 'word' | 'letter' | 'phrase' | 'example';
+
+/**
+ * The record gives the kind: the ID of a phrase has no mark of its kind (ADR-0008, "Item ID
+ * rule"). A form has the kind of its lexeme.
+ */
+function kindOf(found: Item): ItemKind {
+  if (found.kind === 'example') return 'example';
+  const part = found.lexeme.part_of_speech;
+  return part === 'akshara' ? 'letter' : part === 'phrase' ? 'phrase' : 'word';
+}
+
 export interface ItemView {
   ref: string;
+  kind: ItemKind;
   /** Telugu script. Show it with `lang="te"`. */
   script: string;
   /** The main casual romanization. Show it with `lang="te-Latn"`. */
@@ -16,6 +33,7 @@ export interface ItemView {
   iso: string;
   /** English meaning. Empty if the record has none. */
   meaning: string;
+  /** True when the kind is `letter`. */
   akshara: boolean;
   /** The register and kin path, beside an English prompt. Can be empty. */
   about: string;
@@ -42,14 +60,16 @@ export function createItems(
       const { spellings } = found;
       const parent = found.kind === 'form' ? (found.lexeme as EnglishFields) : {};
       const register = (spellings as EnglishFields).register ?? parent.register;
+      const kind = kindOf(found);
       return {
         ref,
+        kind,
         script: spellings.script,
         romanization: spellings.romanization_casual[0] ?? spellings.romanization_iso15919,
         otherRomanizations: spellings.romanization_casual.slice(1),
         iso: spellings.romanization_iso15919,
         meaning: meaningOf(spellings as EnglishFields) ?? meaningOf(parent) ?? '',
-        akshara: found.kind !== 'example' && found.lexeme.part_of_speech === 'akshara',
+        akshara: kind === 'letter',
         about: disambiguator(entryId(found), register, kinRules),
         clip: (spellings as PackFields).clip,
       };

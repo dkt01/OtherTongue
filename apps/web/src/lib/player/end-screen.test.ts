@@ -30,7 +30,7 @@ function render(props: Partial<ComponentProps<typeof EndScreen>> = {}) {
       draft: false,
       summary: '2 right, 1 to review.',
       words: WORDS,
-      newInReview: [],
+      newKinds: [],
       onpath: nothing,
       onagain: nothing,
       ...props,
@@ -65,7 +65,7 @@ describe('the lesson end', () => {
     const target = render({
       draft: true,
       install: true,
-      newInReview: ['te-amma'],
+      newKinds: ['word'],
       children: report,
     });
     const parts = order(target, [
@@ -170,7 +170,7 @@ describe('the lesson end', () => {
   });
 
   it('has no style attribute, so that the content security policy allows the page', () => {
-    const target = render({ draft: true, install: true, newInReview: ['te-amma'] });
+    const target = render({ draft: true, install: true, newKinds: ['word'] });
     expect(target.querySelector('[style]')).toBeNull();
   });
 });
@@ -197,7 +197,7 @@ describe('the drawing', () => {
 
 describe('the list of gains', () => {
   it('shows the count of the items in its first render', () => {
-    const target = render({ newInReview: ['te-amma', 'te-akka'] });
+    const target = render({ newKinds: ['word', 'word'] });
     const lines = [...target.querySelectorAll('ul.gains > li')];
     expect(lines.map((line) => line.textContent?.trim())).toEqual([
       '2 new words are now in review',
@@ -207,13 +207,24 @@ describe('the list of gains', () => {
     expect(target.querySelector('ul.gains')!.getAttribute('role')).toBe('list');
   });
 
+  it('names the kind of the items: 2 phrases are not "words"', () => {
+    const line = (newKinds: ComponentProps<typeof EndScreen>['newKinds']) => {
+      const text = render({ newKinds }).querySelector('ul.gains > li')!.textContent?.trim();
+      cleanup();
+      return text;
+    };
+    expect(line(['phrase', 'phrase'])).toBe('2 new phrases are now in review');
+    expect(line(['phrase'])).toBe('1 new phrase is now in review');
+    expect(line(['phrase', 'word', 'word'])).toBe('3 new items are now in review');
+  });
+
   it('shows no list for a count of 0', () => {
     expect(render().querySelector('.gains')).toBeNull();
   });
 
   // The lines of the day counts have their tests in gains-lines.test.ts.
   it('has no score, percent or time on the page, and no day count when the player gives none', () => {
-    const target = render({ newInReview: ['te-amma'] });
+    const target = render({ newKinds: ['word'] });
     expect(target.textContent).not.toMatch(/%|percent|score|points|minute|streak|day|goal/i);
   });
 });

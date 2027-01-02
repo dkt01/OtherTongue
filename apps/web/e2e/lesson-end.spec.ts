@@ -256,6 +256,38 @@ test('with no network, the gains show, and a second run has no line', async ({ p
   await expect(page.getByText('in review')).toHaveCount(0);
 });
 
+/** The fixture lesson with phrase records for `ids`. It is test data, not course content. */
+const fixtureWithPhrases = (ids: string[]): LoadedLesson => ({
+  ...fixture,
+  records: fixture.records.map((record) =>
+    ids.includes(record.id) ? { ...record, part_of_speech: 'phrase' } : record,
+  ),
+});
+
+// The record of an item gives its kind: the ID of a phrase has no mark of its kind.
+test('with no network, a lesson end of 3 phrases says "phrases" and not "words"', async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(90_000);
+  await openLesson(page, { data: fixtureWithPhrases(['te-amma', 'te-akka', 'te-anna']) });
+  await waitForServiceWorker(page);
+  await context.setOffline(true);
+  await page.reload();
+
+  await watchFirstRender(page);
+  await finishLesson(page);
+  await expect(gains(page)).toHaveText(['3 new phrases are now in review']);
+  // The line has its noun in the first render of the end.
+  await expect(page.locator('body')).toHaveAttribute('data-first-gains', /3 new phrases are now/);
+});
+
+test('a lesson end of 1 phrase and 2 words says "items"', async ({ page }) => {
+  await openLesson(page, { data: fixtureWithPhrases(['te-amma']) });
+  await finishLesson(page);
+  await expect(gains(page)).toHaveText(['3 new items are now in review']);
+});
+
 test('the drawing opens one time, and only opacity and transform change', async ({ page }) => {
   // The tests run with reduced motion (docs/building.md, "Motion in the tests").
   await page.emulateMedia({ reducedMotion: 'no-preference' });

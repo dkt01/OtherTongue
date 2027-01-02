@@ -304,7 +304,7 @@ describe('"Welcome back." on the lesson end', () => {
         draft: false,
         summary: '6 right, 2 to review.',
         words: [],
-        newInReview: ['te-amma'],
+        newKinds: ['word'],
         practice,
         onpath: () => {},
         onagain: () => {},

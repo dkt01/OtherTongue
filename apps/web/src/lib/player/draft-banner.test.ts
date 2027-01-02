@@ -86,7 +86,7 @@ const end = (draft: boolean) =>
     draft,
     summary: '',
     words: [],
-    newInReview: [],
+    newKinds: [],
     onpath: nothing,
     onagain: nothing,
   });

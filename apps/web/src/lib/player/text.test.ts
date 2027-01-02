@@ -20,8 +20,25 @@ describe('createItems', () => {
       script: 'కన్ను',
       romanization: 'kannu',
       meaning: 'eye',
+      kind: 'word',
       akshara: false,
     });
+  });
+
+  it('gives the kind of a ref from its record, and a form has the kind of its lexeme', () => {
+    const kinds = createItems([
+      ...records.map((r) => (r.id === 'te-kannu' ? { ...r, part_of_speech: 'phrase' } : r)),
+      { ...records[0], type: 'example', id: 'te-ex-x' },
+    ] as PlayerRecord[]);
+    const kind = (ref: string) => kinds.item(ref).kind;
+    expect(['te-amma', 'te-akshara-a', 'te-kannu', 'te-ex-x'].map(kind)).toEqual([
+      'word',
+      'letter',
+      'phrase',
+      'example',
+    ]);
+    expect(kind('te-kannu-plural')).toBe('phrase');
+    expect(items.item('te-kannu-plural').kind).toBe('word');
   });
 
   it('takes the meaning of the lexeme for a form with none', () => {
@@ -29,7 +46,7 @@ describe('createItems', () => {
   });
 
   it('marks an akshara and reads a note', () => {
-    expect(items.item('te-akshara-a').akshara).toBe(true);
+    expect(items.item('te-akshara-a')).toMatchObject({ kind: 'letter', akshara: true });
     expect(items.note('te-note-x')).toEqual({ text: 'Text.', items: ['te-amma'] });
   });
 

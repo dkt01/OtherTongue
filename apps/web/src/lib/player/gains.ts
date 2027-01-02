@@ -10,6 +10,7 @@ import type { UserEvent } from '../events/types';
 import { endPractice, NO_PRACTICE, type EndPractice } from '../practice/end';
 import type { PracticeStore, ReadStart } from '../practice/store.svelte';
 import { readSrsPayload } from '../srs/payload';
+import type { ItemKind, Items } from './items';
 
 interface Timed {
   event: UserEvent;
@@ -132,35 +133,49 @@ export interface GainLine {
   text: string;
 }
 
-/**
- * The record ID of a letter or a sign (docs/specs/lessons.md, "ID and fold"). The event log has
- * only the ref of an item, and the content validator makes each such ID from this start.
- */
-const isLetter = (ref: string) => /^[a-z]+-akshara-/.test(ref);
+/** The kind of an item in review. A ref with no record has none. */
+export type ReviewKind = ItemKind | null;
 
 /**
- * The record ID of an example sentence (ADR-0008, "Item ID rule", rule 4). An example is not a
- * word (docs/specs/lessons.md, "Decodable words").
+ * The kind of each ref of `newInReview`, from the records of the lesson. The ref alone does not
+ * give the kind: the ID of a phrase has no mark of its kind (ADR-0008, "Item ID rule").
  */
-const isExample = (ref: string) => /^[a-z]+-ex-/.test(ref);
+export function reviewKinds(refs: readonly string[], items: Pick<Items, 'item'>): ReviewKind[] {
+  return refs.map((ref) => {
+    try {
+      return items.item(ref).kind;
+    } catch (error) {
+      console.warn('lesson end: no record for an item in review', ref, error);
+      return null;
+    }
+  });
+}
+
+/** The kinds that have a noun, for 1 item and for more. An example has none. */
+const NOUNS: Partial<Record<ItemKind, [one: string, many: string]>> = {
+  word: ['word', 'words'],
+  letter: ['letter', 'letters'],
+  phrase: ['phrase', 'phrases'],
+};
 
 /**
- * The name of the items of `refs`, for 1 item and for more. Only letters are "letters". Only
- * words are "words". A list with an example sentence, or with letters and words, is "items".
+ * The name of the items, for 1 item and for more (docs/design-standard/words.md, "Texts of the
+ * review line and the table of words"). A list of one kind has the noun of that kind. Each other
+ * list is "items": a list with 2 kinds or more, with an example, or with an item of no kind.
  */
-function nameOf(refs: readonly string[]): [one: string, many: string] {
-  const letters = refs.filter(isLetter).length;
-  if (letters === 0) return refs.some(isExample) ? ['item', 'items'] : ['word', 'words'];
-  return letters === refs.length ? ['letter', 'letters'] : ['item', 'items'];
+function nameOf(kinds: readonly ReviewKind[]): [one: string, many: string] {
+  const first = kinds[0];
+  const noun = first && kinds.every((kind) => kind === first) ? NOUNS[first] : undefined;
+  return noun ?? ['item', 'items'];
 }
 
 /**
- * The lines to show, in their order. A line with a count of 0 is not in the list. The refs come
- * from the function `newInReview`.
+ * The lines to show, in their order. A line with a count of 0 is not in the list. `newKinds`
+ * has the kind of each item that the run put into review (`reviewKinds`).
  */
-export function gainLines({ newInReview: refs }: { newInReview: readonly string[] }): GainLine[] {
-  const count = refs.length;
-  const [one, many] = nameOf(refs);
+export function gainLines({ newKinds: kinds }: { newKinds: readonly ReviewKind[] }): GainLine[] {
+  const count = kinds.length;
+  const [one, many] = nameOf(kinds);
   const lines: GainLine[] = [
     {
       id: 'new-in-review',

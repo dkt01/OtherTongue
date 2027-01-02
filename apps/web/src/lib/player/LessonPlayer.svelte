@@ -25,7 +25,7 @@
   import EndScreen from './EndScreen.svelte';
   import { showFocused } from './focus-in-view';
   import type { Helpers } from './HelperSwitches.svelte';
-  import { readEnd } from './gains';
+  import { readEnd, reviewKinds, type ReviewKind } from './gains';
   import { createLessonHistory } from './history';
   import { createItems, type Items } from './items';
   import { followKeys } from './keys-room';
@@ -93,8 +93,8 @@
   let leaveOpen = $state(false);
   /** The end screen has the install box. Decided before the screen renders. */
   let installBox = $state(false);
-  /** The items that this run put into review. Read before the end screen renders. */
-  let newInReview = $state.raw<string[]>([]);
+  /** The kind of each item that this run put into review. Read before the end screen renders. */
+  let newKinds = $state.raw<ReviewKind[]>([]);
   /** The store of the day counts. The end reads it one time. */
   const practiceStore = getPractice();
   /** The day counts after this run, and the change of the streak. Read before the end renders. */
@@ -430,7 +430,8 @@
     const box = await decideInstallBox(() => destroyed);
     if (destroyed) return;
     installBox = box;
-    newInReview = data.newInReview;
+    // The records of the lesson give the kind of each item. The run had these records.
+    newKinds = reviewKinds(data.newInReview, lesson!.items);
     endPractice = data.practice;
     // The end shows the streak now, so the store saves it as seen. No await from here to the
     // render: an end that does not show saves nothing.
@@ -681,7 +682,7 @@
       draft={lesson.draft}
       summary={summary(session)}
       {words}
-      {newInReview}
+      {newKinds}
       practice={endPractice}
       change={streakChange}
       install={installBox}
