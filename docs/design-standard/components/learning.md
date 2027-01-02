@@ -63,14 +63,15 @@ A unit header opens and closes the path of its unit. It is a `button` with `aria
 | Fill | One of 3 soft fills, in the order of the units: `--s-color-accent-soft`, `--s-color-second-soft`, `--s-color-deco-soft` |
 | Line 1 | "Unit 3" as a kicker in `--s-color-text-muted` |
 | Line 2 | The title of the unit. `--c-type-size-lead`, `--c-type-weight-control` |
-| Line 3 | "3 of 6 done", in `--c-type-size-meta`, `--c-type-weight-strong`, `--s-color-text-muted` |
-| Progress | A [progress bar](#progress-bar) of `--c-size-bar-thin`, with the track of each progress bar: `--s-color-track`. Only in an open unit |
+| Line 3 | "3 of 6 done", in `--c-type-size-meta`, `--c-type-weight-strong`, `--s-color-text-muted`. For a new learner: "4 lessons" (rule 5) |
+| Progress | A [progress bar](#progress-bar) of `--c-size-bar-thin`, with the track of each progress bar: `--s-color-track`. Only in an open unit, and not for a new learner (rule 5) |
 | End | The [unit stamp](#unit-stamp), if the unit has one. Then the chevron |
 
 1. A closed unit has its 3 lines in one row that wraps.
 2. The unit of the next lesson is open when the page loads. Each other unit is closed.
 3. The fill is not a state. A unit has the same fill before and after it is done.
 4. With forced colors the header has an edge of `CanvasText`.
+5. **For a new learner, line 3 is the count of the lessons.** The line is "4 lessons", or "1 lesson" for a path of one lesson. The number is the count of the lessons in the path of the unit. The header has no progress bar, also in an open unit. Thus the header shows no zero and no empty bar ([The first run](../patterns/README.md#the-first-run), rule 6). Rule 9 of "The first run" says who is a new learner. After the learner starts a lesson, each header has the line "n of m done", and an open unit has its bar. The line can then have a zero: "0 of 4 done". That line is a fact of the path, and not a motivation element ([The "no pressure" rule](../principles.md#the-no-pressure-rule)). Screen 2n of the mockups draws "4 lessons" and no bar.
 
 ## Unit stamp
 
@@ -115,8 +116,8 @@ The card shows the count of the items that are due and starts a short review.
 | Action | A second button: "Review 10 items now" |
 | Text | Below, in `--c-type-size-small` and `--s-color-text-muted`: "A short review has 10 of them and starts at once. Your next lesson also takes up to 10." |
 
-1. A new learner, who has no item in review, sees no due card. On desktop, the card "Good to know" is in its place.
-2. For a learner who has items in review and 0 items due, the mockups draw no card. The card then keeps the text of the app today, "No items are due for review.", and has no button.
+1. A new learner, who has no item in review, sees no due card. In the side column of the desktop layout, the card "Good to know" is in its place ([Home on desktop](../layout-navigation.md#home-on-desktop), rules 3 and 6).
+2. **With 0 items due, the page has no due card.** This applies also to a learner who has items in review. The mockups draw no card for 0 items due. The card is in the page again when 1 item or more is due. The text "No items are due for review." is not a text of this card. The app shows that text only in the progress part of the page "You", and that page is not in this version ([Not in this version](../layout-navigation.md#not-in-this-version)).
 3. The count is never a debt: no color of "wrong" or "draft", and no word such as "overdue".
 4. The count is a fact, not a goal ([Motivation](../patterns/motivation.md)).
 
@@ -300,7 +301,7 @@ Rules:
 
 ### "Today" card
 
-The card shows only on Learn, and only on desktop. It is in the side column, below the due card ([Home on desktop](../layout-navigation.md#home-on-desktop)). The card is a `section`, and its accessible name is its title.
+The card shows only on Learn, and only on desktop. It is in the side column, below the due card ([Home on desktop](../layout-navigation.md#home-on-desktop)). Thus it shows only in a window of 60 rem or more, which has the side column (rule 6 of "Home on desktop"). The card is a `section`, and its accessible name is its title.
 
 | Part | Value |
 | --- | --- |
