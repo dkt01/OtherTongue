@@ -62,19 +62,6 @@ test('shows only the last dispatch line', () => {
   assert.match(text, /\(1 earlier dispatch lines not shown: bd show OtherTongue-x\)/);
 });
 
-function run(ids, result) {
-  const lines = { args: [], out: [], err: [] };
-  const code = main(ids, {
-    run: (args) => {
-      lines.args.push(args);
-      return result;
-    },
-    out: (text) => lines.out.push(text),
-    err: (text) => lines.err.push(text),
-  });
-  return { code, ...lines };
-}
-
 const ok = (b = bead) => ({ status: 0, stdout: JSON.stringify([b]), stderr: '' });
 const missing = { status: 1, stdout: '{"error":"no issues"}', stderr: '' };
 const timeout = { error: { code: 'ETIMEDOUT' } };
