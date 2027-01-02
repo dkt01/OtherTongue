@@ -6,6 +6,7 @@ import { createLessonEngine } from '../lesson/engine';
 import { fixtureInput, lesson, records, stubCompare } from '../../test/lesson-fixtures';
 import EndScreen from './EndScreen.svelte';
 import { createItems } from './items';
+import LetterNamesNotice from './LetterNamesNotice.svelte';
 import { startSession } from './session';
 import StartScreen from './StartScreen.svelte';
 import StepScreen from './StepScreen.svelte';
@@ -91,9 +92,20 @@ const end = (draft: boolean) =>
     onagain: nothing,
   });
 
+const notice = (draft: boolean) =>
+  render(LetterNamesNotice, {
+    draft,
+    failed: false,
+    number: 1,
+    total: lesson.steps.length,
+    onchoose: nothing,
+    onclose: nothing,
+  });
+
 describe.each([
   ['start', start],
   ['step', step],
+  ['letter names notice', notice],
   ['end', end],
 ])('the %s screen', (_name, screen) => {
   it('shows the banner of a draft lesson, as plain text before the heading', () => {

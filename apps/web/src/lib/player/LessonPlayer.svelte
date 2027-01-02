@@ -194,11 +194,18 @@
   }
 
   /**
-   * The pages with an action bar: the lesson start, each step and the lesson end. Each one has
-   * "Report a problem" in the part that scrolls.
+   * The pages with an action bar: the lesson start, the letter names notice, each step and the
+   * lesson end. Each one has "Report a problem" in the part that scrolls. The notice has its own
+   * value: it has new parts, and it has no Telugu keyboard.
    */
   const barPage = $derived(
-    phase === 'start' || phase === 'end' ? phase : phase === 'step' && !notice ? 'step' : null,
+    phase === 'start' || phase === 'end'
+      ? phase
+      : phase !== 'step'
+        ? null
+        : notice
+          ? 'notice'
+          : 'step',
   );
   const keys = $derived(!!session && hasKeyboard(session));
   /** The banner of a failed save. It is a pinned part while it shows. */
@@ -630,6 +637,7 @@
       failed={namesNote?.failed === true}
       onchoose={(on) => void chooseLetterNames(on, true)}
       onclose={() => (leaveOpen = true)}
+      children={reportEntry}
     />
   {:else if phase === 'step' && session && lesson}
     <StepScreen
