@@ -302,7 +302,7 @@ describe('a worktree is kept', () => {
     }).run();
     assert.equal(only(data.worktrees).status, 'judgment');
     assert.equal(only(data.images).status, 'pass');
-    assert.deepEqual(data.codexProcesses, [{ pid: 5, bead: null, daemon: false }]);
+    assert.deepEqual(data.codexProcesses, [{ pid: 5, bead: null, daemon: false, ended: false }]);
     assert.match(formatText(data), /Codex processes: 5 \(no bead\)$/m);
   });
   test('but not for app-server daemons, which are not sessions even if they name the bead', async () => {
@@ -740,12 +740,17 @@ describe('processes', () => {
 
   test('an ended Codex process is not a live session', async () => {
     // The first names no factory root, so only the Codex process asks for the ended check.
-    for (const line of ['codex exec', 'codex exec build-bead ab1']) {
+    for (const [line, bead, label] of [
+      ['codex exec', null, 'no bead'],
+      ['codex exec build-bead ab1', 'OtherTongue-ab1', 'ab1'],
+    ]) {
       const data = await scenario((w) => {
         w.processes = [proc(5, line, { Name: 'codex.exe' })];
         w.exited = [5];
       }).run();
       assert.equal(only(data.worktrees).status, 'pass', only(data.worktrees).reason);
+      assert.deepEqual(data.codexProcesses, [{ pid: 5, bead, daemon: false, ended: true }]);
+      assert.ok(formatText(data).includes(`Codex processes: 5 (${label}, ended)`));
     }
   });
 

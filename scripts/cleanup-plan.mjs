@@ -614,9 +614,10 @@ export async function plan({
     if (!processes) return fail(folder, 'processes unknown', extra);
     // A running process is the reason before an ended one: a human can stop it.
     const holding = users.filter((u) => u.folders.has(folder.toLowerCase()));
-    const running = holding.filter((u) => !u.ended);
+    const liveHolders = holding.filter((u) => !u.ended);
     const pids = (list) => list.map((u) => u.pid).join(', ');
-    if (running.length) return fail(folder, `process ${pids(running)} names the folder`, extra);
+    if (liveHolders.length)
+      return fail(folder, `process ${pids(liveHolders)} names the folder`, extra);
     if (holding.length) {
       const reason = `ended process ${pids(holding)} still names the folder: a restart clears it`;
       return fail(folder, reason, extra);
@@ -741,6 +742,7 @@ export async function plan({
       pid: s.pid,
       bead: s.beadId,
       daemon: daemons.has(s.pid),
+      ended: exited.has(s.pid),
     })),
     openPrs,
   };
@@ -824,7 +826,7 @@ export function formatText(data, limit = TEXT_LIMIT) {
     '',
     `Folders that git does not track (never removed): ${list(data.leftoverFolders.map((p) => basename(p)))}`,
     `Merged PRs with no bead: ${list(data.unmappedPrs.map((n) => `#${n}`))}`,
-    `Codex processes: ${list(data.codexProcesses.map((p) => `${p.pid} (${p.bead ? shortId(p.bead) : 'no bead'}${p.daemon ? ', daemon' : ''})`))}`,
+    `Codex processes: ${list(data.codexProcesses.map((p) => `${p.pid} (${p.bead ? shortId(p.bead) : 'no bead'}${p.daemon ? ', daemon' : ''}${p.ended ? ', ended' : ''})`))}`,
     ...kept,
   );
 

@@ -2487,7 +2487,7 @@ branches cannot be read, the report omits none.
 | `worktrees` | Git worktrees under the factory root: branch, HEAD, changed files (`dirty`), Git operations, and `untracked` or `ignored` files outside build output. `operation: null` means unknown; an empty array means none was found. |
 | `leftoverFolders` | Folders under the factory root that are not Git worktrees, for example after a failed delete. A person or an agent must check each one before a delete. |
 | `branches` | Local `bead/*` branches. `tipIsMergedHead: true` means a PR with this exact head was merged into `main`. It does not prove all head changes remain in `main`. `git branch -d` can fail after a squash merge. |
-| `sessions` | Claude Code sessions of this repository (`claude agents --json`) and all running Codex processes. A Codex entry has only the process id and the bead id. |
+| `sessions` | Claude Code sessions of this repository (`claude agents --json`) and all Codex processes in the process list. On Windows, the list can have an ended process ([Cleanup plan](#cleanup-plan)). A Codex entry has only the process id and the bead id. |
 | `containers` | Docker containers with a name that starts with `ot-`. |
 | `mainCi` | The last 5 workflow runs on `main`. |
 | `warnings` | Sources that did not answer. |
@@ -2550,7 +2550,7 @@ cut.
   worktree that it names stays. If the state cannot be read, the process
   counts as running. A warning that starts with `ended processes:` does not
   stop the [cleanup apply](#cleanup-apply). An ended Codex process is not a
-  session.
+  session. `Codex processes` marks it `ended` (`ended: true` in JSON).
 - A Codex `app-server` daemon is not a session. It does not by itself make an item
   `fail` or `judgment`, as a session does. A daemon that names a folder under the factory
   root still keeps it, as each process does. `Codex processes` marks it `daemon`
