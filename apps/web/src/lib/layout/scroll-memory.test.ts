@@ -1,7 +1,7 @@
 // The scroll position of a main page for each history entry. A real browser checks "Back",
 // "Forward" and a reload in the frame of the main pages (e2e/places.spec.ts).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { keepScroll, SCROLL_KEY } from './scroll-memory';
+import { keepScroll, SCROLL_KEY, type PlaceBox } from './scroll-memory';
 
 const html = document.documentElement;
 let box: HTMLElement;
@@ -63,8 +63,8 @@ function notPinned(height = 2000) {
 }
 
 /** `ready`: the page shows its content, not only its loading blocks. */
-function start(ready?: () => boolean) {
-  const end = keepScroll(ready)(box);
+function start(ready: () => boolean = () => true) {
+  const end = keepScroll(box, ready);
   // Svelte ends an attachment one time.
   stop = () => {
     stop = () => {};
@@ -728,6 +728,106 @@ describe('keepScroll restores the position', () => {
   });
 });
 
+describe('keepScroll goes to the place that a part of the page gives', () => {
+  /** The part gives this position. Nothing: the saved position is the goal. */
+  const give = (at: () => number | undefined) => ((box as PlaceBox).otPlace = at);
+
+  it('in place of the saved position', () => {
+    pinned();
+    history.replaceState({ [SCROLL_KEY]: 640 }, '');
+    give(() => 900);
+    start();
+    frame();
+    expect(box.scrollTop).toBe(900);
+    expect(html.scrollTop).toBe(0);
+  });
+
+  it('in the document while nothing is pinned', () => {
+    notPinned();
+    history.replaceState({ [SCROLL_KEY]: 640 }, '');
+    give(() => 900);
+    start();
+    frame();
+    expect(box.scrollTop).toBe(0);
+    expect(html.scrollTop).toBe(900);
+  });
+
+  it('at the saved position when the part gives none', () => {
+    pinned();
+    history.replaceState({ [SCROLL_KEY]: 640 }, '');
+    give(() => undefined);
+    start();
+    frame();
+    expect(box.scrollTop).toBe(640);
+  });
+
+  it('not for an entry with no saved position, and not for a page that the learner opened', () => {
+    pinned();
+    const at = vi.fn(() => 900);
+    give(at);
+    start();
+    frame();
+    expect(box.scrollTop).toBe(0);
+    box.querySelector('a')!.click();
+    frame();
+    expect(box.scrollTop).toBe(0);
+    expect(at).not.toHaveBeenCalled();
+  });
+
+  it('again when the place moves with new content, and not while the content stays the same', () => {
+    const page = pinned();
+    history.replaceState({ [SCROLL_KEY]: 640 }, '');
+    let at = 900;
+    give(() => at);
+    start();
+    frame();
+    expect(box.scrollTop).toBe(900);
+    // The row of the place is lower in the page, but no content came: rule 8.
+    at = 1100;
+    frame();
+    expect(box.scrollTop).toBe(900);
+    // Rows came above the row of the place.
+    page.height = 2600;
+    frame();
+    expect(box.scrollTop).toBe(1100);
+  });
+
+  it('until the goal ends, and then saves the position of the page', () => {
+    pinned();
+    history.replaceState({ [SCROLL_KEY]: 640 }, '');
+    const at = vi.fn(() => 900);
+    give(at);
+    start();
+    frame();
+    clock = 500;
+    frame();
+    expect(frames.size).toBe(0);
+    const asked = at.mock.calls.length;
+    vi.advanceTimersByTime(150);
+    expect(saved()).toBe(900);
+    // A later scroll of the learner asks for no place.
+    scrollTo(box, 300);
+    vi.advanceTimersByTime(150);
+    expect(saved()).toBe(300);
+    expect(at.mock.calls.length).toBe(asked);
+  });
+
+  it('as near as the page lets it, and keeps the saved position when the place is out of reach', () => {
+    // The page can scroll 1600 px.
+    pinned();
+    history.replaceState({ [SCROLL_KEY]: 640 }, '');
+    give(() => 1900);
+    start();
+    frame();
+    expect(box.scrollTop).toBe(1600);
+    clock = 3000;
+    frame();
+    expect(frames.size).toBe(0);
+    vi.advanceTimersByTime(150);
+    expect(saved()).toBe(640);
+  });
+});
+
 describe('keepScroll keeps the focus in view at the restored position', () => {
   let title: HTMLElement;
 
@@ -984,7 +1084,7 @@ describe('keepScroll takes the scroll position from the browser', () => {
     expect(history.scrollRestoration).toBe('manual');
     // The page shell of the next page comes before the one of this page goes away.
     const next = document.body.appendChild(document.createElement('main'));
-    const stopNext = keepScroll()(next);
+    const stopNext = keepScroll(next, () => true);
     stop();
     expect(history.scrollRestoration).toBe('manual');
     stopNext();

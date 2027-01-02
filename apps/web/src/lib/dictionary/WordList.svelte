@@ -3,7 +3,7 @@
   the screens load it with `import()`.
 -->
 <script module lang="ts">
-  import { HISTORY_KEY, wordRow, words } from './view';
+  import { HISTORY_KEY, wordRow, words, type Visit } from './view';
 
   /** The message of the status line (spec section 16.4). */
   export function listStatus(
@@ -25,27 +25,50 @@
 
   /** The rows of one step (spec section 16.3, rule 2). */
   const STEP = 20;
+
+  /**
+   * How long a scroll must rest before the list writes its place. The scroll memory saves the
+   * position of the page after 150 ms, and the place comes after it.
+   */
+  const REST_MS = 200;
+
+  /**
+   * The visit whose return the list did. A list that comes again in the same visit gives the focus
+   * to no control: after a cleared field, a change of the check box or "Show all words".
+   */
+  let returned: Visit | undefined;
 </script>
 
 <script lang="ts">
   import { tick, untrack } from 'svelte';
   import { PINNED_SHARE } from '../layout/pinned';
+  import type { PlaceBox } from '../layout/scroll-memory';
   import { plainClick } from '../path/plain-click';
   import type { Word } from './data';
+  import {
+    findWord,
+    placeNow,
+    placeOf,
+    positionOf,
+    positionSaved,
+    readPlace,
+    rowOf,
+    writePlace,
+  } from './place';
   import ResultRow from './ResultRow.svelte';
   import type { LetterGroup } from './word-list';
 
   let {
     groups,
     onlyLearned,
-    current,
+    visit,
     onopen,
     onshowall,
   }: {
     groups: LetterGroup<Word>[];
     onlyLearned: boolean;
-    /** The word of the entry beside the list. */
-    current: string | null;
+    /** The page that shows. Its entry is beside the list, or in place of it on a phone. */
+    visit: Visit;
     onopen: (lexemeId: string) => void;
     onshowall: () => void;
   } = $props();
@@ -98,9 +121,9 @@
     // A list with no word yet is not done: its words also come in steps.
     if (done || !total) return;
     if (rendered >= total) {
-      // The letter parts lose their estimated height now. After a jump, the parts above the
-      // letter get lower, so the list holds the row in view at its place (spec 16.3, rule 4).
-      if (jumped >= 0) hold();
+      // The letter parts lose their estimated height now. After a jump or a return to a place, the
+      // parts above get lower, so the list holds the row in view at its place (spec 16.3, rule 4).
+      if (near[0] >= 0) hold();
       done = true;
       return;
     }
@@ -109,25 +132,119 @@
   });
 
   /**
-   * The place in `groups` of the letter of the last jump. Its part gets its rows in the task of the
-   * jump, before the steps get to it: from the first word of the letter to 20 rows after it (spec
-   * 16.3, rule 4).
+   * The target of the last jump or of the last return to a place: the place in `groups` of its
+   * letter, and a number of rows. That letter part gets these rows in one task, before the steps get
+   * to it: from the first word of the letter to 20 rows after the target (spec 16.3, rule 4). The
+   * target of a jump is the first word of the letter. The target of a return is the row of the place.
    */
-  let jumped = $state(-1);
+  let near = $state.raw<[part: number, rows: number]>([-1, 0]);
 
   const parts = $derived.by(() => {
     let left = rendered;
-    let near = 0;
+    let more = 0;
     return groups.map(({ letter, words: all }, index) => {
-      if (index === jumped) near = STEP + 1;
-      const shown = done ? all : all.slice(0, Math.max(0, near, left));
+      if (index === near[0]) more = near[1];
+      const shown = done ? all : all.slice(0, Math.max(0, more, left));
       left -= all.length;
-      near -= all.length;
+      more -= all.length;
       return { letter, count: all.length, shown };
     });
   });
 
   const links = () => [...(root?.querySelectorAll<HTMLElement>('a.result') ?? [])];
+
+  /**
+   * The page shows an entry of the history, or the list comes into the page (spec section 16.5).
+   * If that entry has a place, the letter part of its row gets its rows in this task. The scroll
+   * memory then asks for the position of the row and moves the page (`keepPlace`). After "Back"
+   * and "Forward" to the list, the row gets the focus. With no place, or with a word that is not in
+   * the list any more, the title of the page gets it. After a reload, no focus moves.
+   */
+  function arrive(back: boolean) {
+    const saved = readPlace(history.state);
+    const found = saved && findWord(groups, saved.id, STEP);
+    if (found) {
+      near = found;
+      // A list that comes into the page renders only these rows in its first task.
+      if (!root) rendered = 0;
+    }
+    const focus = back && total > 0 && visit !== returned;
+    returned = visit;
+    if (!focus) return;
+    void tick().then(() => {
+      // Not from a control that the learner went to while the words loaded: the field, the check
+      // box or a button.
+      const active = document.activeElement;
+      if (active && active !== document.body && !active.matches('main, h1, a')) return;
+      const row = found && root && rowOf(root, saved!.id);
+      (row || document.querySelector<HTMLElement>('main h1'))?.focus();
+    });
+  }
+
+  let resting: ReturnType<typeof setTimeout> | undefined;
+
+  /**
+   * Writes the place when a scroll stops, not at each scroll event (spec section 16.5, rule 2).
+   * The place belongs to the saved position of the page. While the scroll memory goes to a goal,
+   * it saves no position, so the list writes no place. The list is not in view on the entry page
+   * of a phone, and writes none there.
+   */
+  function rest() {
+    clearTimeout(resting);
+    resting = setTimeout(() => {
+      if (root && !root.closest('[hidden]') && positionSaved(root)) {
+        writePlace(placeNow(root, readPlace(history.state)));
+      }
+    }, REST_MS);
+  }
+
+  /**
+   * The list gives its place to the scroll memory, which is the only code that moves the page to
+   * a goal (spec section 16.5, rule 5). A search and a change of the check box remove the place:
+   * the list then starts at its first letter.
+   */
+  function keepPlace(list: HTMLElement) {
+    const at = () => {
+      const saved = readPlace(history.state);
+      return saved && !list.closest('[hidden]') ? positionOf(list, saved) : undefined;
+    };
+    const changed = ({ target }: Event) => {
+      if ((target as Element).matches('#dictionary-search, [data-focus="only-learned"]')) {
+        writePlace();
+      }
+    };
+    const box = list.closest<PlaceBox>('main');
+    // No page shell: no part of the page scrolls.
+    if (!box) return;
+    box.otPlace = at;
+    addEventListener('scroll', rest, true);
+    addEventListener('input', changed, true);
+    return () => {
+      // The list of a change of the check box can come before this one goes away.
+      if (box.otPlace === at) box.otPlace = undefined;
+      clearTimeout(resting);
+      removeEventListener('scroll', rest, true);
+      removeEventListener('input', changed, true);
+    };
+  }
+
+  /**
+   * The learner opens a word: its row is the place of the page that the learner leaves (spec
+   * section 16.5, rule 2). In 2 columns, the list stays beside the entry. The history entry of
+   * that entry gets the place after a rest, as after a scroll.
+   */
+  function open(id: string) {
+    const row = rowOf(root!, id);
+    if (row) writePlace(placeOf(root!, row));
+    onopen(id);
+    rest();
+  }
+
+  /** "Show all words" changes the check box, so it removes the place too. */
+  function showAll() {
+    writePlace();
+    onshowall();
+  }
 
   /**
    * After a lesson or a sync changes the words (spec section 16.4, rule 6), the row in view and
@@ -261,8 +378,11 @@
    * the page reads the new address first, and its focus would go to an inert page.
    */
   $effect.pre(() => {
-    void current;
-    from = '';
+    const { how, entryId } = visit;
+    untrack(() => {
+      from = '';
+      arrive(how === 'history' && !entryId);
+    });
   });
 
   /**
@@ -276,7 +396,7 @@
     // The first child of the list is the link "Skip the word list".
     const part = root!.children[index + 1]!;
     opener = part.querySelector('button')!;
-    jumped = index;
+    near = [index, STEP + 1];
     sheet.close();
     part.scrollIntoView();
   }
@@ -310,6 +430,7 @@
     onfocusin={reveal}
     {@attach entrance}
     {@attach pin}
+    {@attach keepPlace}
   >
     <a class="button skip" href="#content" onclick={skip}>Skip the word list</a>
     {#each parts as { letter, count, shown } (letter)}
@@ -345,9 +466,9 @@
             <li>
               <ResultRow
                 word={wordRow(word, learned)}
-                current={current === word.id}
+                current={visit.entryId === word.id}
                 learnedTag={!onlyLearned}
-                {onopen}
+                onopen={open}
               />
             </li>
           {/each}
@@ -356,7 +477,7 @@
     {/each}
     {#if onlyLearned}
       <p class="muted list-end">Words that you learn in a lesson come here.</p>
-      <button type="button" class="button" onclick={() => onshowall()}> Show all words </button>
+      <button type="button" class="button" onclick={showAll}> Show all words </button>
     {/if}
     {#if from}
       <!--
@@ -413,7 +534,7 @@
   </div>
 {:else if onlyLearned}
   <!-- No heading, no zero and no empty box: the status line says why (spec section 16.4). -->
-  <button type="button" class="button" data-focus="show-all-empty" onclick={() => onshowall()}>
+  <button type="button" class="button" data-focus="show-all-empty" onclick={showAll}>
     Show all words
   </button>
 {/if}

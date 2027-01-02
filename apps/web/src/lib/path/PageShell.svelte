@@ -200,7 +200,7 @@
       tabindex="-1"
       bind:this={main}
       onfocusin={reveal}
-      {@attach keepScroll(() => content)}
+      {@attach (box) => keepScroll(box, () => content)}
     >
       <!-- A notice is the first item of `main`, not a part of the top bar: it scrolls with the
            page, so its height does not count for the pinned bars. -->

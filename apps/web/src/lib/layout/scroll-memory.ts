@@ -47,6 +47,10 @@
  *    (`showFocused`; docs/design-standard/accessibility.md, "Focus", rule 12).
  * 8. A scroll that the page makes itself is not undone while the range stays the same. So a title
  *    that gets the focus comes into view (docs/design-standard/accessibility.md, "Focus", rule 4).
+ * 9. A part of a page can give the goal (`PlaceBox`). A number of px is not sufficient for a list
+ *    whose parts out of view have an estimated height: the word list of the Dictionary gives the
+ *    position that puts a row at its saved distance (docs/specs/dictionary.md, section 16.5). This
+ *    module stays the only code that moves the page to a goal.
  */
 
 /** The field of `history.state` that holds the position, in px. Other fields stay. */
@@ -64,8 +68,12 @@ const SETTLE_MS = 500;
 /** How long a page can take to get the content that the goal needs. */
 const WAIT_MS = 3000;
 
-/** The events of the learner that end a goal (rule 5). A click has its own handler. */
-const INPUTS = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const;
+/**
+ * Rule 9. The box of the page, with the question that a part of the page can put on it. `otPlace`
+ * gives the position of the place that the page must show, in px, or nothing when the saved
+ * position is the goal. It runs in each frame of a goal, so it must be fast.
+ */
+export type PlaceBox = HTMLElement & { otPlace?: () => number | undefined };
 
 /** The boxes in the page. While there is one, the browser restores no scroll position. */
 let boxes = 0;
@@ -83,19 +91,15 @@ function cameBack(): void {
 }
 
 /**
- * Svelte attachment for the box: `<main {@attach keepScroll(() => content)}>`. It saves the
- * position of the page in the history entry, and it restores the position when the box comes into
- * the page and after each `popstate`. It stops when the box goes away.
+ * For a Svelte attachment of the box: `<main {@attach (box) => keepScroll(box, () => content)}>`.
+ * It saves the position of the page in the history entry, and it restores the position when the
+ * box comes into the page and after each `popstate`. It stops when the box goes away.
  *
  * `ready` gives false while the page shows only its loading blocks. A page gives the focus to its
  * title when its content comes, at the latest. The first move is in a frame after that, so the
  * scroll of the browser for that focus does not undo the move.
  */
-export function keepScroll(ready: () => boolean = () => true) {
-  return (box: HTMLElement): (() => void) => attach(box, ready);
-}
-
-function attach(box: HTMLElement, ready: () => boolean): () => void {
+export function keepScroll(box: PlaceBox, ready: () => boolean): () => void {
   const page = document.documentElement;
   const position = (): number => box.scrollTop + page.scrollTop;
   /** How far the page can scroll now, in px. */
@@ -225,6 +229,8 @@ function attach(box: HTMLElement, ready: () => boolean): () => void {
     const time = performance.now();
     let complete = false;
     if (ready()) {
+      // Rule 9.
+      goal = box.otPlace?.() ?? goal;
       const now = range();
       if (now !== lastRange) {
         lastRange = now;
@@ -278,7 +284,10 @@ function attach(box: HTMLElement, ready: () => boolean): () => void {
   // In the capture phase: before the handler that adds a history entry.
   window.addEventListener('click', clicked, { ...on, capture: true });
   window.addEventListener('pagehide', saveNow, on);
-  for (const input of INPUTS) window.addEventListener(input, finish, { ...on, capture: true });
+  // The events of the learner that end a goal (rule 5). A click has its own handler.
+  for (const input of ['wheel', 'touchmove', 'keydown', 'pointerdown']) {
+    window.addEventListener(input, finish, { ...on, capture: true });
+  }
   boxes += 1;
   // The mode belongs to the history entry. A new entry gets the mode of the entry before it.
   history.scrollRestoration = 'manual';

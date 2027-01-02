@@ -417,13 +417,7 @@
       {@const WordList = listModule.default}
       <!-- A change of the check box starts the list at its first letter. -->
       {#key onlyLearned}
-        <WordList
-          groups={listed.groups}
-          {onlyLearned}
-          current={visit.entryId}
-          onopen={open}
-          onshowall={showAll}
-        />
+        <WordList groups={listed.groups} {onlyLearned} {visit} onopen={open} onshowall={showAll} />
       {/key}
     {:else if listFailed}
       <p class="list-error" role={listAlerted ? undefined : 'alert'}>

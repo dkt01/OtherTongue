@@ -2,6 +2,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Word } from './data';
+import type { Visit } from './view';
 import { wordList } from './word-list';
 import WordList, { listStatus } from './WordList.svelte';
 
@@ -16,6 +17,9 @@ const words = (count: number) =>
     part_of_speech: 'noun',
     verification: 'agent-checked',
   }));
+
+/** The landing page, from a place or a link. */
+const LIST: Visit = { entryId: null, how: 'link' };
 
 let app: ReturnType<typeof mount> | undefined;
 const scrollIntoView = Element.prototype.scrollIntoView;
@@ -34,7 +38,7 @@ function show(count: number, onlyLearned: boolean, target: Element = document.bo
   const { groups } = wordList(all, new Set(all.map((word) => word.id)), onlyLearned);
   app = mount(WordList, {
     target,
-    props: { groups, onlyLearned, current: null, onopen: () => {}, onshowall: () => {} },
+    props: { groups, onlyLearned, visit: LIST, onopen: () => {}, onshowall: () => {} },
   });
   flushSync();
 }
