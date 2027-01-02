@@ -31,9 +31,10 @@ export { syncedNow, tourNow } from '../onboarding/tour-now';
 export { askOtherPlace, startVisit, type Popup, type Visit } from '../whats-new/visit.svelte';
 /**
  * The notice and the last line of a festival day, if this page view of Learn or Script shows them,
- * or null (docs/specs/festivals.md section 6, rule 6). Reactive.
+ * or null (docs/specs/festivals.md section 6, rule 6). Reactive. `openedLink` names the link of
+ * a festival part that opened the next page: after "Back", that link takes the focus.
  */
-export { festivalNow } from '../festival/page.svelte';
+export { festivalNow, openedLink } from '../festival/page.svelte';
 
 /**
  * The component of the note "New: days practiced" if the page view of Learn or Script shows it
@@ -129,7 +130,10 @@ export async function loadHome(): Promise<HomeData | null> {
   const reading = readCourseRows();
   // The rule for the day runs in this step, from the same read of the rows. The page content
   // paints after it, so a festival day has all its parts in the first paint, or none
-  // (docs/specs/festivals.md section 6, rule 6). A read that fails gives no festival.
+  // (docs/specs/festivals.md section 6, rule 6). A read that fails gives no festival. Only the
+  // first read of a page view decides: a later read, after a sync or with a new pack, adds no
+  // part to a page that is in view. The promise never rejects, so an error of a decoration does
+  // not stop the lessons.
   const festival = homeFestival(reading.catch(() => undefined));
   const rows = await reading;
   if (!rows) return null;

@@ -2,7 +2,6 @@
 // /dictionary/culture, the page of one festival, the link from the word and the row in Settings.
 // The festivals are test data (lib/festival-data.ts). The case of 2 festivals on one day, the
 // notice and the decorations are bead OtherTongue-cdta.36.
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { DESKTOP, h1, openHome, PHONE, rows, type Row } from './lib/course';
 import { courseWords, greetingWords, widestFirst } from './lib/course-words';
@@ -20,13 +19,12 @@ import {
   SPRING_DAY,
   withSkin,
 } from './lib/festival-data';
+import { sideways, violations } from './lib/festival-page';
 import { writeSettings } from './lib/lesson';
-import { atRest } from './lib/motion';
 import { expectWholeWords, LARGE_TEXT, teluguWords } from './lib/script-words';
 import { waitForServiceWorker } from './lib/service-worker';
 import { expectWayBack } from './lib/way-back';
 
-const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const LIST = '/dictionary/culture';
 const note = (festivalId: string) => `${LIST}/${festivalId}`;
 
@@ -79,30 +77,6 @@ const section = (page: Page, name: string) =>
 const button = (page: Page, name: string) => main(page).getByRole('button', { name, exact: true });
 const link = (page: Page, name: string) => main(page).getByRole('link', { name, exact: true });
 const drawing = (page: Page) => main(page).locator('.drawing');
-
-async function violations(page: Page) {
-  const found = await new AxeBuilder({ page: await atRest(page) }).withTags(TAGS).analyze();
-  return found.violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`));
-}
-
-/**
- * The parts that make the page scroll to the side: each element that ends after the right edge
- * of the window. Empty if the page does not scroll to the side.
- */
-const sideways = (page: Page) =>
-  page.evaluate(() => {
-    const width = document.documentElement.clientWidth;
-    if (document.documentElement.scrollWidth <= width) return [];
-    const wide = [...document.querySelectorAll('body *')].flatMap((element) => {
-      const { right } = element.getBoundingClientRect();
-      return right > width + 0.5
-        ? [
-            `${element.tagName.toLowerCase()}.${element.getAttribute('class')}: ${Math.round(right)}`,
-          ]
-        : [];
-    });
-    return wide.length > 0 ? wide : [`the page: ${document.documentElement.scrollWidth}`];
-  });
 
 /** The names of the links and the buttons of the page that 2 or more of them have. */
 const repeatedNames = (page: Page) =>

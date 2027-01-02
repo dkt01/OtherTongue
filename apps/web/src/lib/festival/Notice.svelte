@@ -114,13 +114,25 @@
     gap: var(--c-space-1);
   }
 
-  /* A name of 2 words in the script can use 2 lines beside the drawing. A word stays whole. */
+  /*
+   * A name of 2 words in the script can use 2 lines beside the drawing. A word stays whole: the
+   * row asks for the width of its longest word, and it is never wider than the notice.
+   */
   .fscript {
     width: min-content;
     min-width: 100%;
+    max-width: 100%;
   }
 
+  /*
+   * The romanization stays in one piece: if it does not fit beside the name in the script, all of
+   * it goes to the next line. One word that is wider than the notice breaks, so the page does not
+   * scroll to the side. Its width depends on the font of the device.
+   */
   .roman {
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: break-word;
     color: var(--s-color-text-muted);
   }
 

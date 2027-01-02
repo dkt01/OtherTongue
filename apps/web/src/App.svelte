@@ -23,9 +23,11 @@
     FROM_SIGN_UP,
     HELP_PATH,
     homePath,
+    isDictionaryPath,
     isPrivacyPath,
     isReviewPath,
     isYouPath,
+    LESSON_PATH,
     lessonPath,
     NEW_CODES_PATH,
     parseHomePath,
@@ -41,8 +43,6 @@
   import ReviewLoadError from './lib/review/ReviewLoadError.svelte';
   import SyncAnnouncer from './lib/sync/SyncAnnouncer.svelte';
 
-  const isDictionaryPath = (at: string) => /^\/dictionary(\/|$)/.test(at);
-  const LESSON_PATH = /^\/lesson\/([a-z0-9-]{1,64})\/?$/;
   const lessonInPath = () => LESSON_PATH.exec(location.pathname)?.[1] ?? null;
   const auth = getAuth();
   let path = $state(location.pathname);
@@ -140,14 +140,19 @@
 
   // The festival of the day (docs/specs/festivals.md section 6). Each change of route is a new page
   // view. The code is a small lazy chunk: it removes `data-festival` before a task page paints.
-  // A visitor with no data on this device gets it only on the privacy note.
+  // A visitor with no data on this device gets it only on the privacy note. After its load, each
+  // page has it: a form after the privacy note must not keep the badge.
+  let pageView: ((open: typeof go) => void) | undefined;
   $effect.pre(() => {
     // `path` is read first, so that each change of route runs this again.
-    if (isPrivacyPath(path) || auth.ownerId)
-      void import('./lib/festival/page.svelte').then(
-        (festival) => festival.pageView(go),
-        () => {},
-      );
+    if (isPrivacyPath(path) || auth.ownerId || pageView) {
+      if (pageView) pageView(go);
+      else
+        void import('./lib/festival/page.svelte').then(
+          (festival) => (pageView = festival.pageView)(go),
+          () => {},
+        );
+    }
   });
 
   // What the person typed stays only on sign-up and on the privacy note, until a sign-in.

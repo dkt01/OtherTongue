@@ -1,6 +1,6 @@
 # Festival skins: the drawing files
 
-This folder holds the drawings of each festival skin that the app ships ([the festival spec](../../../../../../docs/specs/festivals.md), section 10). It has no drawing file yet. A festival skin ships only after a native speaker confirms its drawings and its colors (the spec, section 5, rule 2).
+This folder holds the drawings of each festival skin that the app ships ([the festival spec](../../../../../../docs/specs/festivals.md), section 10). It has no drawing file yet. A festival skin ships only after a native speaker confirms its drawings and its colors ([the design standard](../../../../../../docs/design-standard/festivals.md#data), "Data", rule 7).
 
 ## One file for each skin
 
@@ -16,7 +16,7 @@ A file is one `svg` element with 3 `symbol` elements. The `id` of a symbol is th
 
 Rules:
 
-1. Copy each symbol from the selected design file with no change of a path ([the drawings](../../../../../../design/OtherTongue-cdta.34/README.md#for-the-build-and-for-the-content)).
+1. Copy each symbol from the selected design file without changing any path ([the drawings](../../../../../../design/OtherTongue-cdta.34/README.md#for-the-build-and-for-the-content)).
 2. A shape has only the classes `f1`, `f2`, `f3` (fills), `l1`, `l2`, `l3` (lines) and `glow`. `../drawing.css` gives each class its color.
 3. A shape of the `card` symbol has no class. The slot gives its one color.
 4. A file has no `style` attribute, no `style` element, no color value, no text, no digit and no script. The content security policy of the app forbids an inline style.

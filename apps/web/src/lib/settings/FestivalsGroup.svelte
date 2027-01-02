@@ -7,7 +7,7 @@
   no change of route.
 -->
 <script lang="ts" module>
-  import { festivalsIn } from '../festival/rule';
+  import { FESTIVALS_HASH, festivalsIn } from '../festival/rule';
   import { readCourseRows } from '../packs/startup';
 
   /** `any`: the pack has a festival. `decorated`: the pack allows the decoration of one. */
@@ -38,7 +38,7 @@
 </script>
 
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { plainClick } from '../path/plain-click';
   import { CULTURE_PATH } from '../path/routes';
   import { getSettings } from './settings.svelte';
@@ -47,6 +47,19 @@
 
   const settings = getSettings();
   let found = $state.raw(known);
+  let title = $state<HTMLElement>();
+
+  // The link "Festival settings" of a Home page opens Settings with a mark in the address
+  // (docs/specs/festivals.md section 7, rule 5). The title of this group then takes the focus,
+  // and the browser brings it into view. The group can come after the page, so this waits for the
+  // title. The mark is for one time: it leaves the address, so "Back" to this page later keeps the
+  // position that the learner left.
+  $effect(() => {
+    if (!title || location.hash !== FESTIVALS_HASH) return;
+    history.replaceState(history.state, '', location.pathname);
+    // After the page gave the focus to its own title.
+    void tick().then(() => title?.focus());
+  });
 
   onMount(() => {
     let gone = false;
@@ -62,7 +75,7 @@
 
 {#if found.any}
   <section class="group" aria-labelledby="festivals-title">
-    <h2 id="festivals-title">Festivals</h2>
+    <h2 id="festivals-title" tabindex="-1" bind:this={title}>Festivals</h2>
     {#if found.decorated}
       <div class="setting">
         <span class="grow">

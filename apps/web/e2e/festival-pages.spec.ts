@@ -35,6 +35,7 @@ import {
   rootValues,
   token,
   violations,
+  watchAgain,
   watchFirst,
   watchRoot,
 } from './lib/festival-page';
@@ -79,6 +80,12 @@ async function expectOnlyBadge(page: Page, skin = SKIN) {
   await expect(lastLine(page)).toHaveCount(0);
   await expect(cardDrawing(page)).toHaveCount(0);
 }
+
+/**
+ * The test build signs the test user in at each load of a page (lib/signed-in.ts). After this
+ * call, a load has no user: the person who signed out stays signed out.
+ */
+const forgetUser = (page: Page) => page.evaluate(() => localStorage.removeItem('otE2eUser'));
 
 async function expectNoBadge(page: Page) {
   await expect(root(page)).not.toHaveAttribute('data-festival');
@@ -531,6 +538,87 @@ test.describe('a page with no festival part, on a festival day', () => {
     await expect(page.locator('.tile').locator('visible=true')).toHaveCount(1);
     await pause(page);
     await expectNoBadge(page);
+  });
+
+  test('a form has no badge after the privacy note, for a person with no session', async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    await watchFirst(page, {
+      signUp: { selector: 'h1', text: 'Create your account' },
+      signIn: { selector: 'h1', text: 'Sign in' },
+    });
+    await open(page, '/settings');
+    await expectOnlyBadge(page);
+    await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+    await expect(h1(page)).toHaveText('Sign in');
+    await page.getByRole('link', { name: 'Create an account' }).click();
+    await expect(h1(page)).toHaveText('Create your account');
+    await expectNoBadge(page);
+
+    // The pack stays on the device after the sign-out, so the privacy note has the badge.
+    await page.getByRole('link', { name: /privacy note/ }).click();
+    await expect(page).toHaveURL('/privacy');
+    await expectOnlyBadge(page);
+
+    // Back to the form. No value of the session changes: only the route does.
+    await watchAgain(page, 'signUp');
+    await page.getByRole('link', { name: 'Back to create account' }).first().click();
+    await expect(h1(page)).toHaveText('Create your account');
+    expect(await first(page, 'signUp')).toMatchObject({ festival: null });
+    await expectNoBadge(page);
+    await expect(page.locator('.tile').locator('visible=true')).toHaveCount(1);
+
+    // A load of the privacy note, then its way to the sign-in page.
+    await forgetUser(page);
+    await page.goto('/privacy');
+    await expectOnlyBadge(page);
+    await page.getByRole('link', { name: 'Back to sign in' }).first().click();
+    await expect(h1(page)).toHaveText('Sign in');
+    expect(await first(page, 'signIn')).toMatchObject({ festival: null });
+    await expectNoBadge(page);
+    await pause(page);
+    await expectNoBadge(page);
+  });
+
+  test('a form gets no badge from a drawing file that comes after the privacy note', async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    await open(page, '/settings');
+    await expectOnlyBadge(page);
+    await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+    await expect(h1(page)).toHaveText('Sign in');
+
+    // A load of the sign-up page with no session: the festival code is not loaded. The privacy
+    // note loads it. The drawing file does not come.
+    let release!: () => void;
+    const held = new Promise<void>((done) => (release = done));
+    let asked = 0;
+    await page.route(`**/assets/${SKIN}-*.js`, async (route) => {
+      asked += 1;
+      await held;
+      await route.fallback();
+    });
+    await forgetUser(page);
+    await page.goto('/sign-up');
+    await expect(h1(page)).toHaveText('Create your account');
+    await page.getByRole('link', { name: /privacy note/ }).click();
+    await expect(page).toHaveURL('/privacy');
+    await expect.poll(() => asked).toBe(1);
+    await expectNoBadge(page);
+
+    // The person goes back to the form before the file comes. No value of the session changes.
+    // The file then changes nothing.
+    await page.getByRole('link', { name: 'Back to create account' }).first().click();
+    await expect(h1(page)).toHaveText('Create your account');
+    const loaded = page.waitForResponse(`**/assets/${SKIN}-*.js`);
+    release();
+    await loaded;
+    await pause(page);
+    await expectNoBadge(page);
+    // The page has no symbol of a drawing.
+    await expect(page.locator('symbol[id^="f-motif-"]')).toHaveCount(0);
   });
 });
 

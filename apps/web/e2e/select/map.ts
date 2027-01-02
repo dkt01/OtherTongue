@@ -265,7 +265,7 @@ export const MAP: Record<string, string[] | typeof ALL> = {
   'apps/web/e2e/lib/audio-set.ts': ['review-audio.spec.ts'],
   'apps/web/e2e/lib/capture.ts': ['screenshots.spec.ts'],
   'apps/web/e2e/lib/festival-data.ts': ['culture.spec.ts', ...FESTIVAL],
-  'apps/web/e2e/lib/festival-page.ts': FESTIVAL,
+  'apps/web/e2e/lib/festival-page.ts': ['culture.spec.ts', ...FESTIVAL],
   'apps/web/e2e/lib/shots.ts': ['screenshots.spec.ts'],
   'apps/web/e2e/lib/task-layout.ts': ['lesson-layout.spec.ts', 'typed-step-layout.spec.ts'],
   'apps/web/e2e/lib/tti.ts': ['fold-time.spec.ts', 'keyboard-timing.spec.ts', 'tti.spec.ts'],

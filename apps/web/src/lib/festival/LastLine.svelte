@@ -1,7 +1,8 @@
 <!--
   The last line of a decorated page (docs/design-standard/festivals.md, "The notice", rule 3;
   docs/specs/festivals.md section 7, rule 5). It names the festival, and it has 2 links: the
-  culture note, and the group "Festivals" of Settings. It is on the page on each day of the
+  culture note, and the group "Festivals" of Settings. That group takes the focus when the second
+  link opens Settings. It is on the page on each day of the
   festival, also after "Close", so the reason for the drawings is always on the page. It comes
   with the path, at the end of the page. It reads the store, so it takes no property.
 -->
@@ -9,8 +10,14 @@
   import { onMount } from 'svelte';
   import { notePath } from './note-link';
   import { plainClick } from '../path/plain-click';
-  import { SETTINGS_PATH } from '../path/routes';
-  import { festival, focusOpener, forgetOpener, open, openNote } from './store.svelte';
+  import {
+    festival,
+    FESTIVAL_SETTINGS,
+    focusOpener,
+    forgetOpener,
+    openNote,
+    openSettings,
+  } from './store.svelte';
 
   const shown = $derived(festival.shown);
   let line = $state<HTMLElement>();
@@ -42,9 +49,9 @@
     </a>
     <a
       class="button quiet"
-      href={SETTINGS_PATH}
+      href={FESTIVAL_SETTINGS}
       data-focus="festival-settings"
-      onclick={plainClick(() => open(SETTINGS_PATH, 'festival-settings'))}
+      onclick={plainClick(() => openSettings('festival-settings'))}
     >
       Festival settings
     </a>

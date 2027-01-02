@@ -42,6 +42,8 @@ export const FROM_SIGN_UP = 'otFromSignUp';
 
 /** Dictionary search (docs/specs/dictionary.md section 11.3). */
 export const DICTIONARY_PATH = '/dictionary';
+/** The landing page of the Dictionary, an entry, and the culture notes. */
+export const isDictionaryPath = (path: string) => /^\/dictionary(\/|$)/.test(path);
 /**
  * The view "Culture notes" of the Dictionary (docs/specs/festivals.md section 8, rule 1). The
  * path is fixed. No lexeme ID is `culture`: a lexeme ID starts with the language code and a hyphen.
@@ -60,6 +62,8 @@ export const isYouPath = (path: string) => /^\/(you|progress)(\/|$)/.test(path);
 
 /** The address of the player for one lesson. */
 export const lessonPath = (lessonId: string) => `/lesson/${lessonId}`;
+/** Matches the address of the player. Group 1 is the ID of the lesson. */
+export const LESSON_PATH = /^\/lesson\/([a-z0-9-]{1,64})\/?$/;
 
 export function homePath({ tab, selected }: HomeRoute): string {
   if (selected) return `/${tab}/${selected}`;

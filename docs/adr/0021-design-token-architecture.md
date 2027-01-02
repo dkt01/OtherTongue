@@ -164,7 +164,7 @@ Rules:
 4. **The name is not `data-lang`.** The `lang` attribute is the language of a text, and a screen reader uses it. The skin attribute must not look like it.
 5. **`data-festival` is in alpha.3.** The human decided on 2026-12-24 that the rest of the redesign is in alpha.3: "Have a pm agent move the rest of the cdta redesign into alpha.3". Before that decision, this rule said that `data-festival` is not in alpha.3. The [festival spec](../specs/festivals.md) gives the rules (sections 6 and 10), and bead OtherTongue-cdta.36 builds them:
    - The value of the attribute is the `skin` of a festival record.
-   - The app sets the attribute on the root element for a page view that shows the festival of the day, and it removes the attribute for each other page view. No code sets it before the first paint.
+   - The app sets the attribute on the root element for a page view that shows the festival of the day, and it removes the attribute for each other page view. No code sets it before the first paint of the app shell.
    - A culture note has the attribute on the box of its drawing, on each day of the year.
 
 ## 4. Name check
@@ -182,7 +182,7 @@ The check fails in these cases:
 | (c) | A file outside `apps/web/src/tokens/` declares a token |
 | (d) | Another custom property does not start with `--_`, and it is not in `scripts/token-names-old.txt` |
 | (e) | A color token has no dark value, or the 2 dark blocks of a file differ |
-| (f) | From bead OtherTongue-cdta.36. A festival file gives a token a value where the page shows no festival skin, or for forced colors. Or a festival skin does not have its 3 colors. Or a file of `apps/web/src` outside `apps/web/src/lib/festival/` reads an `--f-*` token |
+| (f) | Bead OtherTongue-cdta.36 adds this case. A festival file sets a token where the page shows no festival skin, sets it for 2 skins in one rule, or sets it for forced colors. A festival skin does not set its 3 colors. A file of `apps/web/src` outside `apps/web/src/lib/festival/` reads an `--f-*` token |
 
 Rules:
 

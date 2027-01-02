@@ -8,7 +8,9 @@
  * - A task page and the review portal have no festival part: `data-festival` goes before the page
  *   paints.
  * - A Home page (Learn or Script) has all the festival parts or none: its load step waits for the
- *   files for `WAIT_MS` at most.
+ *   files for `WAIT_MS` at most. The load step decides one time for each page view. A page that
+ *   is in view gets no festival part later: not after a sync, and not when the learner chooses a
+ *   lesson.
  * - A page with only the badge waits for nothing: the badge shows when the files are there.
  */
 import { untrack, type Component } from 'svelte';
@@ -34,10 +36,22 @@ import { hasSkin, loadSkin } from './skins';
 
 /**
  * The most time that the load step of a Home page waits for the files of a festival, in ms, from
- * the time when the pack rows and the settings are ready. The number is the proposal of the spec.
- * No person measured the load on the reference phone yet.
+ * the time when the pack rows and the settings are ready. The number is provisional
+ * (`architect-frontend`, 2027-01-01): no person measured the load on the reference phone yet.
+ * Bead OtherTongue-cdta.126 measures it before a real festival skin ships.
  */
 export const WAIT_MS = 300;
+
+/**
+ * Copies of `LESSON_PATH` and `isDictionaryPath` of ../path/routes.ts, which App.svelte uses.
+ * An import of those 2 rules adds 2 names to the exports of the initial JS. That changes the short
+ * name of each import in each lazy chunk, and the chunk of the dictionary screens has less than
+ * 10 bytes of room in its budget (scripts/check-bundle-size.mjs). `page.test.ts` proves that the
+ * copies give the answers of the rules.
+ */
+const LESSON = /^\/lesson\/[a-z0-9-]{1,64}\/?$/;
+const isDictionaryPath = (path: string) =>
+  path === DICTIONARY_PATH || path.startsWith('/dictionary/');
 
 /**
  * - `plain`: a task page, the review portal, or a page with no logo tile. No festival part.
@@ -45,10 +59,6 @@ export const WAIT_MS = 300;
  * - `badge`: each other page that shows the logo tile. The badge only.
  */
 export type PageKind = 'plain' | 'home' | 'badge';
-
-const LESSON = /^\/lesson\/[a-z0-9-]{1,64}\/?$/;
-const isDictionaryPath = (path: string) =>
-  path === DICTIONARY_PATH || path.startsWith('/dictionary/');
 
 /**
  * The kind of the page that App.svelte shows for a path. The order of the checks is the order of
@@ -117,6 +127,17 @@ let views = $state(0);
 let go: (path: string) => void = () => {};
 /** The number of the last decision. An older decision that ends later changes nothing. */
 let decision = 0;
+/** The newest decision: it resolves when that decision is applied. It never rejects. */
+let newest: Promise<void> = Promise.resolve();
+/**
+ * The Home page that is in view. Undefined on each other page: a Home page that comes next is a
+ * new page, and its load step decides.
+ */
+let place: 'learn' | 'script' | undefined;
+/** The load step of the Home page that is in view made its decision (`homeFestival`). */
+let homeDecided = false;
+/** The switch "Show festival decorations" at the last call of `apply`. */
+let decorations: boolean | undefined;
 /** The key of the festival that shows, and the day of the last decision. */
 let shownKey: string | undefined;
 let decidedDay = '';
@@ -133,6 +154,18 @@ export const festivalNow = () => parts;
 
 /** Opens a page of the app from a festival part. */
 export const navigate = (path: string) => go(path);
+
+/** On the history entry of a Home page: the link of a festival part that opened the next page. */
+export const OPENED = 'otOpened';
+
+/**
+ * The `data-focus` name of that link, as a list of 1 name. The list is empty if no festival part
+ * opened the next page. After "Back", the Home page gives the focus to the link.
+ */
+export function openedLink(): string[] {
+  const link: unknown = history.state?.[OPENED];
+  return typeof link === 'string' ? [link] : [];
+}
 
 function pack(rows: Rows): PackData {
   const festivals = festivalsIn<Festival>(rows);
@@ -183,10 +216,10 @@ const limit = () => new Promise<null>((resolve) => setTimeout(resolve, WAIT_MS, 
 /**
  * Applies the rule for the day. If it gives the festival that shows, nothing changes. If not, the
  * old festival goes at once, and the new one shows when its files are there. A Home page does not
- * wait for them longer than the limit: that page view then has no festival part.
+ * wait for them longer than the limit: that page view then has no festival part. `mine` is the
+ * number of the decision.
  */
-async function decide(kind: 'home' | 'badge', reading?: Promise<Rows>): Promise<void> {
-  const mine = ++decision;
+async function run(mine: number, kind: 'home' | 'badge', reading?: Promise<Rows>): Promise<void> {
   const settings = getSettings();
   let data: PackData | undefined;
   try {
@@ -229,18 +262,50 @@ async function decide(kind: 'home' | 'badge', reading?: Promise<Rows>): Promise<
   parts = loaded.store.PARTS;
 }
 
-/** Applies the rule again for the page that is in view. */
-function apply() {
+/**
+ * Starts a decision. It replaces a decision that still runs. The promise never rejects: a
+ * decoration must not stop a page. After an error, the page has no festival part.
+ */
+function decide(kind: 'home' | 'badge', reading?: Promise<Rows>): Promise<void> {
+  const mine = ++decision;
+  newest = run(mine, kind, reading).catch((error: unknown) => {
+    console.warn('festival: cannot apply the rule for the day', error);
+    if (mine === decision) clear();
+  });
+  return newest;
+}
+
+/**
+ * Resolves when the newest decision is applied. A caller that waits only for its own decision
+ * can go on too early: a newer decision can replace it, and that one can still load its files.
+ */
+async function settled(): Promise<void> {
+  let seen: Promise<void> | undefined;
+  while (seen !== newest) {
+    seen = newest;
+    await seen;
+  }
+}
+
+/**
+ * Applies the rule for the page that is in view. `again`: the switch "Show festival decorations"
+ * changed, or the app came back into view on another day.
+ */
+function apply(again = false) {
   const kind = pageKind(location.pathname, getAuth());
+  const before = place;
+  place = kind === 'home' ? homePlace() : undefined;
+  if (kind !== 'home') homeDecided = false;
   if (kind === 'plain') {
     decision++;
     clear();
-    return;
-  }
-  // The load step of a Home page gives the rows of its own read (`homeFestival`). Before the
-  // first such read, the page has no content.
-  if (kind === 'home' && !kept) return;
-  void decide(kind);
+  } else if (kind === 'badge') void decide(kind);
+  // A Home page. Its load step decides, one time for each page view (`homeFestival`). Until then,
+  // the page has no content. After that, the page changes its festival parts only in 3 cases:
+  // the 2 cases of `again`, and a change between Learn and Script, which has no load step. Each
+  // other call changes nothing, because a new part moves the parts of a page that is in view.
+  // Example: the learner chooses a lesson.
+  else if (homeDecided && (again || (before && before !== place))) void decide(kind);
 }
 
 /**
@@ -249,17 +314,36 @@ function apply() {
  */
 export function pageView(open: (path: string) => void) {
   go = open;
-  views++;
+  // App.svelte calls this in an effect. That effect must not read the count.
+  untrack(() => views++);
 }
 
 /**
- * The load step of a Home page: it resolves when the festival parts of this page view are
- * decided. `reading` is the read of the pack rows of that step.
+ * The load step of a Home page, and each later read of its pack rows. `reading` is that read: a
+ * failed read gives undefined.
+ *
+ * - The first read of a page view applies the rule for the day.
+ * - A later read applies nothing. The page is in view then: a sync, a new pack or a lesson reset
+ *   started the read. The page keeps its decision, and this module keeps the new rows for the next
+ *   decision.
+ *
+ * The promise resolves when the newest decision is applied: the page content paints after it,
+ * with each festival part or with none. It never rejects: a decoration must not stop the lessons.
  */
-export function homeFestival(reading: Promise<Rows>): Promise<void> {
-  if (pageKind(location.pathname, getAuth()) !== 'home') return Promise.resolve();
-  // A failed read is the problem of the load step. Here it gives no festival.
-  return decide('home', reading);
+export async function homeFestival(reading: Promise<Rows>): Promise<void> {
+  try {
+    if (pageKind(location.pathname, getAuth()) !== 'home') return;
+    place = homePlace();
+    const first = !homeDecided;
+    homeDecided = true;
+    if (first) void decide('home', reading);
+    else await packData(reading);
+    // With no pack on the device, the load step reads again after the install. That read decides.
+    if (!(await reading)) homeDecided = false;
+    await settled();
+  } catch (error) {
+    console.warn('festival: cannot keep the festivals of the pack', error);
+  }
 }
 
 /** The place Learn or Script of a Home page, for the way back of a culture note. */
@@ -271,8 +355,13 @@ export const homePlace = () =>
 $effect.root(() => {
   $effect(() => {
     const auth = getAuth();
-    void [auth.status, auth.newAccount, auth.expired, getSettings().get('festivalDecorations')];
-    if (views > 0) untrack(apply);
+    void [auth.status, auth.newAccount, auth.expired];
+    const on = getSettings().get('festivalDecorations');
+    if (views > 0)
+      untrack(() => {
+        apply(decorations !== undefined && on !== decorations);
+        decorations = on;
+      });
   });
 });
 
@@ -287,7 +376,7 @@ function cameBack() {
   if (document.visibilityState !== 'visible' || !decidedDay || today() === decidedDay) return;
   const dialog = document.querySelector('dialog[open]');
   if (dialog) dialog.addEventListener('close', cameBack, { once: true });
-  else apply();
+  else apply(true);
 }
 document.addEventListener('visibilitychange', cameBack);
 window.addEventListener('pageshow', (event) => {

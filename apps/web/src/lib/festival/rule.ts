@@ -87,3 +87,12 @@ export function liveClosedKeys(keys: readonly unknown[], day: string): string[] 
       typeof key === 'string' && dayNumber(key.slice(key.lastIndexOf(':') + 1)) >= oldest,
   );
 }
+
+/**
+ * The mark in the address of Settings that the link "Festival settings" of a Home page adds (spec
+ * section 7, rule 5). With the mark, the title of the group "Festivals" takes the focus
+ * (../settings/FestivalsGroup.svelte). The mark is no part of the rule for the day. It is in this
+ * file because the Settings page and the festival chunk (`store.svelte.ts`) both load this file:
+ * a file of its own is one more request on a festival day.
+ */
+export const FESTIVALS_HASH = '#festivals';

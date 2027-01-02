@@ -82,7 +82,8 @@ describe('the selection', () => {
       'apps/web/e2e/lib/festival-data.ts',
     ])
       expect(chromium(file), file).toEqual(expect.arrayContaining(festival));
-    expect(chromium('apps/web/e2e/lib/festival-page.ts')).toEqual(festival);
+    // The spec of the culture notes uses 2 checks of that file.
+    expect(chromium('apps/web/e2e/lib/festival-page.ts')).toEqual(['culture.spec.ts', ...festival]);
   });
 
   test('does not repeat a smoke spec in Chromium', () => {

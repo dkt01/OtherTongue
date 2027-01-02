@@ -255,8 +255,9 @@ for (const key of skinKeys) {
     );
   }
 }
+// The summary line says "OK" only if no drawing file is over the budget.
 console.log(
-  `OK   festival skin drawing files, lazy JS (gzip): the largest is ${largestSkin.toFixed(1)} KiB of ${BUDGET.festivalSkin} KiB (${skinKeys.length} skins)`,
+  `${largestSkin > BUDGET.festivalSkin ? 'FAIL' : 'OK  '} festival skin drawing files, lazy JS (gzip): the largest is ${largestSkin.toFixed(1)} KiB of ${BUDGET.festivalSkin} KiB (${skinKeys.length} skins)`,
 );
 // The culture notes load from the dictionary screens, when the learner opens the view or a note.
 // The chunk counts with its CSS. It shares the audio buttons with the entry page: they have their

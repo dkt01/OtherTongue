@@ -343,7 +343,7 @@
       if (gone) return;
       // After "Back", the link of the festival notice that opened the next page takes the focus.
       if (focusOnShow || again || held)
-        void focus(String(history.state?.otOpened), 'heading', 'lesson-heading');
+        void focus(...code.openedLink(), 'heading', 'lesson-heading');
       // The content of home shows: the times of "What's new" start now.
       if (!again && isHome(route)) {
         if (visit) visit.show();

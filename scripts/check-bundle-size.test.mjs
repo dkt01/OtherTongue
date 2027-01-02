@@ -458,6 +458,12 @@ test('a drawing file over 4 KiB fails, and the output names its skin', () => {
       /FAIL festival skin drawing file src\/lib\/festival\/skins\/te\/lamp\.svg\?raw/,
     );
     assert.doesNotMatch(out, /FAIL festival skin drawing file [^\n]*kite/);
+    // The summary line does not say "OK" after a failure.
+    assert.match(
+      out,
+      /FAIL festival skin drawing files, lazy JS \(gzip\): the largest is 4\.2 KiB/,
+    );
+    assert.doesNotMatch(out, /OK {3}festival skin drawing files/);
   });
 });
 

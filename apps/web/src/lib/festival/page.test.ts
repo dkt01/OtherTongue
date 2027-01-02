@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Status } from '../auth/auth.svelte';
-import { CULTURE_PATH, homePath, lessonPath } from '../path/routes';
-import { pageKind, WAIT_MS } from './page.svelte';
+import { CULTURE_PATH, homePath, isDictionaryPath, LESSON_PATH, lessonPath } from '../path/routes';
+import { pageKind } from './page.svelte';
 
 const auth = (status: Status, more: { newAccount?: unknown; expired?: boolean } = {}) => ({
   status,
@@ -65,10 +65,31 @@ describe('the kind of a page', () => {
   it('has the badge on the privacy note of a visitor with no session', () => {
     expect(pageKind('/privacy', auth('signedOut'))).toBe('badge');
   });
-});
 
-describe('the wait limit', () => {
-  it('is the proposal of the spec', () => {
-    expect(WAIT_MS).toBe(300);
+  // `page.svelte.ts` has copies of 2 path rules of App.svelte (../path/routes.ts).
+  it('gives the answers of the path rules of the app for a lesson and for the Dictionary', () => {
+    const paths = [
+      '/lesson/te-lesson-1',
+      '/lesson/te-lesson-1/',
+      '/lesson/',
+      '/lesson/UPPER',
+      '/lesson/a/b',
+      `/lesson/${'a'.repeat(64)}`,
+      `/lesson/${'a'.repeat(65)}`,
+      '/lessons/te-lesson-1',
+      '/dictionary',
+      '/dictionary/',
+      '/dictionary/te-amma',
+      '/dictionary/culture/te-fest-harvest',
+      '/dictionaries',
+      '/dictionary-old',
+      '/',
+      '/script',
+    ];
+    for (const path of paths) {
+      const kind = pageKind(path, IN);
+      expect(kind === 'plain', `a lesson: ${path}`).toBe(LESSON_PATH.test(path));
+      expect(kind === 'badge', `the Dictionary: ${path}`).toBe(isDictionaryPath(path));
+    }
   });
 });

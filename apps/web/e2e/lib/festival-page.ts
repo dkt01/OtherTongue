@@ -1,6 +1,7 @@
 // What festival.spec.ts and festival-pages.spec.ts share: how a test opens a page on a festival
 // day, and how it reads the festival parts of a page (docs/specs/festivals.md sections 6 and 7).
-// The festivals are test data (festival-data.ts), and their skins are test skins.
+// The festivals are test data (festival-data.ts), and their skins are test skins. culture.spec.ts
+// uses the 2 checks of a page that are not about a festival day: `violations` and `sideways`.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { h1, openHome, type Row } from './course';
@@ -87,6 +88,10 @@ export async function watchFirst(
     const marks: Record<string, unknown> = {};
     (window as unknown as { otFirst: typeof marks }).otFirst = marks;
     const wanted = new Set(Object.keys(parts));
+    (window as unknown as { otWatch: (name: string) => void }).otWatch = (name) => {
+      delete marks[name];
+      wanted.add(name);
+    };
     const watch = new MutationObserver(() => {
       for (const name of wanted) {
         const { selector, text } = parts[name]!;
@@ -113,6 +118,16 @@ export async function watchFirst(
     watch.observe(document, { childList: true, subtree: true, characterData: true });
   }, parts);
 }
+
+/**
+ * Starts the record of a part of `watchFirst` again, with no load of the page: for a part that
+ * went away and comes back after a change of route. Call it while the part is not in the page.
+ */
+export const watchAgain = (page: Page, name: string) =>
+  page.evaluate(
+    (name) => (window as unknown as { otWatch: (name: string) => void }).otWatch(name),
+    name,
+  );
 
 /** The record of a part, after the part showed. */
 export async function first(page: Page, name: string): Promise<First> {
@@ -169,6 +184,7 @@ export const places = (page: Page, skip = '.no-such-part') =>
     return found;
   }, skip);
 
+/** The axe violations of the page, each with its rule and its element. */
 export async function violations(page: Page) {
   const found = await new AxeBuilder({ page: await atRest(page) }).withTags(TAGS).analyze();
   return found.violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.target.join(' ')}`));

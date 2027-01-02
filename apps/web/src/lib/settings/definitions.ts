@@ -78,12 +78,13 @@ export const settingDefs = {
   /**
    * The festival notices that the learner closed: keys `<festival id>:<start>` of a date row
    * (the same section and amendment). ../festival/page.svelte.ts removes a key 7 days after its
-   * `start`, and each value that is not a key. Device only: it is no event, and it does not sync.
+   * `start`, and each value that is not a key. Thus the type of an item is `unknown`: the check
+   * here reads only the list. Device only: it is no event, and it does not sync.
    */
   festivalClosed: {
     default: [],
-    isValid: (v: unknown): v is string[] => Array.isArray(v),
-  } satisfies SettingDef<string[]>,
+    isValid: (v: unknown): v is unknown[] => Array.isArray(v),
+  } satisfies SettingDef<unknown[]>,
 };
 
 export type SettingKey = keyof typeof settingDefs;

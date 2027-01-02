@@ -5,6 +5,7 @@
 // has them.
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { answer, SESSION } from './lib/account';
 import {
   DESKTOP,
   h1,
@@ -52,6 +53,7 @@ import {
 import { storedEvents, storedSetting, writeSettings } from './lib/lesson';
 import { expectWholeWords, LARGE_TEXT } from './lib/script-words';
 import { waitForServiceWorker } from './lib/service-worker';
+import { doneOnOtherDevice, serveSync } from './lib/sync';
 
 const NOTE = `/dictionary/culture/${HARVEST}`;
 /** The key of the closed notice of `HARVEST` in 2027: the ID and the start of its row. */
@@ -68,6 +70,42 @@ const about = (page: Page) => lastLine(page).getByRole('link', { name: 'About Ha
 const settingsLink = (page: Page) =>
   lastLine(page).getByRole('link', { name: 'Festival settings' });
 const cardTitle = (page: Page) => page.locator('.ncard-title');
+const cardTop = async (page: Page) => (await page.locator('.ncard').boundingBox())!.y;
+
+/**
+ * A sync brings progress of another device: lesson 1 is done. The Home page that is in view reads
+ * its data again, with no load step, and its card shows lesson 2. `stored` is the list of
+ * `serveSync`.
+ */
+async function syncProgress(page: Page, stored: Awaited<ReturnType<typeof serveSync>>) {
+  const card = (title: string) => page.getByRole('heading', { level: 2, name: title });
+  await expect(card('Mother')).toBeVisible();
+  stored.push(doneOnOtherDevice(stored.length + 1));
+  await page.context().setOffline(true);
+  await page.context().setOffline(false);
+  await expect(card('First letters')).toBeVisible();
+}
+
+/** Holds the drawing file of the test skin until `release` is called. */
+async function holdDrawingFile(page: Page) {
+  let release!: () => void;
+  const held = new Promise<void>((done) => (release = done));
+  const state = { asked: 0 };
+  await page.route(`**/assets/${SKIN}-*.js`, async (route) => {
+    state.asked += 1;
+    await held;
+    await route.fallback();
+  });
+  return {
+    asked: () => state.asked,
+    /** Lets the file come, and waits for it. */
+    async release() {
+      const loaded = page.waitForResponse(`**/assets/${SKIN}-*.js`);
+      release();
+      await loaded;
+    },
+  };
+}
 
 /** Each festival part of a Home page shows. `closed`: the learner closed the notice. */
 async function expectFestival(page: Page, { closed = false, skin = SKIN } = {}) {
@@ -136,7 +174,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       // The last line: the reason, and the 2 links.
       await expect(lastLine(page)).toContainText('Festival look today: Harvest Days.');
       await expect(about(page)).toHaveAttribute('href', NOTE);
-      await expect(settingsLink(page)).toHaveAttribute('href', '/settings');
+      await expect(settingsLink(page)).toHaveAttribute('href', '/settings#festivals');
       const report = (await page.getByRole('button', { name: 'Report a problem' }).boundingBox())!;
       const line = (await lastLine(page).boundingBox())!;
       expect(line.y + line.height).toBeLessThanOrEqual(report.y + 0.5);
@@ -194,29 +232,20 @@ test.describe('with a drawing file that is late', () => {
     page,
   }) => {
     await page.setViewportSize(PHONE);
-    let release!: () => void;
-    const held = new Promise<void>((done) => (release = done));
-    let asked = 0;
-    await page.route(`**/assets/${SKIN}-*.js`, async (route) => {
-      asked += 1;
-      await held;
-      await route.fallback();
-    });
+    const file = await holdDrawingFile(page);
     await watchFirst(page, FIRST);
     // The network is not idle while the file is held, so this does not use `open`.
     await page.clock.setFixedTime(HARVEST_DAY);
     await openHome(page, '/', skinnedRows(), festivalFiles());
 
     // The page did not wait for the file longer than the limit: it shows with no festival part.
-    expect(asked).toBe(1);
+    expect(file.asked()).toBe(1);
     expect(await first(page, 'card')).toMatchObject({ festival: null, notices: 0 });
     await expectNoFestival(page);
     const before = await places(page);
 
     // The file comes. This page view does not change.
-    const loaded = page.waitForResponse(`**/assets/${SKIN}-*.js`);
-    release();
-    await loaded;
+    await file.release();
     await pause(page);
     await expectNoFestival(page);
     expect(await places(page)).toEqual(before);
@@ -227,6 +256,74 @@ test.describe('with a drawing file that is late', () => {
     await expectFestival(page);
     await place(page, 'Learn').click();
     await expect(h1(page)).toHaveText('Learn');
+    await expectFestival(page);
+  });
+
+  test('after a late file, a sync adds no festival part to the page that is in view', async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    await answer(page, 'session', 200, SESSION);
+    const stored = await serveSync(page);
+    const file = await holdDrawingFile(page);
+    await page.clock.setFixedTime(HARVEST_DAY);
+    await openHome(page, '/', skinnedRows(), festivalFiles());
+    await expectNoFestival(page);
+    await file.release();
+
+    // The page reads its data again. It has the file now, but this page view keeps its decision.
+    await syncProgress(page, stored);
+    await pause(page);
+    await expectNoFestival(page);
+
+    // The next page view shows the festival.
+    await place(page, 'Script').click();
+    await expect(h1(page)).toHaveText('Script');
+    await expectFestival(page);
+  });
+
+  test('after a late file, a chosen lesson adds no festival part to the page that is in view', async ({
+    page,
+  }) => {
+    await page.setViewportSize(DESKTOP);
+    const file = await holdDrawingFile(page);
+    await page.clock.setFixedTime(HARVEST_DAY);
+    await openHome(page, '/', skinnedRows(), festivalFiles());
+    await expectNoFestival(page);
+    await file.release();
+    const top = await cardTop(page);
+
+    // On desktop, the lesson shows beside the path: the route changes, and the page stays in view.
+    await page.locator('.home-path a').nth(1).click();
+    await expect(page).toHaveURL(/\/lessons\/./);
+    await pause(page);
+    await expectNoFestival(page);
+    expect(await cardTop(page)).toBe(top);
+  });
+});
+
+test.describe('a page that stays in view', () => {
+  // `page.route` sees no request that a service worker answers.
+  test.use({ serviceWorkers: 'block' });
+
+  test('a sync after midnight adds no festival part, and the return to view does', async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    await answer(page, 'session', 200, SESSION);
+    const stored = await serveSync(page);
+    // The day before the festival starts.
+    await open(page, '/', { day: new Date('2027-01-13T12:00:00Z') });
+    await expectNoFestival(page);
+
+    // Midnight passes. A sync then makes the page read its data again: it gets no festival part.
+    await page.clock.setFixedTime(HARVEST_DAY);
+    await syncProgress(page, stored);
+    await pause(page);
+    await expectNoFestival(page);
+
+    // The app comes back into view on the new day: the festival parts come.
+    await comeBack(page);
     await expectFestival(page);
   });
 });
@@ -282,6 +379,16 @@ test.describe('another day', () => {
     await read(page).focus();
     await page.clock.setFixedTime(QUIET_DAY);
     await comeBack(page, 'pageshow');
+    await expectNoFestival(page);
+    await expect(cardTitle(page)).toBeFocused();
+
+    // The focus was in the last line: it goes to the same title, not to `body`.
+    await page.clock.setFixedTime(HARVEST_DAY);
+    await comeBack(page);
+    await expectFestival(page);
+    await settingsLink(page).focus();
+    await page.clock.setFixedTime(QUIET_DAY);
+    await comeBack(page);
     await expectNoFestival(page);
     await expect(cardTitle(page)).toBeFocused();
   });
@@ -515,12 +622,20 @@ test.describe('keyboard only', () => {
     await expect(page).toHaveURL('/script');
     await expect(about(page)).toBeFocused();
 
-    // "Festival settings" opens Settings. The browser "Back" puts the focus on the link.
+    // "Festival settings" opens Settings at the group "Festivals": its title takes the focus and
+    // is in view. The mark leaves the address. The browser "Back" puts the focus on the link.
     await settingsLink(page).focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL('/settings');
     await expect(h1(page)).toHaveText('Settings');
-    await expect(page.getByRole('checkbox', { name: 'Show festival decorations' })).toBeChecked();
+    const group = page.getByRole('heading', { level: 2, name: 'Festivals' });
+    await expect(group).toBeFocused();
+    await expect(group).toBeInViewport({ ratio: 1 });
+    const decorations = page.getByRole('checkbox', { name: 'Show festival decorations' });
+    await expect(decorations).toBeChecked();
+    // The switch is the next stop.
+    await page.keyboard.press('Tab');
+    await expect(decorations).toBeFocused();
     await page.goBack();
     await expect(page).toHaveURL('/script');
     await expect(settingsLink(page)).toBeFocused();
@@ -803,5 +918,56 @@ test.describe('200% text', () => {
     });
     expect(lines.second).toBeGreaterThan(lines.first + 10);
     expect(await sideways(page)).toEqual([]);
+  });
+
+  // The width of a romanization depends on the font of the device. This one is wider than the
+  // notice with each font.
+  test('a romanization of one word that is wider than the notice breaks, and the page does not scroll sideways', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    const wide = { ...LONG, romanization: 'mahaashivaraatrimahaashivaraatrimahaashivaraatri' };
+    await open(page, '/', { day: new Date(`${mayDay(0)}T12:00:00Z`), records: namedRows([wide]) });
+    await page.addStyleTag({ content: LARGE_TEXT });
+    const roman = notice(page).locator('[lang="te-Latn"]');
+    await expect(roman).toHaveText(wide.romanization);
+    expect(await sideways(page)).toEqual([]);
+    // The romanization is in the notice, on 2 lines or more.
+    const box = (await roman.boundingBox())!;
+    const inside = (await notice(page).boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(inside.x + inside.width);
+    const tops = await roman.evaluate((span) => {
+      const text = span.firstChild as Text;
+      const top = (at: number) => {
+        const range = document.createRange();
+        range.setStart(text, at);
+        range.setEnd(text, at + 1);
+        return range.getBoundingClientRect().top;
+      };
+      return { first: top(0), last: top(text.data.length - 1) };
+    });
+    expect(tops.last).toBeGreaterThan(tops.first + 10);
+    await expectWholeWords(page, 'the name in the script', 1);
+    expect(await covered(page), 'the drawing covers text').toEqual([]);
+  });
+
+  test('a romanization of 2 words goes to the next line in one piece', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await open(page);
+    const roman = notice(page).locator('[lang="te-Latn"]');
+    await expect(roman).toHaveText('panta panduga');
+    // The 2 words are on one line: beside the name in the script, or below it.
+    const lines = await roman.evaluate((span) => {
+      const text = span.firstChild as Text;
+      const top = (from: number, to: number) => {
+        const range = document.createRange();
+        range.setStart(text, from);
+        range.setEnd(text, to);
+        return range.getBoundingClientRect().top;
+      };
+      const space = text.data.indexOf(' ');
+      return { first: top(0, space), second: top(space + 1, text.data.length) };
+    });
+    expect(Math.abs(lines.second - lines.first)).toBeLessThan(1);
   });
 });
