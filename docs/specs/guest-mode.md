@@ -2,7 +2,7 @@
 
 - **Status:** Proposed (bead OtherTongue-oacy.2). Partly built. Bead oacy.7 built sections 1 and 2, the discard of a guest, and section 6, rule 1. It has no UI, so no person can be a guest yet. After a sign-out before an answer, the code of oacy.7 already makes the person the guest again (section 3, "Sign out", rule 2). Bead oacy.14 built section 7. Bead oacy.8 built the move of section 3 and section 4, rule 3, with no pages. The move has "Add", "Discard", the discard with no question and "Sign out" on the question. It uses the Web Lock of section 3. The rest is not built. In this spec, `oacy.N` is short for the bead ID `OtherTongue-oacy.N`. The beads that build this spec are oacy.7 (state and database), oacy.8 (move), oacy.9 (pages), oacy.10 (question) and oacy.14 (API).
 - **Decisions:** [ADR-0002](../adr/0002-offline-storage-and-sync.md), amended 2026-12-29 and 2027-01-01. The human answered on 2026-12-25 (bead oacy.1): "Anyone, state 18+", "Ask first", "Ask: add or discard", "Accounts only" and "Yes" (after a sign-out, the next person can start as a new guest). On 2026-12-29 the human kept the full scope: "Keep all (Recommended)". On 2026-12-31 (bead oacy.5) the human selected the design: "I like option A". On the same day, a second question was about a way out after a sign-in to the wrong account. The human answered: "Yes, add a sign out option".
-- **Not in this spec:** the look, the texts and the focus (beads oacy.4 to oacy.6), and the privacy note (bead oacy.3).
+- **Not in this spec:** the look, the texts and the focus (beads oacy.4 to oacy.6: design standard, [Use without an account](../design-standard/patterns/guest-mode.md)), and the privacy note (bead oacy.3).
 
 ## 1. The state "guest"
 

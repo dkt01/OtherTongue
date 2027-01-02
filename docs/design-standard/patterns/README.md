@@ -6,6 +6,7 @@ A pattern is a rule for how 2 or more components work together on a task of the 
 | --- | --- |
 | Helpers, the first run, a lesson, draft content, sound, offline, "Report a problem" | This file |
 | Motivation elements and the "no pressure" rule in use | [Motivation](motivation.md) |
+| The first page, the parts for a person with no account, and the move of the progress into an account | [Use without an account](guest-mode.md) |
 | Easter eggs | [Easter eggs](easter-eggs.md) |
 
 ## Helpers
@@ -29,8 +30,8 @@ The helper model of Telugu, with its casual romanization, is in [the Telugu skin
 
 The first run is light. The app does not force a tutorial.
 
-1. Sign-in comes before the first lesson.
-2. After the first sign-in, the app shows one welcome page: "Before you start", with 3 short facts and 2 buttons, "Start lesson 1" and "Skip to lessons".
+1. The [first page](guest-mode.md#the-first-page) comes before the first lesson. The person starts without an account, signs in or creates an account.
+2. After the first sign-in, and after the first start without an account, the app shows one welcome page: "Before you start", with 3 short facts and 2 buttons, "Start lesson 1" and "Skip to lessons".
 3. The 3 facts: lessons are short and each is open; English letters are fine for a typed answer; Help is always at the top of a main page.
 4. The learner can see the welcome page again from Help: "Show the welcome page again".
 5. The home page of a new learner starts with "Welcome. Your first lesson starts with one word." The next-lesson card says "Start here" and has the first word of the course.
@@ -86,7 +87,7 @@ The first run is light. The app does not force a tutorial.
 
 ## Report a problem
 
-1. "Report a problem" is the last item of each signed-in page ([Button](../components/actions.md#button), variant "Report").
+1. "Report a problem" is the last item of each signed-in page ([Button](../components/actions.md#button), variant "Report"). A person with no account has [a text](guest-mode.md#the-text-in-place-of-report-a-problem) in its place.
 2. In a lesson step it is the last item of the part that scrolls, above the action bar. It is not beside "Check".
 3. It opens a [sheet](../components/feedback.md#sheet-and-side-panel): a native modal dialog. The form keeps the fields and the texts of the app.
 4. The form says where the learner was ("You were on: …"), and what the app sends with the message.

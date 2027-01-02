@@ -320,8 +320,19 @@ const OFFLINE_SEND =
 const ADD_TEXT = `The app copies this progress into the account ${NAME} and sends it to our server.${OFFLINE_SEND}`;
 const DISCARD_TEXT =
   'The app deletes this progress from this device. Nothing goes to our server. You cannot undo this.';
+// Option A, after the choice of the human (bead OtherTongue-oacy.6). The final texts are in
+// docs/design-standard/words.md, "Texts of guest mode".
+const ADD_TEXT_A = `The app copies this progress into the account ${NAME} and sends it to our server. For a setting, such as your daily goal, the latest choice counts.${OFFLINE_SEND}`;
 const ASK = 'What do you want to do with this progress?';
 const COPY_ERROR = `<div class="errsum" role="group" aria-label="There is a problem" tabindex="-1">${ic('alert')}<p><strong>The app could not add the progress.</strong> The progress is still on this device, and the account ${NAME} did not change. Free some space on this device, then try again. Or discard the progress.</p></div>`;
+
+const COPY_ERROR_A = `<div class="errsum" role="group" aria-label="There is a problem" tabindex="-1">${ic('alert')}<p><strong>The app could not add the progress.</strong> The progress is still on this device. Free some space on this device, then try again. Or discard the progress.</p></div>`;
+
+/** Option A: "Sign out" on the question. It is a way out, not a third answer. */
+function signOut(ctx) {
+  const about = ctx.id();
+  return `<p class="hint" id="${about}">Wrong account? If you sign out, the app removes the data of ${NAME} from this device. The progress that is not in an account stays here.</p><div class="actions"><button type="button" class="btn danger" aria-describedby="${about}">Sign out</button></div>`;
+}
 
 /**
  * A sheet for a confirm step (components/feedback.md, "Sheet and side panel"). The title names the
@@ -343,7 +354,7 @@ const discardSheet = (ctx) =>
   });
 
 function question(ctx, { failed = false, discard = false } = {}) {
-  const head = `<h3 class="t1" tabindex="-1">Progress on this device</h3><p>You are signed in as ${NAME}.</p><p>This device has progress that is not in an account. It can be yours, or it can be from another person who used this device.</p><div class="tip">${ic('info')}<ul class="sum" role="list" aria-label="The progress on this device"><li><strong>3</strong> lessons done</li><li><strong>14</strong> items in review</li><li>Last practice: December 29</li></ul></div>${failed ? COPY_ERROR : ''}`;
+  const head = `<h3 class="t1" tabindex="-1">Progress on this device</h3><p>You are signed in as ${NAME}.</p><p>This device has progress that is not in an account. It can be yours, or it can be from another person who used this device.</p><div class="tip">${ic('info')}<ul class="sum" role="list" aria-label="The progress on this device"><li><strong>3</strong> lessons done</li><li><strong>14</strong> items in review</li><li>Last practice: December 29</li></ul></div>${failed ? (ctx.opt === 'a' ? COPY_ERROR_A : COPY_ERROR) : ''}`;
   if (ctx.opt === 'a') {
     // The short name of an answer is the name of its radio. The explanation is its description.
     const group = ctx.id();
@@ -353,7 +364,7 @@ function question(ctx, { failed = false, discard = false } = {}) {
       return `<label class="box"><input type="radio" name="${group}" aria-labelledby="${label}" aria-describedby="${about}"${checked ? ' checked' : ''}><span><span class="name" id="${label}">${name}</span><span id="${about}">${text}</span></span></label>`;
     };
     return plainFrame(
-      `${head}<fieldset class="boxes"><legend>${ASK}</legend>${answer('Add it to this account', ADD_TEXT, failed)}${answer('Discard it', DISCARD_TEXT, discard)}</fieldset><p class="hint">Nothing changes before you press “Continue”.</p><div class="actions"><button type="button" class="btn primary large">Continue</button></div>`,
+      `${head}<fieldset class="boxes"><legend>${ASK}</legend>${answer('Add it to this account', ADD_TEXT_A, failed)}${answer('Discard it', DISCARD_TEXT, discard)}</fieldset>${PRIVACY}<p class="hint">Nothing changes before you press “Continue”.</p><div class="actions"><button type="button" class="btn primary large">Continue</button></div>${signOut(ctx)}`,
     );
   }
   // In B and C, the text of an answer describes its button. "Discard" opens a confirm step.
@@ -529,7 +540,7 @@ export const SCREENS = [
     about:
       'The question shows after each way to sign in, if the guest has lesson progress. The ways are a sign-up (after the recovery codes), a sign-in, a recovery code and a mailed reset link. The question takes the place of each page but the privacy note and the pages of the mailed links. It has 2 answers and no “not now”. It shows the username. It also shows counts of the progress, so that the person can see if the progress is theirs.',
     notes: {
-      a: 'The person selects an answer and then presses “Continue”, as in a lesson. Nothing is selected at the start. The short name of an answer is the name of its radio button, and the explanation is its description.',
+      a: 'The person selects an answer and then presses “Continue”, as in a lesson. Nothing is selected at the start. The short name of an answer is the name of its radio button, and the explanation is its description. The link to the privacy note is below the answers. Below “Continue”, “Sign out” is a way out for a person in the wrong account. It is not a third answer.',
       b: '2 cards, side by side on desktop. Each card has its text and its own button, and the text describes the button. One press on “Add to this account” answers. A press on “Discard this progress” opens a confirm step (screen 6b).',
       c: 'A short list of the 2 answers, then 2 buttons. On a phone, one button is below the other. On desktop, they are side by side. The text of an answer describes its button. One press on “Add to this account” answers. A press on “Discard this progress” opens a confirm step (screen 6b).',
     },
@@ -544,7 +555,7 @@ export const SCREENS = [
     about:
       'The app cannot undo a discard. Thus one press does not discard: the person can go back before the progress is gone (WCAG 3.3.4). The question keeps its 2 answers and has no “not now”. A way back is not a third answer: the question stays until the person answers.',
     notes: {
-      a: '“Discard it” is selected, and nothing changed. The person can select the other answer. Only “Continue” discards. A has no overlay.',
+      a: '“Discard it” is selected, and nothing changed. The person can select the other answer. Only “Continue” discards. A has no overlay. “Sign out” is below “Continue”.',
       b: 'A press on “Discard this progress” opens a sheet, in the form of the sheet for “Delete my progress” (screen 11). The focus goes to its title. “Cancel” is the main button. “Cancel”, “Close” and the Escape key change nothing, and the focus goes back to “Discard this progress”. The cards are behind the sheet.',
       c: 'The same sheet as in B. The list and the 2 buttons are behind it.',
     },
@@ -558,7 +569,7 @@ export const SCREENS = [
     about:
       '“Add” failed, for example with no space on the device. The account did not change, and the guest progress stays. The error summary of the standard is above the answers, and it takes the focus. Both answers work.',
     notes: {
-      a: '“Add it to this account” stays selected. “Continue” tries again.',
+      a: '“Add it to this account” stays selected. “Continue” tries again. “Sign out” also cancels “Add”.',
       b: 'The 2 cards stay. Each button works.',
       c: 'The 2 buttons stay. Each button works.',
     },
