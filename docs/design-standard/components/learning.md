@@ -117,7 +117,7 @@ The card shows the count of the items that are due and starts a short review.
 | Text | Below, in `--c-type-size-small` and `--s-color-text-muted`: "A short review has 10 of them and starts at once. Your next lesson also takes up to 10." |
 
 1. A new learner, who has no item in review, sees no due card. In the side column of the desktop layout, the card "Good to know" is in its place ([Home on desktop](../layout-navigation.md#home-on-desktop), rules 3 and 6).
-2. **With 0 items due, the page has no due card.** This applies also to a learner who has items in review. The mockups draw no card for 0 items due. The card is in the page again when 1 item or more is due. The text "No items are due for review." is not a text of this card. The app shows that text only in the progress part of the page "You", and that page is not in this version ([Not in this version](../layout-navigation.md#not-in-this-version)).
+2. **With 0 items due, the page has no due card.** This applies also to a learner who has items in review. The mockups of option B draw no due card for 0 items due. The page has the card when 1 item or more is due. The text "No items are due for review." is not a text of this card. The app shows that text only in the progress part of the page "You". That page is not in this version ([Not in this version](../layout-navigation.md#not-in-this-version)).
 3. The count is never a debt: no color of "wrong" or "draft", and no word such as "overdue".
 4. The count is a fact, not a goal ([Motivation](../patterns/motivation.md)).
 

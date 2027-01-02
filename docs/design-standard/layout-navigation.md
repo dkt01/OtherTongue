@@ -139,12 +139,12 @@ No mockup shows a width from 600 px to 1000 px. The mockups have one breakpoint,
 | Window width | Layout |
 | --- | --- |
 | Below 48 rem | The phone layout. The page column has a largest width of `--c-layout-width-page` and is in the middle. A task page keeps `--c-layout-width-task` |
-| 48 rem to below 60 rem | The desktop layout with the rail, and one page column. The home page has the parts of the phone layout, in the phone order: the due card is above the path. It has no side card (rule 1 below the table). A lesson that a tile opens is a page of its own, as on a phone |
+| 48 rem to below 60 rem | The desktop layout with the rail, and one page column. The home page has the parts of the phone layout, in the phone order: the due card is above the path. It has no side card (rule 1). A lesson that a tile opens is a page of its own, as on a phone |
 | 60 rem and more | The desktop layout of the mockups, with the side column |
 
 Reason for 60 rem: the rail (14 rem), the page padding (2 rem on each side), the side column (19 rem), the gap (2 rem) and a path of 2 columns (20 rem) need 59 rem.
 
-1. **A side card shows only in the side column.** The side cards are the ["Today" card](components/learning.md#today-card) and the card "Good to know" ([The first run](patterns/README.md#the-first-run), rule 7). A home page of one column does not have them: not on a phone, and not from 48 rem to below 60 rem. The mockups draw the 2 cards only in the side column. At each width, the chips of the top bar show the counts of the 2 rows of the "Today" card ([The chips in the top bar](components/learning.md#the-chips-in-the-top-bar)). The 2 facts of its last line and the 3 facts of "Good to know" are in view only in the side column. The human has not approved this rule ([R31](changing-the-standard.md#open-decisions)).
+1. **On the home page, a side card shows only in the side column.** The side cards are the ["Today" card](components/learning.md#today-card) and the card "Good to know" ([The first run](patterns/README.md#the-first-run), rule 7). A home page of one column does not have them: not on a phone, and not from 48 rem to below 60 rem. The mockups draw the 2 cards only in the side column. Most facts of the 2 cards are also in other places of the app, at each width. Those places are the [chips of the top bar](components/learning.md#the-chips-in-the-top-bar), the page "You" and the welcome page. The human has not approved this rule ([R31](changing-the-standard.md#open-decisions)).
 2. The due card is not a side card. It has a place at each width: in the side column at 60 rem or more, and above the path below 60 rem.
 
 **Not in this version.** A later design bead must draw Learn, a lesson step and the typed answer at 600 px, 768 px and 1000 px, and on a phone on its side (740 by 360 px). That bead confirms or changes the 3 rows and the 2 rules above, and the breakpoint `wide`.
