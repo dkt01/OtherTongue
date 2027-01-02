@@ -39,6 +39,18 @@ export const WINDOWS_PROCESSES = [
     "@{n='CpuSeconds';e={[int](($_.KernelModeTime + $_.UserModeTime) / 1e7)}},CommandLine | " +
     'ConvertTo-Json -Compress',
 ];
+/**
+ * The ids of the processes that have ended. Windows can keep the entry of an ended process in
+ * both process lists until a restart. A state that cannot be read is not "true" here, so such a
+ * process counts as running.
+ */
+export const WINDOWS_EXITED = [
+  '-NoProfile',
+  '-NonInteractive',
+  '-Command',
+  'ConvertTo-Json -Compress -InputObject @(Get-Process -ErrorAction Stop | ' +
+    'Where-Object { $_.HasExited } | ForEach-Object { $_.Id })',
+];
 export const POSIX_PROCESSES = ['-eo', 'pid=,ppid=,lstart=,time=,args='];
 const LS_REMOTE = [...GIT, 'ls-remote', '--heads', 'origin', 'refs/heads/bead/*'];
 const MERGED_REFS = [
@@ -55,7 +67,7 @@ const IMAGE_LIST = ['image', 'ls', IMAGE, '--format', '{{.Tag}}'];
 const EXTRA = {
   git: [LS_REMOTE],
   docker: [IMAGE_LIST],
-  'powershell.exe': [WINDOWS_PROCESSES],
+  'powershell.exe': [WINDOWS_PROCESSES, WINDOWS_EXITED],
   ps: [POSIX_PROCESSES],
 };
 
@@ -134,6 +146,13 @@ export function parseWindowsProcesses(out) {
     cpuSeconds: p.CpuSeconds ?? null,
     commandLine: p.CommandLine ?? '',
   }));
+}
+
+/** Throws for output that is not a list of ids, so that no process then counts as ended. */
+function parseExited(out) {
+  const ids = JSON.parse(out);
+  if (!Array.isArray(ids) || !ids.every(Number.isInteger)) throw new Error('not a list of ids');
+  return new Set(ids);
 }
 
 /** The `time` column of ps, as seconds: [days-]hours:minutes:seconds or minutes:seconds. */
@@ -326,6 +345,15 @@ export async function plan({
       ? await read('processes', 'powershell.exe', WINDOWS_PROCESSES, parseWindowsProcesses)
       : await read('processes', 'ps', POSIX_PROCESSES, parsePosixProcesses);
 
+  const codexProcesses = status.sessions.filter((s) => s.tool === 'codex');
+  // One call, and only if a process names the factory root or a Codex process runs.
+  // No answer: each process runs.
+  const mentionsRoot = (p) => factoryMentions(p.commandLine, platform).length > 0;
+  const exited =
+    (platform === 'win32' && (processes?.some(mentionsRoot) || codexProcesses.length)
+      ? await read('ended processes', 'powershell.exe', WINDOWS_EXITED, parseExited)
+      : null) ?? new Set();
+
   const failed = (pattern) => warnings.find((w) => pattern.test(w)) ?? null;
   const coreWarning = failed(CORE);
   const core = coreWarning && `source unknown (${coreWarning})`;
@@ -391,8 +419,7 @@ export async function plan({
   ];
   // An app-server daemon is not a session (docs/factory-queue.md section 5).
   const daemons = new Set((processes ?? []).filter(isCodexDaemon).map((p) => p.pid));
-  const codexProcesses = status.sessions.filter((s) => s.tool === 'codex');
-  const codexSessions = codexProcesses.filter((s) => !daemons.has(s.pid));
+  const codexSessions = codexProcesses.filter((s) => !daemons.has(s.pid) && !exited.has(s.pid));
   const anonymousCodex = codexSessions.some((s) => !s.beadId);
 
   const belongs = (session, id) =>
@@ -437,6 +464,7 @@ export async function plan({
       const unreadable = mentions.some((m) => m.unreadable);
       users.push({
         pid: p.pid,
+        ended: exited.has(p.pid),
         folders: new Set([...folders.keys()].map((f) => f.toLowerCase())),
         unreadable,
       });
@@ -472,6 +500,7 @@ export async function plan({
       }
     }
     // A child of a rogue process can name no folder. It has the bead of its parent.
+    // An ended process is still in `rogue` here, so that its live children are found.
     for (let i = 0; i < rogue.length; i++) {
       const parent = rogue[i];
       for (const p of processes) {
@@ -498,6 +527,11 @@ export async function plan({
       processItems.push(item);
     }
   }
+  // Nothing can stop an ended process, so it is not an item to act on.
+  const running = processItems.filter((item) => !exited.has(item.pid));
+  const ended = processItems
+    .filter((item) => exited.has(item.pid))
+    .map(({ name, pid: id, bead, path }) => ({ name, pid: id, bead, path }));
 
   // --- Beads to close ------------------------------------------------------
 
@@ -578,13 +612,21 @@ export async function plan({
       noSessions ?? sessionUse(group, w.path, removalSessions(agents ?? [], allAgents ?? []));
     if (used) return fail(folder, used, extra);
     if (!processes) return fail(folder, 'processes unknown', extra);
-    const holding = users.filter((u) => u.folders.has(folder.toLowerCase())).map((u) => u.pid);
+    // A running process is the reason before an ended one: a human can stop it.
+    const holding = users.filter((u) => u.folders.has(folder.toLowerCase()));
+    const liveHolders = holding.filter((u) => !u.ended);
+    const pids = (list) => list.map((u) => u.pid).join(', ');
+    if (liveHolders.length)
+      return fail(folder, `process ${pids(liveHolders)} names the folder`, extra);
     if (holding.length) {
-      return fail(folder, `process ${holding.join(', ')} names the folder`, extra);
+      const reason = `ended process ${pids(holding)} still names the folder: a restart clears it`;
+      return fail(folder, reason, extra);
     }
-    const unreadable = users.find((u) => u.unreadable);
+    const unreadable =
+      users.find((u) => u.unreadable && !u.ended) ?? users.find((u) => u.unreadable);
     if (unreadable) {
-      return fail(folder, `process ${unreadable.pid} has a path that cannot be read`, extra);
+      const kind = unreadable.ended ? 'ended process' : 'process';
+      return fail(folder, `${kind} ${unreadable.pid} has a path that cannot be read`, extra);
     }
     if (w.ignored.some((path) => path.startsWith('scratchpad/'))) extra.archiveScratchpad = true;
     // For the apply mode: it cannot ask, so it keeps these two.
@@ -692,13 +734,15 @@ export async function plan({
     containers,
     images,
     // Null means unknown, not "no process".
-    processes: processes ? processItems : null,
+    processes: processes ? running : null,
+    endedProcesses: processes ? ended : null,
     leftoverFolders: status.leftoverFolders,
     unmappedPrs: status.mergedPrs.filter((p) => !p.beadId).map((p) => p.number),
     codexProcesses: codexProcesses.map((s) => ({
       pid: s.pid,
       bead: s.beadId,
       daemon: daemons.has(s.pid),
+      ended: exited.has(s.pid),
     })),
     openPrs,
   };
@@ -768,12 +812,21 @@ export function formatText(data, limit = TEXT_LIMIT) {
       for (const [reason, names] of reasons) kept.push(`  fail (${reason}): ${names.join(', ')}`);
     }
   }
+  if (data.endedProcesses?.length) {
+    out.push('', 'Ended processes (nothing to stop, do not ask)');
+    for (const p of data.endedProcesses) {
+      const bead = p.bead ? shortId(p.bead) : '?';
+      out.push(
+        `  ${p.name}  bead ${bead}  ${p.path}  - ended, Windows still lists it; a restart clears it`,
+      );
+    }
+  }
   const list = (values) => (values.length ? values.join(', ') : 'none');
   out.push(
     '',
     `Folders that git does not track (never removed): ${list(data.leftoverFolders.map((p) => basename(p)))}`,
     `Merged PRs with no bead: ${list(data.unmappedPrs.map((n) => `#${n}`))}`,
-    `Codex processes: ${list(data.codexProcesses.map((p) => `${p.pid} (${p.bead ? shortId(p.bead) : 'no bead'}${p.daemon ? ', daemon' : ''})`))}`,
+    `Codex processes: ${list(data.codexProcesses.map((p) => `${p.pid} (${p.bead ? shortId(p.bead) : 'no bead'}${p.daemon ? ', daemon' : ''}${p.ended ? ', ended' : ''})`))}`,
     ...kept,
   );
 

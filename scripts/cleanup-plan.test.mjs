@@ -14,6 +14,7 @@ import {
   parseArgs,
   plan,
   TEXT_LIMIT,
+  WINDOWS_EXITED,
 } from './cleanup-plan.mjs';
 // The tests of the apply mode run with these tests: `npm run test:scripts` lists this file.
 import './cleanup-apply.test.mjs';
@@ -75,6 +76,8 @@ function scenario(change = () => {}) {
     remote: `aaa\trefs/heads/${BRANCH}\n`,
     agents: [],
     processes: [],
+    /** The ids of the ended processes. */
+    exited: [],
     containers: ['ot-ab1-db'],
     tags: 'ab1\n',
     failing: [],
@@ -91,7 +94,9 @@ function scenario(change = () => {}) {
     if (cmd === 'gh') name = args[0] === 'pr' ? `gh ${args[3]}` : 'gh run';
     if (cmd === 'docker') name = `docker ${args[0]}`;
     // The process list and the Codex check use the same program on Windows.
-    const all = cmd === 'powershell.exe' && !args[3].includes('codex');
+    const exitedCheck = cmd === 'powershell.exe' && args[3].includes('HasExited');
+    if (exitedCheck) name = 'exited check';
+    const all = cmd === 'powershell.exe' && !exitedCheck && !args[3].includes('codex');
     if ((all && world.failing.includes('all processes')) || world.failing.includes(name))
       return { ok: false, reason: 'command not found', stdout: '' };
     const outputs = {
@@ -123,6 +128,7 @@ function scenario(change = () => {}) {
         args.includes('pid=,args=')
           ? world.processes.map((p) => `${p.ProcessId} ${p.CommandLine}`).join('\n')
           : world.ps,
+      'exited check': () => JSON.stringify(world.exited),
       'powershell.exe': () =>
         JSON.stringify(
           args[3].includes('codex')
@@ -296,7 +302,7 @@ describe('a worktree is kept', () => {
     }).run();
     assert.equal(only(data.worktrees).status, 'judgment');
     assert.equal(only(data.images).status, 'pass');
-    assert.deepEqual(data.codexProcesses, [{ pid: 5, bead: null, daemon: false }]);
+    assert.deepEqual(data.codexProcesses, [{ pid: 5, bead: null, daemon: false, ended: false }]);
     assert.match(formatText(data), /Codex processes: 5 \(no bead\)$/m);
   });
   test('but not for app-server daemons, which are not sessions even if they name the bead', async () => {
@@ -662,6 +668,106 @@ describe('processes', () => {
     }
   });
 
+  test('an ended process is not rogue and has one report line', async () => {
+    const { run } = scenario((w) => {
+      w.processes = [
+        proc(10, `node ${join(w.root, 'ab1', 'a.js')} --token=${PRIVATE}`),
+        proc(11, `node worker ${PRIVATE}`, { ParentProcessId: 10 }),
+      ];
+      w.exited = [10, 999_999];
+    });
+    const data = await run();
+    // Its child runs, so the child is still rogue.
+    assert.deepEqual(
+      data.processes.map((p) => [p.pid, p.status]),
+      [[11, 'pass']],
+    );
+    assert.deepEqual(
+      data.endedProcesses.map((p) => [p.pid, p.bead]),
+      [[10, ID]],
+    );
+    const text = formatText(data);
+    const lines = text.split('\n').filter((line) => line.includes('10 node.exe'));
+    assert.equal(lines.length, 1);
+    assert.match(lines[0], /ended, Windows still lists it; a restart clears it/);
+    assert.doesNotMatch(lines[0], /\b(pass|judgment|fail)\b/);
+    assert.ok(!text.includes(PRIVATE));
+  });
+
+  test('an ended process of an open bead is not a kept item', async () => {
+    const data = await scenario((w) => {
+      w.beads[0].status = 'open';
+      w.processes = [proc(10, `node ${join(w.tree, 'a.js')}`)];
+      w.exited = [10];
+    }).run();
+    assert.deepEqual(data.processes, []);
+    assert.equal(only(data.endedProcesses).pid, 10);
+  });
+
+  test('a process that has not ended, or has no readable state, counts as running', async () => {
+    for (const [change, warnings] of [
+      [(w) => (w.exited = []), []],
+      [(w) => w.failing.push('exited check'), ['ended processes: command not found']],
+      [(w) => (w.exited = { Id: 10 }), ['ended processes: could not read the output']],
+    ]) {
+      const data = await scenario((w) => {
+        w.processes = [proc(10, `node ${join(w.tree, 'a.js')}`)];
+        w.exited = [10];
+        change(w);
+      }).run();
+      assert.equal(only(data.processes).status, 'pass');
+      assert.deepEqual(data.warnings, warnings);
+      assert.deepEqual(data.endedProcesses, []);
+      assert.equal(only(data.worktrees).reason, 'process 10 names the folder');
+    }
+  });
+
+  test('a worktree that an ended process names stays, with this reason', async () => {
+    const holds = (w) => {
+      w.processes = [proc(10, `node ${join(w.tree, 'a.js')}`)];
+      w.exited = [10];
+    };
+    await keepsWorktree(holds, /^ended process 10 still names the folder: a restart clears it$/);
+    await keepsWorktree((w) => {
+      holds(w);
+      w.processes.push(proc(11, `node ${join(w.tree, 'b.js')}`));
+    }, /^process 11 names the folder$/);
+    await keepsWorktree((w) => {
+      w.processes = [proc(10, `node ${w.root}/$X/a.js`)];
+      w.exited = [10];
+    }, /^ended process 10 has a path that cannot be read$/);
+  });
+
+  test('an ended Codex process is not a live session', async () => {
+    // The first names no factory root, so only the Codex process asks for the ended check.
+    for (const [line, bead, label] of [
+      ['codex exec', null, 'no bead'],
+      ['codex exec build-bead ab1', 'OtherTongue-ab1', 'ab1'],
+    ]) {
+      const data = await scenario((w) => {
+        w.processes = [proc(5, line, { Name: 'codex.exe' })];
+        w.exited = [5];
+      }).run();
+      assert.equal(only(data.worktrees).status, 'pass', only(data.worktrees).reason);
+      assert.deepEqual(data.codexProcesses, [{ pid: 5, bead, daemon: false, ended: true }]);
+      assert.ok(formatText(data).includes(`Codex processes: 5 (${label}, ended)`));
+    }
+  });
+
+  test('the ended check is only for Windows, and only if it is needed', async () => {
+    for (const [processes, platform] of [
+      [[proc(10, 'node server.js')], 'win32'],
+      [[], 'linux'],
+    ]) {
+      const { run, calls } = scenario((w) => {
+        w.processes = processes;
+        w.ps = '';
+      });
+      await run(platform);
+      assert.ok(!calls.some((call) => call.join(' ').includes('HasExited')));
+    }
+  });
+
   test('each form of a path under the factory root is read', () => {
     const read = (line) => {
       const mentions = factoryMentions(line, 'win32');
@@ -907,10 +1013,16 @@ describe('read-only', () => {
       ['bd', 'close', 'x'],
       ['claude', 'stop', 'x'],
       ['powershell.exe', '-Command', 'Stop-Process -Id 1'],
+      ['powershell.exe', ...WINDOWS_EXITED, '; Stop-Process -Id 1'],
+      ['powershell.exe', ...WINDOWS_EXITED.slice(0, 3), 'Get-Process | Stop-Process'],
       ['rm', '-rf', 'x'],
     ]) {
       assert.throws(() => assertPlanCommand(cmd, args), /read-only/, [cmd, ...args].join(' '));
     }
+  });
+
+  test('the ended check is on the list, in full', () => {
+    assert.doesNotThrow(() => assertPlanCommand('powershell.exe', WINDOWS_EXITED));
   });
 
   test('a run uses only listed commands, each one time', async () => {
