@@ -64,7 +64,7 @@ Any adult (18 or older) can use the app without an account. You need no invite, 
 
 ### If a guest signs in or creates an account
 
-The app asks if you want to add the guest progress to the account or discard it. If the guest has no lesson progress, the app does not ask. It deletes the guest data.
+The app asks if you want to add the guest progress to the account or discard it. If the guest has no lesson progress, the app does not ask. It deletes the guest data. The question also has "Sign out". If you select it before you answer, you are a guest again, and nothing of the guest goes to our server.
 
 - **Add:** the app copies all events of the guest into your account and sends them to our server.
   - The progress can be from another person who used this device. Add it only if it is yours.
@@ -73,6 +73,7 @@ The app asks if you want to add the guest progress to the account or discard it.
   - If the guest and your account have different choices for a setting, the latest choice counts. So "Add" can change a setting of your account, for example your daily goal.
   - After the copy, the app deletes the guest data from the device. The progress is then part of your account, and we keep it as long as the account.
   - If the copy is not complete, the guest data waits on the device. The app tries again each time it starts while you are signed in to the same account, and each time you sign in to that account. After 18 months, the app deletes the data the next time it opens.
+  - If the copy fails, the app shows the question again, with an error. "Sign out" there cancels "Add". You are a guest again, with the same progress, and it no longer waits for that account. But if this device has a newer guest, you continue as that guest, and the older progress still waits. In rare cases, the account and our server already have the progress, and "Sign out" does not remove it from them. A sign-out in Settings does not cancel "Add".
 - **Discard:** the app deletes the progress, the settings and the random codes of the guest from the device. It sends none of them to our server. You cannot undo this.
 
 ### What our server keeps
@@ -159,7 +160,7 @@ Progress from Alpha 0, the earlier test that had no accounts, does not move to y
 - **Backups:** at most 183 days. If the daily backup job stops or fails, copies can stay longer than 183 days until the admin checks the backups and acts. Deleted data stays in backups until the system or the admin deletes the copies that hold it.
 - **Data on your device:** until you sign out, or until you or your browser clear the data of the app. Unsent changes that stay after another person signs in wait for you.
 - **Guest data on your device:** no time limit. It stays until you delete it, discard it or add it to an account, or until your browser deletes it. The app also deletes it if a person signs in and the guest has no lesson progress.
-- **Guest data that waits because "Add" is not complete:** 18 months. After that, the app deletes it the next time it opens. If we delete the account first, the app can delete the data earlier.
+- **Guest data that waits because "Add" is not complete:** 18 months. After that, the app deletes it the next time it opens. If we delete the account first, the app can delete the data earlier. "Sign out" on the question can end the wait sooner (see "If a guest signs in or creates an account"). The data is then guest data with no time limit again.
 
 ### Your rights
 
@@ -229,6 +230,7 @@ Each fact of the screen text was checked against `origin/main` at `de15bed` (202
 | Guest: original times, up to 365 days before the account creation | Spec section 7 | Yes (`apps/api/src/sync/store.rs`, `insert`), checked 2027-01-01 with bead OtherTongue-oacy.14 |
 | Guest: a copy that is not complete: the app tries again at each start and each sign-in; after 18 months, it deletes the data the next time it opens, or earlier after `410` | Spec section 3, "Add", and section 4, rule 3 | No, bead OtherTongue-oacy.8 |
 | Guest: what "Discard" deletes | Spec section 3, "Discard", and section 4, rule 1 | No, beads OtherTongue-oacy.8 and oacy.10 |
+| Guest: "Sign out" on the question, before an answer and after a failed copy; a newer guest; the account that already has the progress; a sign-out in Settings | Spec section 3, "Sign out" (rules 2, 5 and 6, the text after rule 8, and "Known limit"), and section 4, rule 3 | No, beads OtherTongue-oacy.8 and oacy.10 |
 | Guest: "Delete my progress", and what stays | Spec section 4, rule 1 | No, beads OtherTongue-oacy.7 and oacy.15 |
 | Guest: rights and contact address | `GET /api/v1/contact` needs no session. The admin has no data of a guest but the request log (Spec section 5). The search by IP address and time follows from the fields of that log | Contact address: yes. Answer: process |
 | In India, tell the admin first | Digital Personal Data Protection Act 2023, section 13(3); [commentary on section 13](https://www.dpdpa.com/dpdpa2023/chapter-3/section13.html) (read as a search result, 2026-12-13, not the Gazette text). The lawyer check covers it (point L3) | Law, not code |
