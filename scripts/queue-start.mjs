@@ -5,8 +5,8 @@ import { ANSWERED_SAFETY_LINE, SAFETY_LINE, launchArgs } from './claude-launch.m
 import { removalReason } from './dispatch-candidates.mjs';
 import { beadIdFromBranch } from './factory-status.mjs';
 import {
-  READING_MAX_AGE_SECONDS,
   dispatchedSession,
+  isCurrent,
   liveSessions,
   readSessions,
   readSources,
@@ -17,7 +17,6 @@ import { BLOCKING, NO_AREAS, isStacked, oneLine, shortId } from './queue-store.m
 import { localDate } from './tool-debt.mjs';
 
 export const QUEUE_LINE = 'The factory queue started this session. Do not open a question dialog.';
-export { READING_MAX_AGE_SECONDS };
 
 export const openBlockers = (bead, beads) =>
   (bead.dependencies ?? [])
@@ -46,11 +45,7 @@ export function usageReason(usage, settings, { busy, starting }) {
       return `the ${name} window is at ${used}% (limit ${limit}%) until ${localTime(reading.resets_at)}`;
     }
   }
-  const known = windows.every(
-    ([, reading]) =>
-      typeof reading?.used_percentage === 'number' &&
-      reading.age_seconds <= READING_MAX_AGE_SECONDS,
-  );
+  const known = windows.every(([, reading]) => isCurrent(reading));
   if (known) return null;
   if (busy) return 'the usage is unknown and a Claude session is busy';
   if (starting) return 'the usage is unknown, so only one probe session starts';

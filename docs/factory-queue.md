@@ -294,11 +294,11 @@ A session at a usage limit has no documented signal of its own. If it shows `blo
 
 ### Usage
 
-The runner calls the script of bead OtherTongue-cce6.2. For Claude, it uses the percentage and the reset time of the 5-hour and the weekly window. The percentage is `unknown` in 3 cases: there is no reading, the script says that the reading is old, or the reset time of the window is past. A new reading of the script comes only from a session that works.
+The runner calls the script of bead OtherTongue-cce6.2. For Claude, it uses the percentage and the reset time of the 5-hour and the weekly window. The script gives the percentage as `unknown` in 3 cases: there is no reading, the script says that the reading is old, or the reset time of the window is past. A new reading of the script comes only from a session that works.
 
-**On demand.** A reading is current if it has a percentage and is at most 30 minutes old. If a window has no current reading, the runner runs `claude -p /usage --output-format json --no-session-persistence --safe-mode --tools ""`. This command makes no model call, and the human does nothing. The runner takes the percentage and the reset time from the lines `Current session` and `Current week (all models)` of the result text. It uses one answer for 5 minutes, also a failure. `start` and `list` run the command too.
+**On demand.** A reading is current if it has a percentage and is at most 30 minutes old. If a window has no current reading, the runner runs `claude -p /usage --output-format json --no-session-persistence --safe-mode --tools ""`. This command makes no model call, and the human does nothing. The runner takes the percentage and the reset time from the lines `Current session` and `Current week (all models)` of the result text. It keeps each answer for 5 minutes. A failed answer is kept too. A saved reading of the script that is newer than the answer counts in its place. `start` and `list` run the command too.
 
-The format of this text is not documented. A window has no reading from this command if its line does not fit. Then the reading of the script stays, and the table below applies to it. If the output shows a model call, the process does not run the command again.
+The format of this text is not documented. A window has no reading from this command if its line does not fit. Then the reading of the script stays, and the table below applies to it. If the output shows a model call, the runner does not run the command again.
 
 | Reading | Start |
 |---|---|

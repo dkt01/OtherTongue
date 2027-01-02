@@ -29,6 +29,7 @@ import {
   OPEN_PR_FIELDS,
   PR_VIEW_FIELDS,
   RefusedCommandError,
+  USAGE_COMMAND,
   USAGE_MAX_AGE_MINUTES,
 } from './queue-exec.mjs';
 import { BLOCKING, shortId } from './queue-store.mjs';
@@ -287,19 +288,6 @@ export const READING_MAX_AGE_SECONDS = 30 * 60;
 /** How long one answer of `claude -p /usage`, also a failure, is used again. */
 export const ASK_AGAIN_SECONDS = 5 * 60;
 
-// --safe-mode and --tools keep hooks, MCP servers and tools out, also if a later
-// CLI reads "/usage" as a prompt.
-export const USAGE_COMMAND = [
-  '-p',
-  '/usage',
-  '--output-format',
-  'json',
-  '--no-session-persistence',
-  '--safe-mode',
-  '--tools',
-  '',
-];
-
 const USAGE_LINES = {
   five_hour: { label: 'Current session', seconds: 5 * 3600 },
   seven_day: { label: 'Current week \\(all models\\)', seconds: 7 * 86400 },
@@ -387,25 +375,33 @@ function askUsage(ctx, now) {
   let result;
   try {
     result = ctx.exec('claude', USAGE_COMMAND, { cwd: ctx.primary, timeout: 30_000 });
-    if (result.error || result.status !== 0) return { windows: {}, why: 'the command failed' };
-    const output = JSON.parse(result.stdout);
-    if (output.num_turns > 0 || output.total_cost_usd > 0) {
-      return { windows: {}, why: 'it made a model call, so it does not run again', never: true };
-    }
-    const windows = output.is_error ? {} : parseUsage(String(output.result), now);
-    const complete = Object.keys(windows).length === Object.keys(USAGE_LINES).length;
-    return { windows, why: complete ? null : 'its output has no usage of both windows' };
   } catch (error) {
     if (error instanceof RefusedCommandError) throw error;
-    return { windows: {}, why: 'its output cannot be read' };
+    return { windows: {}, why: 'the command failed' };
   }
+  let output = null;
+  try {
+    output = JSON.parse(result.stdout);
+  } catch {
+    // Checked below, after the exit status.
+  }
+  // Before the exit status: a model call can also end in a failure.
+  if (output?.num_turns > 0 || output?.total_cost_usd > 0) {
+    const why = 'it made a model call, so it does not run again';
+    return { windows: {}, why, stopAsking: true };
+  }
+  if (result.error || result.status !== 0) return { windows: {}, why: 'the command failed' };
+  if (!output) return { windows: {}, why: 'its output cannot be read' };
+  const windows = output.is_error ? {} : parseUsage(String(output.result), now);
+  const complete = Object.keys(windows).length === Object.keys(USAGE_LINES).length;
+  return { windows, why: complete ? null : 'its output has no usage of both windows' };
 }
 
 /** The windows that Claude Code gives on demand, as readings of the usage script. */
 function usageOnDemand(ctx) {
   const now = Math.floor(ctx.now().getTime() / 1000);
   let last = ctx.usageAnswer;
-  if (!last || (!last.never && now - last.at >= ASK_AGAIN_SECONDS)) {
+  if (!last || (!last.stopAsking && now - last.at >= ASK_AGAIN_SECONDS)) {
     last = { ...askUsage(ctx, now), at: now };
     // A failure is logged one time.
     if (last.why && last.why !== ctx.usageAnswer?.why) {
@@ -422,12 +418,14 @@ function usageOnDemand(ctx) {
   );
 }
 
-const isCurrent = (reading) =>
+/** True if a reading has a percentage and is not too old. */
+export const isCurrent = (reading) =>
   typeof reading?.used_percentage === 'number' && reading.age_seconds <= READING_MAX_AGE_SECONDS;
 
 /**
  * The Claude windows. The usage script reads what the statusline of a session
- * saved. If a window has no current reading there, Claude Code is asked.
+ * saved. If a window has no current reading there, Claude Code is asked. Of the
+ * two readings of a window, the newer one counts.
  */
 export function readUsage(ctx) {
   const args = ['scripts/usage-limits.mjs', '--max-age', String(USAGE_MAX_AGE_MINUTES)];
@@ -435,7 +433,13 @@ export function readUsage(ctx) {
   if (!report?.claude) throw new SourceError('usage-limits did not print the Claude windows');
   const saved = report.claude;
   if (isCurrent(saved.five_hour) && isCurrent(saved.seven_day)) return saved;
-  return { ...saved, ...usageOnDemand(ctx) };
+  const windows = { ...saved };
+  for (const [name, asked] of Object.entries(usageOnDemand(ctx))) {
+    const kept = saved[name];
+    const newer = typeof kept?.used_percentage === 'number' && kept.age_seconds < asked.age_seconds;
+    if (!newer) windows[name] = asked;
+  }
+  return windows;
 }
 
 const within = (path, parent) => pathKey(path) === pathKey(parent) || isInside(path, parent);
