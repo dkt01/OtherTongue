@@ -792,6 +792,41 @@ describe('keepScroll goes to the place that a part of the page gives', () => {
     expect(box.scrollTop).toBe(1100);
   });
 
+  it('also after the entry got a new address and kept its state', () => {
+    const page = pinned();
+    history.replaceState({ otFromResults: true, [SCROLL_KEY]: 640 }, '');
+    let at = 900;
+    give(() => at);
+    start();
+    frame();
+    expect(box.scrollTop).toBe(900);
+    // A word of the Dictionary gets the address of its lexeme (DictionaryEntry.svelte). The goal is
+    // the position of the place now. The entry still has its saved position, so it is the same
+    // entry, and the goal stays.
+    history.replaceState(history.state, '', '/dictionary/te-word');
+    at = 1100;
+    page.height = 2600;
+    frame();
+    expect(box.scrollTop).toBe(1100);
+    expect(frames.size).toBe(1);
+  });
+
+  it('not after the app put another page in the entry, with a new address and no state', () => {
+    const page = pinned();
+    history.replaceState({ [SCROLL_KEY]: 640 }, '');
+    let at = 900;
+    give(() => at);
+    start();
+    frame();
+    expect(box.scrollTop).toBe(900);
+    history.replaceState(null, '', '/script');
+    at = 1100;
+    page.height = 2600;
+    frame();
+    expect(box.scrollTop).toBe(900);
+    expect(frames.size).toBe(0);
+  });
+
   it('until the goal ends, and then saves the position of the page', () => {
     pinned();
     history.replaceState({ [SCROLL_KEY]: 640 }, '');
@@ -825,6 +860,92 @@ describe('keepScroll goes to the place that a part of the page gives', () => {
     expect(frames.size).toBe(0);
     vi.advanceTimersByTime(150);
     expect(saved()).toBe(640);
+  });
+});
+
+describe('keepScroll tells a part of the page each time it saved a position', () => {
+  /** The saved position at each call. */
+  let told: unknown[];
+  const listen = () => ((box as PlaceBox).otSaved = () => told.push(saved()));
+
+  beforeEach(() => {
+    told = [];
+  });
+
+  it('in the same task: when a scroll rests, at a click and when the page goes away', () => {
+    pinned();
+    listen();
+    start();
+    scrollTo(box, 300);
+    vi.advanceTimersByTime(149);
+    expect(told).toEqual([]);
+    vi.advanceTimersByTime(1);
+    expect(told).toEqual([300]);
+    // The learner leaves before the next scroll rests.
+    scrollTo(box, 500);
+    box.querySelector('a')!.click();
+    expect(told).toEqual([300, 500]);
+    scrollTo(box, 700);
+    window.dispatchEvent(new Event('pagehide'));
+    expect(told).toEqual([300, 500, 700]);
+  });
+
+  it('when a new history entry gets its first position', () => {
+    pinned();
+    listen();
+    start();
+    scrollTo(box, 300);
+    vi.advanceTimersByTime(150);
+    // The click opens another page in this box, and the page does not move.
+    box.querySelector('a')!.click();
+    history.pushState(null, '', '/dictionary/te-word');
+    expect(told).toEqual([300]);
+    vi.advanceTimersByTime(150);
+    expect(saved()).toBe(300);
+    expect(told).toEqual([300, 300]);
+  });
+
+  it('not when it wrote nothing, because the entry has the position of the page', () => {
+    pinned();
+    listen();
+    start();
+    scrollTo(box, 300);
+    vi.advanceTimersByTime(150);
+    box.querySelector('a')!.click();
+    window.dispatchEvent(new Event('pagehide'));
+    vi.advanceTimersByTime(150);
+    expect(told).toEqual([300]);
+  });
+
+  it('not while it goes to a goal, and then when the goal ends at another position', () => {
+    pinned();
+    history.replaceState({ [SCROLL_KEY]: 640 }, '');
+    (box as PlaceBox).otPlace = () => 900;
+    listen();
+    start();
+    frame();
+    expect(box.scrollTop).toBe(900);
+    // The scroll event of the move is not a scroll of the learner.
+    box.dispatchEvent(new Event('scroll'));
+    vi.advanceTimersByTime(400);
+    expect(told).toEqual([]);
+    clock = 500;
+    frame();
+    expect(frames.size).toBe(0);
+    vi.advanceTimersByTime(150);
+    expect(told).toEqual([900]);
+  });
+
+  it('not when the browser refuses the write', () => {
+    pinned();
+    listen();
+    start();
+    vi.spyOn(history, 'replaceState').mockImplementation(() => {
+      throw new DOMException('test', 'SecurityError');
+    });
+    scrollTo(box, 300);
+    vi.advanceTimersByTime(150);
+    expect(told).toEqual([]);
   });
 });
 

@@ -3,6 +3,7 @@
   the screens load it with `import()`.
 -->
 <script module lang="ts">
+  import { readPlace, rowOf } from './place';
   import { HISTORY_KEY, wordRow, words, type Visit } from './view';
 
   /** The message of the status line (spec section 16.4). */
@@ -27,16 +28,23 @@
   const STEP = 20;
 
   /**
-   * How long a scroll must rest before the list writes its place. The scroll memory saves the
-   * position of the page after 150 ms, and the place comes after it.
+   * The focus after "Back" and "Forward" to the word list (spec section 16.5, rule 3). The row of
+   * the place gets it. With no place, or with a word that is not in the list any more, the title of
+   * the page gets it. The focus does not leave the field, the check box or a button.
+   *
+   * The list calls this at no time. `focusOpened` of `DictionaryList.svelte` is the only code that
+   * gives the focus after a move in the history, for the results and for the list. It calls this
+   * one time for each move, after the words loaded, and not if the learner moved the focus in that
+   * time. So a list that comes again in the same visit gives the focus to no control: after a
+   * cleared field, a change of the check box or "Show all words".
    */
-  const REST_MS = 200;
-
-  /**
-   * The visit whose return the list did. A list that comes again in the same visit gives the focus
-   * to no control: after a cleared field, a change of the check box or "Show all words".
-   */
-  let returned: Visit | undefined;
+  export function focusPlace() {
+    if (document.activeElement?.matches('input, button')) return;
+    const saved = readPlace(history.state);
+    // Only the rows of the list have the ID of a word, so the page is the place to look.
+    const row = saved && rowOf(document.body, saved.id);
+    (row || document.querySelector<HTMLElement>('main h1'))?.focus();
+  }
 </script>
 
 <script lang="ts">
@@ -45,16 +53,7 @@
   import type { PlaceBox } from '../layout/scroll-memory';
   import { plainClick } from '../path/plain-click';
   import type { Word } from './data';
-  import {
-    findWord,
-    placeNow,
-    placeOf,
-    positionOf,
-    positionSaved,
-    readPlace,
-    rowOf,
-    writePlace,
-  } from './place';
+  import { edgeOf, findWord, placeNow, placeOf, positionOf, writePlace } from './place';
   import ResultRow from './ResultRow.svelte';
   import type { LetterGroup } from './word-list';
 
@@ -140,13 +139,15 @@
   let near = $state.raw<[part: number, rows: number]>([-1, 0]);
 
   const parts = $derived.by(() => {
-    let left = rendered;
-    let more = 0;
+    /** The rows that the steps still give, from the first letter on. */
+    let fromSteps = rendered;
+    /** The rows that the target still gives, from its letter on. The letters before it get none. */
+    let fromTarget = 0;
     return groups.map(({ letter, words: all }, index) => {
-      if (index === near[0]) more = near[1];
-      const shown = done ? all : all.slice(0, Math.max(0, more, left));
-      left -= all.length;
-      more -= all.length;
+      if (index === near[0]) fromTarget = near[1];
+      const shown = done ? all : all.slice(0, Math.max(0, fromTarget, fromSteps));
+      fromSteps -= all.length;
+      fromTarget -= all.length;
       return { letter, count: all.length, shown };
     });
   });
@@ -156,11 +157,10 @@
   /**
    * The page shows an entry of the history, or the list comes into the page (spec section 16.5).
    * If that entry has a place, the letter part of its row gets its rows in this task. The scroll
-   * memory then asks for the position of the row and moves the page (`keepPlace`). After "Back"
-   * and "Forward" to the list, the row gets the focus. With no place, or with a word that is not in
-   * the list any more, the title of the page gets it. After a reload, no focus moves.
+   * memory then asks for the position of the row and moves the page (`keepPlace`). The list gives
+   * the focus to no control here: `focusPlace` says who does.
    */
-  function arrive(back: boolean) {
+  function arrive() {
     const saved = readPlace(history.state);
     const found = saved && findWord(groups, saved.id, STEP);
     if (found) {
@@ -168,45 +168,30 @@
       // A list that comes into the page renders only these rows in its first task.
       if (!root) rendered = 0;
     }
-    const focus = back && total > 0 && visit !== returned;
-    returned = visit;
-    if (!focus) return;
-    void tick().then(() => {
-      // Not from a control that the learner went to while the words loaded: the field, the check
-      // box or a button.
-      const active = document.activeElement;
-      if (active && active !== document.body && !active.matches('main, h1, a')) return;
-      const row = found && root && rowOf(root, saved!.id);
-      (row || document.querySelector<HTMLElement>('main h1'))?.focus();
-    });
-  }
-
-  let resting: ReturnType<typeof setTimeout> | undefined;
-
-  /**
-   * Writes the place when a scroll stops, not at each scroll event (spec section 16.5, rule 2).
-   * The place belongs to the saved position of the page. While the scroll memory goes to a goal,
-   * it saves no position, so the list writes no place. The list is not in view on the entry page
-   * of a phone, and writes none there.
-   */
-  function rest() {
-    clearTimeout(resting);
-    resting = setTimeout(() => {
-      if (root && !root.closest('[hidden]') && positionSaved(root)) {
-        writePlace(placeNow(root, readPlace(history.state)));
-      }
-    }, REST_MS);
   }
 
   /**
-   * The list gives its place to the scroll memory, which is the only code that moves the page to
-   * a goal (spec section 16.5, rule 5). A search and a change of the check box remove the place:
-   * the list then starts at its first letter.
+   * The list and the scroll memory work together (spec section 16.5, rules 2 and 5):
+   * - The scroll memory is the only code that moves the page to a goal. It asks the list for the
+   *   position of its place (`at`).
+   * - The place belongs to the saved position of the page. So the list has no timer and no scroll
+   *   listener of its own: the scroll memory calls `write` each time it saved a position, in the
+   *   same task. It saves when a scroll rests, at a click, when the page goes away, and when a
+   *   new history entry gets its first position. It saves no position while it goes to a goal, so
+   *   the list writes no place during a return.
+   * - The list is not in view on the entry page of a phone. It gives no position and writes no
+   *   place there.
+   *
+   * A search and a change of the check box remove the place: the list then starts at its first
+   * letter.
    */
   function keepPlace(list: HTMLElement) {
     const at = () => {
       const saved = readPlace(history.state);
       return saved && !list.closest('[hidden]') ? positionOf(list, saved) : undefined;
+    };
+    const write = () => {
+      if (!list.closest('[hidden]')) writePlace(placeNow(list, readPlace(history.state)));
     };
     const changed = ({ target }: Event) => {
       if ((target as Element).matches('#dictionary-search, [data-focus="only-learned"]')) {
@@ -217,13 +202,11 @@
     // No page shell: no part of the page scrolls.
     if (!box) return;
     box.otPlace = at;
-    addEventListener('scroll', rest, true);
+    box.otSaved = write;
     addEventListener('input', changed, true);
     return () => {
       // The list of a change of the check box can come before this one goes away.
-      if (box.otPlace === at) box.otPlace = undefined;
-      clearTimeout(resting);
-      removeEventListener('scroll', rest, true);
+      if (box.otPlace === at) box.otPlace = box.otSaved = undefined;
       removeEventListener('input', changed, true);
     };
   }
@@ -231,13 +214,12 @@
   /**
    * The learner opens a word: its row is the place of the page that the learner leaves (spec
    * section 16.5, rule 2). In 2 columns, the list stays beside the entry. The history entry of
-   * that entry gets the place after a rest, as after a scroll.
+   * that entry gets the place when the scroll memory gives it its first position (`keepPlace`).
    */
   function open(id: string) {
     const row = rowOf(root!, id);
     if (row) writePlace(placeOf(root!, row));
     onopen(id);
-    rest();
   }
 
   /** "Show all words" changes the check box, so it removes the place too. */
@@ -264,7 +246,7 @@
     }
     if (!root) return;
     const main = root.closest('main')!;
-    const edge = Math.max(0, main.getBoundingClientRect().top);
+    const edge = edgeOf(root);
     const inView = (element: HTMLElement) => {
       const { top, bottom } = element.getBoundingClientRect();
       return bottom > edge && top < innerHeight;
@@ -284,8 +266,8 @@
       scroller.style.overflowAnchor = '';
       // The row with the focus went away: the next row takes it, or else the row before it.
       if (held >= 0 && !before[held]!.isConnected) {
-        const near = [...before.slice(held + 1), ...before.slice(0, held).reverse()];
-        near.find((link) => link.isConnected)?.focus();
+        const next = [...before.slice(held + 1), ...before.slice(0, held).reverse()];
+        next.find((link) => link.isConnected)?.focus();
       }
     });
   }
@@ -378,10 +360,11 @@
    * the page reads the new address first, and its focus would go to an inert page.
    */
   $effect.pre(() => {
-    const { how, entryId } = visit;
+    // Each visit runs this again.
+    void visit;
     untrack(() => {
       from = '';
-      arrive(how === 'history' && !entryId);
+      arrive();
     });
   });
 

@@ -1,14 +1,11 @@
 /** The place of the word list in a history entry (spec dictionary.md section 16.5). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SCROLL_KEY } from '../layout/scroll-memory';
 import {
   findWord,
   PLACE_KEY,
   placeNow,
   placeOf,
-  POSITION_KEY,
   positionOf,
-  positionSaved,
   readPlace,
   rowOf,
   writePlace,
@@ -28,6 +25,8 @@ function show(letters: Record<string, string[]>, scrolled = 0) {
   const main = document.querySelector('main')!;
   list = main.querySelector<HTMLElement>('.word-list')!;
   main.scrollTop = scrolled;
+  // `main` ends below the window. The window is 768 px high, so the visible part is 668 px high.
+  main.dataset.bottom = '900';
   tops.clear();
   tops.set(main, 100);
   let top = 100 - scrolled;
@@ -62,6 +61,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   document.body.innerHTML = '';
   html.scrollTop = 0;
   history.replaceState(null, '');
@@ -115,10 +115,6 @@ describe('the place in the history entry', () => {
     ['a place that is not an object', { [PLACE_KEY]: 'te-amma' }],
   ])('reads %s as no place', (_name, state) => {
     expect(readPlace(state)).toBeUndefined();
-  });
-
-  it('uses the field of the saved position of the scroll memory', () => {
-    expect(POSITION_KEY).toBe(SCROLL_KEY);
   });
 });
 
@@ -223,19 +219,27 @@ describe('the position of a place', () => {
     expect(positionOf(list, { id: 'a1', top: 500 })).toBe(0);
   });
 
+  it('keeps the whole row in view when the view is lower than the distance', () => {
+    show(letters, 180);
+    const main = document.querySelector('main')!;
+    // The learner turned the phone. The window is 400 px high now, so the visible part is 300 px
+    // high. A row of 90 px starts 210 px below the top of the view, at most.
+    vi.stubGlobal('innerHeight', 400);
+    expect(positionOf(list, { id: 'b2', top: 260 })).toBe(180 + 260 - 210);
+    // A distance that the view has room for stays.
+    expect(positionOf(list, { id: 'b2', top: 60 })).toBe(380);
+    // `main` ends above the end of the window, at the bar of a pinned page: 250 px are in view.
+    main.dataset.bottom = '350';
+    expect(positionOf(list, { id: 'b2', top: 260 })).toBe(180 + 260 - 160);
+    // A distance above the view stays: the learner was below the list.
+    expect(positionOf(list, { id: 'b2', top: -500 })).toBe(180 + 260 + 500);
+    // A view that is lower than a row: the row starts at the top of the view.
+    main.dataset.bottom = '150';
+    expect(positionOf(list, { id: 'b2', top: 260 })).toBe(180 + 260);
+  });
+
   it('is the top of the page for a word that is not in the list any more', () => {
     show(letters, 180);
     expect(positionOf(list, { id: 'z9', top: 60 })).toBe(0);
-  });
-
-  it('is saved only when the history entry has the position of the page', () => {
-    show(letters, 180);
-    expect(positionSaved(list)).toBe(false);
-    history.replaceState({ [SCROLL_KEY]: 640 }, '');
-    expect(positionSaved(list)).toBe(false);
-    history.replaceState({ [SCROLL_KEY]: 180 }, '');
-    expect(positionSaved(list)).toBe(true);
-    html.scrollTop = 0.4;
-    expect(positionSaved(list)).toBe(true);
   });
 });

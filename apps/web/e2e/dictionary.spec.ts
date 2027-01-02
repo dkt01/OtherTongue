@@ -1197,11 +1197,19 @@ test.describe('word list', () => {
         .nth(count - back)
         .evaluate((element) => element.scrollIntoView({ block: 'center' }));
       // The place of this part of the list: its row is at its distance now. An earlier place is
-      // not.
-      await expect.poll(() => placeInView(page)).not.toBeNull();
-      const place = (await placeInView(page))!;
-      const row = rowOf(page, place.id);
-      return { row, before: await restingTop(row), place };
+      // not. A letter part that comes into view gets its real height in a later frame. The page
+      // can then move some px, and the app saves a new position and a new place. So the test
+      // waits until the row rests and the place is still the same.
+      let found: { row: Locator; before: number; place: { id: string; top: number } } | undefined;
+      await expect(async () => {
+        const place = await placeInView(page);
+        expect(place).not.toBeNull();
+        const row = rowOf(page, place!.id);
+        const before = await restingTop(row);
+        expect(await placeInView(page)).toEqual(place);
+        found = { row, before, place: place! };
+      }).toPass();
+      return found!;
     }
     const leaveToYou = async (page: Page) => {
       await page
@@ -1325,6 +1333,114 @@ test.describe('word list', () => {
       await expect(row).toBeFocused();
       await expectAt(row, before);
     });
+
+    // Spec section 16.5, rule 3: with no place, the title gets the focus. The history entry still
+    // has the row that opened a word, and that row does not get it.
+    test('after a scroll back to the start of the list, "Back" gives the focus to the title, not to the opened word', async ({
+      page,
+    }) => {
+      await page.setViewportSize(PHONE);
+      await openList(page);
+      await expect(status(page)).toHaveText(/^\d+ words, A to Z\.$/);
+      const opened = listRows(page).nth(3);
+      const href = await opened.getAttribute('href');
+      await opened.click();
+      await expect(page).toHaveURL(href!);
+      await page.getByRole('button', { name: 'Back to results' }).click();
+      await expect(opened).toBeFocused();
+      expect((await savedPlace(page))?.id).toBe(href!.split('/').at(-1));
+
+      // The learner scrolls down and then back to the start: the list has no place now.
+      await scrollFar(page);
+      await listRows(page)
+        .first()
+        .evaluate((element) => element.scrollIntoView({ block: 'center' }));
+      await expect.poll(() => savedPlace(page)).toBeNull();
+      await expect.poll(() => positionSaved(page)).toBe(true);
+      // The first row is fully in view, so the list is at its start. The page is some px down.
+      const at = await scrolled(page);
+      await leaveToYou(page);
+      await page.goBack();
+      await expect(h1(page)).toHaveText('Dictionary');
+      await expect(listRows(page).first()).toBeVisible();
+      await expect(h1(page)).toBeFocused();
+      // The focus and the start of the list stay in view when the other rows come. The page is at
+      // its saved position, or some px above it: a title that shows partly comes fully into view.
+      const count = Number.parseInt((await status(page).textContent())!, 10);
+      await expect(listRows(page)).toHaveCount(count);
+      await expect(h1(page)).toBeFocused();
+      await expect(h1(page)).toBeInViewport({ ratio: 1 });
+      await expect(listRows(page).first()).toBeInViewport({ ratio: 1 });
+      expect(await scrolled(page)).toBeLessThanOrEqual(at);
+    });
+
+    // Spec section 16.5, rule 2.1: the app writes the place in the task that saves the position
+    // of the page. So the place is not older than the position when the learner leaves before a
+    // scroll rests, or at the moment when it rests.
+    for (const way of [
+      'a press on the place "You" with no wait after a second scroll',
+      'a reload at the moment when the position of a second scroll is saved',
+    ] as const) {
+      test(`after ${way}, the list returns to the part of that scroll`, async ({ page }) => {
+        await page.setViewportSize(PHONE);
+        await openList(page);
+        await expect(status(page)).toHaveText(/^\d+ words, A to Z\.$/);
+        // The first scroll rests: the history entry has the place of a part far down.
+        const far = await scrollFar(page);
+        const count = await listRows(page).count();
+        const row = listRows(page).nth(Math.floor(count / 2));
+        const focus = await row.getAttribute('data-focus');
+        const you = page
+          .getByRole('navigation', { name: 'Main' })
+          .getByRole('link', { name: 'You' });
+        const reload = way.startsWith('a reload');
+        const loaded = reload ? page.waitForEvent('load') : null;
+        // The learner scrolls to a row in the middle of the list, and leaves.
+        // - The press comes in the task of the scroll: no scroll event came, and no timer ran.
+        // - A browser drops what a page writes to its history entry while a reload unloads it. So
+        //   the reload comes in the first task that sees the saved position of the second scroll.
+        //   A place that the app writes later than that position is lost. The page keeps the top
+        //   of the row for the test, because the reload ends this task.
+        const atPress = await you.evaluate(
+          (link, [id, again]) => {
+            const main = document.querySelector('main')!;
+            const middle = document.querySelector(`.word-list [data-focus="${id}"]`)!;
+            middle.scrollIntoView({ block: 'center' });
+            const top = () => middle.getBoundingClientRect().top;
+            if (!again) {
+              const before = top();
+              (link as HTMLElement).click();
+              return before;
+            }
+            const timer = setInterval(() => {
+              const saved = (history.state as { otScroll?: number } | null)?.otScroll;
+              if (saved !== Math.round(window.scrollY + main.scrollTop)) return;
+              clearInterval(timer);
+              sessionStorage.setItem('otRowTop', String(top()));
+              location.reload();
+            }, 1);
+            return null;
+          },
+          [focus, reload] as const,
+        );
+        if (reload) {
+          await loaded;
+        } else {
+          await expect(h1(page)).toHaveText('You');
+          await page.goBack();
+        }
+        await expect(h1(page)).toHaveText('Dictionary');
+        const before =
+          atPress ?? Number(await page.evaluate(() => sessionStorage.getItem('otRowTop')));
+        await expectAt(row, before);
+        await expect(far.row).not.toBeInViewport();
+        // The place is of the second scroll, not of the first one.
+        const place = (await savedPlace(page))!;
+        expect(place.id).not.toBe(far.place.id);
+        if (reload) expect(await noFocus(page)).toBe(true);
+        else await expect(rowOf(page, place.id)).toBeFocused();
+      });
+    }
 
     test('a reload with no scroll before it shows the top of the page and moves no focus', async ({
       page,
@@ -1488,8 +1604,9 @@ test.describe('word list', () => {
       page,
       browserName,
     }) => {
-      // Firefox needs minutes for the 5,000 rows, which come 2 times. There, the test of the first
-      // task above covers a list whose rows still come.
+      // This test renders the 5,000 rows 2 times, and Firefox needs minutes for that. So it runs
+      // in Chromium only. In Firefox, the test "a list that comes into the page renders the rows of
+      // the place in its first task" covers a return to a place while the other rows still come.
       test.skip(browserName !== 'chromium', 'The scale fixture runs in Chromium only.');
       test.slow();
       const letters = 'abcdefghijklmnoprstuvy';

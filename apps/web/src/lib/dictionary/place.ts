@@ -2,8 +2,9 @@
  * The place of the word list in a history entry (spec dictionary.md section 16.5): one row, and
  * the distance from the top of the visible part of the scroll box to the top of that row. A number
  * of px from the top of the page is not sufficient, because a letter part out of view has an
- * estimated height. The list writes the place. The scroll memory of the page shell
- * (`../layout/scroll-memory.ts`) asks for its position and moves the page: the list does not.
+ * estimated height. The list writes the place, each time the scroll memory of the page shell
+ * (`../layout/scroll-memory.ts`) saved the position of the page. The scroll memory also asks for
+ * the position of the place and moves the page: the list does not.
  *
  * This file is in the word list chunk. Only `WordList.svelte` imports it.
  */
@@ -36,7 +37,8 @@ export function writePlace(place?: Place): void {
   try {
     history.replaceState(state, '');
   } catch {
-    // WebKit limits the number of calls in a period. The next rest of a scroll writes the place.
+    // WebKit limits the number of calls in a period. The list writes the place again when the
+    // scroll memory saves the next position.
   }
 }
 
@@ -68,7 +70,7 @@ export const rowOf = (list: Element, id: string) =>
 const boxOf = (list: Element) => list.closest('main');
 
 /** The top of the visible part of the scroll box, in the window. */
-const edgeOf = (list: Element) => Math.max(0, boxOf(list)?.getBoundingClientRect().top ?? 0);
+export const edgeOf = (list: Element) => Math.max(0, boxOf(list)?.getBoundingClientRect().top ?? 0);
 
 /** The place of a row where it is now. */
 export const placeOf = (list: Element, row: HTMLElement): Place => ({
@@ -107,28 +109,21 @@ export function placeNow(list: HTMLElement, old?: Place): Place | undefined {
  * The position of the page that puts the row of the place at its distance, in px. It is the sum of
  * the scroll positions of the box and of the document, as in the scroll memory. 0, if the word is
  * not in the list any more: the list then shows from its first letter.
+ *
+ * The visible part can be lower than it was when the list wrote the place: the learner turned the
+ * phone or made the window smaller. The whole row must be in view, so the distance is at most the
+ * height of the visible part less the height of the row.
  */
 export function positionOf(list: Element, place: Place): number {
   const row = rowOf(list, place.id);
-  return row
-    ? Math.max(0, scrolled(list) + row.getBoundingClientRect().top - edgeOf(list) - place.top)
-    : 0;
+  if (!row) return 0;
+  const { top, height } = row.getBoundingClientRect();
+  const edge = edgeOf(list);
+  const end = Math.min(innerHeight, boxOf(list)?.getBoundingClientRect().bottom ?? innerHeight);
+  const distance = Math.min(place.top, Math.max(0, end - edge - height));
+  return Math.max(0, scrolled(list) + top - edge - distance);
 }
 
 /** The position of the page now, in px. */
 const scrolled = (list: Element) =>
   (boxOf(list)?.scrollTop ?? 0) + document.documentElement.scrollTop;
-
-/**
- * The field of `history.state` with the saved position of the page: `SCROLL_KEY` of the scroll
- * memory. Not an import: it would add the name to the initial JS, which has no room. A test checks
- * that the 2 are the same.
- */
-export const POSITION_KEY = 'otScroll';
-
-/**
- * True if the scroll memory saved the position that the page has now. While it goes to a goal, it
- * saves no position. The place belongs to a saved position, so the list writes no place then.
- */
-export const positionSaved = (list: Element) =>
-  (history.state as Record<string, unknown> | null)?.[POSITION_KEY] === Math.round(scrolled(list));

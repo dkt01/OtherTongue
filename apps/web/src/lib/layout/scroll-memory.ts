@@ -37,8 +37,8 @@
  * 5. The learner wins. A key, a wheel, a touch that moves, a press of a pointer or a click ends
  *    the goal. Assistive technology can send a click with no key and no press of a pointer. The
  *    goal also ends when another page shows with no click and no `popstate`: the address is new,
- *    and the entry does not have the position of the goal. An entry that gets a new address and
- *    keeps its state is the same entry, and its goal stays.
+ *    and the entry does not have the saved position that the goal started with. An entry that
+ *    gets a new address and keeps its state is the same entry, and its goal stays.
  * 6. While a goal is there, no position is saved: the scroll events are from this module, or from
  *    content that arrives. When the goal ends, the position of the page is saved. If the goal
  *    ends before its content is there, the saved position stays until the learner scrolls the
@@ -50,7 +50,10 @@
  * 9. A part of a page can give the goal (`PlaceBox`). A number of px is not sufficient for a list
  *    whose parts out of view have an estimated height: the word list of the Dictionary gives the
  *    position that puts a row at its saved distance (docs/specs/dictionary.md, section 16.5). This
- *    module stays the only code that moves the page to a goal.
+ *    module stays the only code that moves the page to a goal. It tells that part each time it
+ *    saved a position, and the part then writes its place in the same task. So the place and the
+ *    position in a history entry are of the same moment, also when the learner leaves before a
+ *    scroll rests.
  */
 
 /** The field of `history.state` that holds the position, in px. Other fields stay. */
@@ -69,11 +72,13 @@ const SETTLE_MS = 500;
 const WAIT_MS = 3000;
 
 /**
- * Rule 9. The box of the page, with the question that a part of the page can put on it. `otPlace`
- * gives the position of the place that the page must show, in px, or nothing when the saved
- * position is the goal. It runs in each frame of a goal, so it must be fast.
+ * Rule 9. The box of the page, with the 2 functions that a part of the page can put on it.
+ * - `otPlace` gives the position of the place that the page must show, in px, or nothing when the
+ *   saved position is the goal. It runs in each frame of a goal, so it must be fast.
+ * - `otSaved` runs each time this module saved a position in the history entry, in the same task.
+ *   The part writes its place to that entry then. It does not run while a goal is there (rule 6).
  */
-export type PlaceBox = HTMLElement & { otPlace?: () => number | undefined };
+export type PlaceBox = HTMLElement & { otPlace?: () => number | undefined; otSaved?: () => void };
 
 /** The boxes in the page. While there is one, the browser restores no scroll position. */
 let boxes = 0;
@@ -107,6 +112,11 @@ export function keepScroll(box: PlaceBox, ready: () => boolean): () => void {
     box.scrollHeight - box.clientHeight + page.scrollHeight - page.clientHeight;
 
   let goal: number | null = null;
+  /**
+   * The saved position of the entry that the goal is for. The goal starts as this position. A part
+   * of the page can then give the goal another position (rule 9), and the entry keeps this one.
+   */
+  let entry: unknown;
   /** The range at the last move to the goal, and the time of that move. */
   let lastRange = -1;
   let movedAt = 0;
@@ -128,7 +138,10 @@ export function keepScroll(box: PlaceBox, ready: () => boolean): () => void {
       history.replaceState({ ...history.state, [SCROLL_KEY]: now }, '');
     } catch {
       // WebKit limits the number of calls in a period. The next rest saves the position.
+      return;
     }
+    // Rule 9.
+    box.otSaved?.();
   }
 
   /** Runs `then` after a rest. A new rest takes the place of one that waits. */
@@ -217,7 +230,7 @@ export function keepScroll(box: PlaceBox, ready: () => boolean): () => void {
       return;
     }
     if (location.href !== address) {
-      if (history.state?.[SCROLL_KEY] !== goal) {
+      if (history.state?.[SCROLL_KEY] !== entry) {
         // Rule 5. Another page shows, with no `popstate` and no click.
         goal = null;
         rest(keep);
@@ -265,8 +278,8 @@ export function keepScroll(box: PlaceBox, ready: () => boolean): () => void {
     cancelAnimationFrame(frame);
     held = -1;
     address = location.href;
-    const saved: unknown = history.state?.[SCROLL_KEY];
-    goal = typeof saved === 'number' ? saved : null;
+    entry = history.state?.[SCROLL_KEY];
+    goal = typeof entry === 'number' ? entry : null;
     if (goal === null) return;
     lastRange = -1;
     deadline = performance.now() + WAIT_MS;

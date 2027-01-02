@@ -2,11 +2,11 @@
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Word } from './data';
-import type { PlaceBox } from '../layout/scroll-memory';
+import { keepScroll, type PlaceBox } from '../layout/scroll-memory';
 import { PLACE_KEY, readPlace } from './place';
 import type { Visit } from './view';
 import { wordList } from './word-list';
-import WordList from './WordList.svelte';
+import WordList, { focusPlace } from './WordList.svelte';
 
 /** 26 letters, with the same number of words for each. The words of a letter are in ID order. */
 const words = (count: number) =>
@@ -71,7 +71,6 @@ const title = () => document.querySelector<HTMLElement>('h1')!;
 const field = () => document.querySelector<HTMLInputElement>('#dictionary-search')!;
 const checkBox = () => document.querySelector<HTMLInputElement>('[data-focus="only-learned"]')!;
 const saved = () => readPlace(history.state);
-/** The focus of a return comes after the page shows its rows. */
 const settle = async () => {
   await tick();
   await tick();
@@ -83,13 +82,13 @@ beforeEach(() => {
   document.body.innerHTML =
     '<main><div id="pane"><h1 id="dictionary-title" tabindex="-1">Dictionary</h1>' +
     '<input id="dictionary-search" type="search"><input type="checkbox" data-focus="only-learned">' +
-    '<div id="below"></div></div><input id="other"></main>';
+    '<div id="below"></div></div><input id="other"><button id="you"></button></main>';
   main = document.querySelector<PlaceBox>('main')!;
-  // `main` starts 100 px below the top of the window. Each row is 90 px high, in the order of the
-  // rows that are in the page.
+  // `main` starts 100 px below the top of the window, and it is 800 px high. Each row is 90 px
+  // high, in the order of the rows that are in the page.
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     let top = 0;
-    if (this === main) top = 100;
+    if (this === main) return { top: 100, bottom: 900, height: 800 } as DOMRect;
     else if (this.matches('a.result')) {
       top = 300 + [...document.querySelectorAll('a.result')].indexOf(this) * 90 - main.scrollTop;
     } else if (this.matches('.letter-part')) {
@@ -166,53 +165,56 @@ describe('a list that comes into the page with a place', () => {
     expect(main.otPlace!()).toBeUndefined();
     hide();
     expect(main.otPlace).toBeUndefined();
+    expect(main.otSaved).toBeUndefined();
   });
 });
 
+// `focusOpened` of DictionaryList.svelte is the only code that gives the focus after a move in the
+// history. It asks the list with `focusPlace` (DictionaryList.svelte.test.ts has the whole way).
 describe('the focus after "Back" and "Forward"', () => {
-  it('goes to the row of the place', async () => {
+  it('goes to the row of the place', () => {
     history.replaceState(place('m100', 50), '');
     show(5000, back());
-    await settle();
+    focusPlace();
     expect(document.activeElement).toBe(row('m100'));
-  });
-
-  it('does not move after a reload', async () => {
-    history.replaceState(place('m100', 50), '');
-    show(5000, { entryId: null, how: 'load' });
-    await settle();
-    expect(document.activeElement).toBe(document.body);
   });
 
   it.each([
     ['with no place', null],
     ['for a word that is not in the list any more', place('gone', 50)],
-  ])('goes to the title %s', async (_name, state) => {
+  ])('goes to the title %s', (_name, state) => {
     history.replaceState(state, '');
     show(5000, back());
-    await settle();
+    focusPlace();
     expect(document.activeElement).toBe(title());
   });
 
-  it('stays in the field or on the check box', async () => {
-    history.replaceState(place('m100', 50), '');
-    field().focus();
-    show(5000, back());
-    await settle();
-    expect(document.activeElement).toBe(field());
-    hide();
-    checkBox().focus();
-    show(5000, back());
-    await settle();
-    expect(document.activeElement).toBe(checkBox());
+  it('goes to the title of a list with no word', () => {
+    show(0, back(), true);
+    focusPlace();
+    expect(document.activeElement).toBe(title());
   });
 
-  it('comes one time for each visit: not when the list comes again after a change', async () => {
-    const visit = back();
+  it.each([
+    ['in the field', field],
+    ['on the check box', checkBox],
+    ['on a button', () => document.getElementById('you')!],
+  ])('stays %s', (_name, control) => {
+    history.replaceState(place('m100', 50), '');
+    show(5000, back());
+    control().focus();
+    focusPlace();
+    expect(document.activeElement).toBe(control());
+  });
+
+  it.each([
+    ['after "Back" and "Forward"', back()],
+    ['after a reload', { entryId: null, how: 'load' } as Visit],
+  ])('is not given by the list itself %s', async (_name, visit) => {
+    history.replaceState(place('m100', 50), '');
     show(5000, visit);
     await settle();
-    expect(document.activeElement).toBe(title());
-    title().blur();
+    expect(document.activeElement).toBe(document.body);
     // A change of the check box or a cleared field gives a new list in the same visit.
     hide();
     show(5000, visit);
@@ -221,29 +223,25 @@ describe('the focus after "Back" and "Forward"', () => {
   });
 
   it('goes to the row when "Back" shows the list that stayed in the page', async () => {
-    const props = show(60, { entryId: null, how: 'link' });
-    while (vi.getTimerCount() > 0) {
-      vi.advanceTimersToNextTimer();
-      flushSync();
-    }
-    // An entry page, then "Back" to the list.
-    props.visit = { entryId: 'm000', how: 'open' };
+    const props = show(5000, { entryId: null, how: 'link' });
+    expect(partRows('M')).toBe(0);
+    // An entry page, then "Back" to the list. The other rows of the list still come.
+    props.visit = { entryId: 'm100', how: 'open' };
     flushSync();
-    await settle();
-    expect(document.activeElement).toBe(document.body);
-    history.replaceState(place('m000', 50), '');
+    history.replaceState(place('m100', 50), '');
     props.visit = back();
     flushSync();
     await settle();
-    expect(document.activeElement).toBe(row('m000'));
+    // The list has the rows of the place, and it gave the focus to no control.
+    expect(partRows('M')).toBe(101 + 20);
+    expect(document.activeElement).toBe(document.body);
+    focusPlace();
+    expect(document.activeElement).toBe(row('m100'));
   });
 
-  it('is not for the list beside an entry: the entry gives the focus to its title', async () => {
+  it('has its rows also in the list beside an entry', () => {
     history.replaceState(place('m100', 50), '');
     show(5000, { entryId: 'a000', how: 'history' });
-    await settle();
-    expect(document.activeElement).toBe(document.body);
-    // The list still has the rows of the place.
     expect(partRows('M')).toBe(101 + 20);
   });
 });
@@ -262,55 +260,140 @@ describe('the list writes its place', () => {
     expect(atOpen).toEqual({ id: 'c000', top: 700 });
   });
 
-  it('when a scroll stops, and only with the saved position of the page', () => {
+  it('each time the scroll memory saved a position of the page, and at no other time', () => {
     show(60, { entryId: null, how: 'link' });
     main.scrollTop = 500;
+    // The list has no timer and no scroll listener of its own.
     main.dispatchEvent(new Event('scroll'));
-    vi.advanceTimersByTime(200);
-    // The scroll memory did not save this position: it goes to a goal.
+    window.dispatchEvent(new Event('scroll'));
+    vi.advanceTimersByTime(1000);
     expect(saved()).toBeUndefined();
-
-    history.replaceState({ otScroll: 500 }, '');
-    main.dispatchEvent(new Event('scroll'));
-    vi.advanceTimersByTime(199);
-    expect(saved()).toBeUndefined();
-    vi.advanceTimersByTime(1);
+    main.otSaved!();
     // The first row that is fully in view: row 4 is 60 px below the top of the view.
     expect(saved()).toEqual({ id: 'b001', top: 60 });
-    expect(history.state.otScroll).toBe(500);
   });
 
   it('not while the list is hidden, and a scroll back to the start removes the place', () => {
     show(60, { entryId: null, how: 'link' });
     main.scrollTop = 500;
-    history.replaceState({ otScroll: 500 }, '');
     document.getElementById('pane')!.hidden = true;
-    window.dispatchEvent(new Event('scroll'));
-    vi.advanceTimersByTime(200);
+    main.otSaved!();
     expect(saved()).toBeUndefined();
 
     document.getElementById('pane')!.hidden = false;
-    window.dispatchEvent(new Event('scroll'));
-    vi.advanceTimersByTime(200);
+    main.otSaved!();
     expect(saved()).toEqual({ id: 'b001', top: 60 });
 
     main.scrollTop = 0;
-    history.replaceState({ ...history.state, otScroll: 0 }, '');
-    window.dispatchEvent(new Event('scroll'));
-    vi.advanceTimersByTime(200);
+    main.otSaved!();
     expect(saved()).toBeUndefined();
   });
 
-  it('for the entry beside it after the learner opens a word in 2 columns', () => {
+  it('and the list of a change of the check box keeps its turn when the list before it goes away', () => {
     show(60, { entryId: null, how: 'link' });
+    const first = app!;
+    const old = main.otSaved;
+    show(60, { entryId: null, how: 'link' });
+    expect(main.otSaved).not.toBe(old);
+    void unmount(first);
+    flushSync();
     main.scrollTop = 500;
-    // The page adds the history entry of the word. The scroll memory gives it the position.
-    onopen.mockImplementation(() => history.pushState({ otScroll: 500 }, ''));
-    row('c000').addEventListener('click', (event) => event.preventDefault());
-    row('c000').click();
-    expect(saved()).toBeUndefined();
-    vi.advanceTimersByTime(200);
+    main.otSaved!();
     expect(saved()).toEqual({ id: 'b001', top: 60 });
+    expect(main.otPlace!()).toBe(500);
+    hide();
+    expect(main.otSaved).toBeUndefined();
+  });
+
+  // The real scroll memory of the page shell. The list writes its place in the task that saves
+  // the position, so the 2 are of the same moment: a place is not older than its position.
+  describe('in the task in which the scroll memory saves the position', () => {
+    let stop = () => {};
+    /** The learner scrolls the box. */
+    const scroll = (top: number) => {
+      main.scrollTop = top;
+      main.dispatchEvent(new Event('scroll'));
+    };
+    const position = () => (history.state as { otScroll?: number } | null)?.otScroll;
+
+    beforeEach(() => {
+      stop = keepScroll(main, () => true);
+      show(60, { entryId: null, how: 'link' });
+    });
+
+    afterEach(() => {
+      stop();
+      stop = () => {};
+    });
+
+    it('when a scroll rests', () => {
+      scroll(500);
+      vi.advanceTimersByTime(149);
+      expect(position()).toBeUndefined();
+      expect(saved()).toBeUndefined();
+      vi.advanceTimersByTime(1);
+      expect(position()).toBe(500);
+      expect(saved()).toEqual({ id: 'b001', top: 60 });
+    });
+
+    describe('when the learner leaves before a second scroll rests', () => {
+      beforeEach(() => {
+        scroll(500);
+        vi.advanceTimersByTime(150);
+        scroll(1400);
+        vi.advanceTimersByTime(100);
+        expect(position()).toBe(500);
+        expect(saved()).toEqual({ id: 'b001', top: 60 });
+      });
+
+      it.each([
+        ['at a click', () => document.getElementById('you')!.click()],
+        ['when the page goes away', () => window.dispatchEvent(new Event('pagehide'))],
+      ])('%s', (_name, leave) => {
+        leave();
+        // Row 14 is the first row that is fully in view: 60 px below the top of the view.
+        expect(position()).toBe(1400);
+        expect(saved()).toEqual({ id: 'e002', top: 60 });
+        // A return goes to this part of the list.
+        expect(main.otPlace!()).toBe(1400);
+        // No timer writes later.
+        const state = { ...history.state };
+        vi.advanceTimersByTime(1000);
+        expect(history.state).toEqual(state);
+      });
+
+      it('and the click that opens a word then writes the row of that word', () => {
+        row('f000').addEventListener('click', (event) => event.preventDefault());
+        row('f000').click();
+        // Row 15 is 150 px below the top of the view.
+        expect(position()).toBe(1400);
+        expect(saved()).toEqual({ id: 'f000', top: 150 });
+      });
+
+      it('not after the list went away', () => {
+        hide();
+        document.getElementById('you')!.click();
+        // Only the scroll memory wrote: the position.
+        expect(position()).toBe(1400);
+        expect(saved()).toEqual({ id: 'b001', top: 60 });
+      });
+    });
+
+    it('for the entry beside it after the learner opens a word in 2 columns', () => {
+      scroll(500);
+      vi.advanceTimersByTime(150);
+      // The page adds the history entry of the word.
+      onopen.mockImplementation(() => history.pushState(null, ''));
+      row('c000').addEventListener('click', (event) => event.preventDefault());
+      row('c000').click();
+      expect(history.state).toBeNull();
+      // The scroll memory gives the new entry its first position, and the list gives it its place.
+      vi.advanceTimersByTime(149);
+      expect(history.state).toBeNull();
+      vi.advanceTimersByTime(1);
+      expect(position()).toBe(500);
+      expect(saved()).toEqual({ id: 'b001', top: 60 });
+    });
   });
 });
 

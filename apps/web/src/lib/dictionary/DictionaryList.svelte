@@ -297,7 +297,14 @@
     onopen(id);
   }
 
-  /** "Back" puts the focus on the row that opened the entry, or else on the title. */
+  /**
+   * The focus after "Back" and "Forward" to the landing page. This function is the only code that
+   * gives it (spec sections 11.3, rule 10, and 16.5, rule 3). It runs one time for each such move,
+   * after the words loaded.
+   * - The results: the row that opened the entry gets the focus, or else the title.
+   * - The word list: the list says which control gets it (`focusPlace` of WordList.svelte). That is
+   *   the row of its place, not the row that opened the entry.
+   */
   async function focusOpened(id: string | undefined) {
     const before = document.activeElement;
     await loading;
@@ -307,10 +314,10 @@
     const link = id
       ? below?.querySelector<HTMLElement>(`[data-focus="row-${CSS.escape(id)}"]`)
       : null;
-    if (link) link.focus();
-    else if (document.activeElement !== field) {
-      document.getElementById('dictionary-title')?.focus();
-    }
+    // The word list is in the page: the row that opened the entry does not count.
+    if (listed && listModule) listModule.focusPlace();
+    else if (link) link.focus();
+    else if (document.activeElement !== field) focusTitle();
   }
 
   // Each visit of the search page shows what its history entry has. So does the first one of an
