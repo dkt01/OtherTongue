@@ -575,6 +575,7 @@ describe('apply keeps a worktree', { concurrency: 4 }, () => {
   });
 });
 
+// Both runs of a test use one process, so a lock of a run names the process of the test.
 describe('two cleanups at one time', { concurrency: 4 }, () => {
   const lockFile = (world) => join(world.root, '_queue', 'remove-ab1.lock');
   const held = (world, startTime = 'then') =>
@@ -598,7 +599,7 @@ describe('two cleanups at one time', { concurrency: 4 }, () => {
     const { world, start } = fixture();
     held(world);
     // The other cleanup: it removes the worktree and frees its lock. The question about its
-    // process comes only while this one waits, so this needs no timer.
+    // process comes only while this one waits, so the test sets no timer. The run waits one retry.
     let removed = false;
     const ask = (pid) => {
       if (pid !== process.pid && !removed) {
@@ -621,17 +622,31 @@ describe('two cleanups at one time', { concurrency: 4 }, () => {
     held(world);
     const item = only((await start({ processStart, lockWaitMs: 0 })).results);
     assert.equal(item.status, 'kept', JSON.stringify(item));
-    assert.match(item.reason, /another cleanup still works on it/);
+    assert.match(item.reason, /another cleanup still works on it \(.*remove-ab1\.lock blocked/);
     assert.ok(existsSync(world.tree));
     assert.ok(existsSync(lockFile(world)), 'the lock of the other one stays');
   });
 
   test('replace the lock of a process that is gone', async () => {
     const { world, start } = fixture();
-    held(world, 'before');
-    const item = only((await start({ processStart })).results);
+    held(world);
+    const gone = (pid) => (pid === process.pid ? 'self' : null);
+    const item = only((await start({ processStart: gone })).results);
     assert.equal(item.status, 'removed', item.reason);
     assert.ok(!existsSync(lockFile(world)));
+  });
+
+  test('report the removal if the lock cannot be freed', async () => {
+    const { world, start } = fixture();
+    // A folder in the place of the lock: the removal of a file fails on it.
+    world.on = (cmd, args) => {
+      if (cmd !== 'git' || !args.includes('remove')) return;
+      rmSync(lockFile(world));
+      mkdirSync(lockFile(world));
+    };
+    const item = only((await start({ processStart })).results);
+    assert.equal(item.status, 'removed', item.reason);
+    assert.ok(existsSync(lockFile(world)), 'the lock was not freed');
   });
 });
 

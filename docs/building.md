@@ -2595,8 +2595,8 @@ node scripts/cleanup-apply.mjs --help       # the options and exit codes
 - Only one run at a time works on a worktree, for example the queue runner and
   `/cleanup`. It holds `<factory root>/_queue/remove-<folder>.lock`. A second
   run waits up to 15 minutes, and then keeps the worktree. If the first run
-  removed the worktree, the second run reports it as `removed`. A lock of a
-  process that is gone is replaced.
+  removed the worktree, the second run reports it as `removed`. The second run
+  replaces a lock whose process is gone.
 - It removes no branch, container or image, and closes no bead.
 - A Codex `app-server` daemon is not a session, as in the plan.
 - Each action goes to `<factory root>/_queue/queue.log`.
