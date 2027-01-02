@@ -2134,6 +2134,7 @@ To add a test, put a `*.sr.ts` file in `apps/web/screenreader/nvda/`:
 - To record what NVDA says for each step, and not only the first, set `test.use({ nvdaStartOptions: { capture: true } })`.
 - To start signed in, set `test.use({ storageState: signedIn(origin) })` from `e2e/lib/signed-in.ts`.
 - To give the app a course, open the home page first with `openHome` from `e2e/lib/course.ts`, as `culture.sr.ts` does. That test reads the list of culture notes and a culture note, with the test festivals of `e2e/lib/festival-data.ts`.
+- `learn-script.sr.ts` tests Learn and Script: the next-lesson card, a press on a word tile, the focus after a lesson and the "Today" card. The same steps for TalkBack are manual ([checklist, section 5](screen-reader-checklist.md#next-lesson-card-word-tile-and-focus-after-a-lesson)). The CI job has a limit of 30 minutes.
 
 ### TalkBack
 
