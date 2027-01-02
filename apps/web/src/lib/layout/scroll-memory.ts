@@ -85,7 +85,7 @@ export type PlaceBox = HTMLElement & {
   /** `layout` is true for the goal of a new layout (rule 10). */
   otPlace?: (layout?: boolean) => number | undefined;
   otSaved?: () => void;
-  /** The page calls it when the layout changed (rule 10). This module puts it on the box. */
+  /** A part of the page calls it when the layout changed (rule 10). This module puts it here. */
   otLayout?: () => void;
 };
 
