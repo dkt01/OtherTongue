@@ -128,3 +128,4 @@ A segmented control changes the view of one page: "Words" and "Culture notes" in
 1. A link in a text is `--s-color-accent-text` with an underline, 0.2 em below the text.
 2. A link that is alone in a row has a smallest height of `--c-size-target`.
 3. A row that opens a page (a dictionary result, a word of a culture note) is one link. It has the chevron icon at its end.
+4. A link with the button look follows [Button](#button), not rules 1 and 2. With forced colors it is a system link ([Use without an account](../patterns/guest-mode.md#rules-for-each-part), rule 5).

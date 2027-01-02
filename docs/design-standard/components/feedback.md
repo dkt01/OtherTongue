@@ -197,6 +197,14 @@ The sync state in Settings.
 
 The short form of the state is the second line of the place "You", for example "Synced" or "Offline" ([Place bar and rail](navigation.md#place-bar-and-rail), rule 2).
 
+### Device panel
+
+A person with no account has no sync state. The device panel is in the place of the sync panel ([Use without an account](../patterns/guest-mode.md#the-sign-that-the-progress-is-on-this-device-only)).
+
+1. Fill `--s-color-surface`, an edge of `--c-shape-line` in `--s-color-line`, `--c-shape-radius-small`. It has no color of a state, because it shows no state that can change.
+2. The info icon in `--s-color-accent-text`, then a text in bold and a second text. On "You", 2 links are below the texts: "Sign in" and "Create an account". They have the look of a second [button](actions.md#button), and their row wraps. Settings shows no links in the panel.
+3. It is not a live region. The texts are in [Words](../words.md#the-progress-on-this-device).
+
 ## Sheet and side panel
 
 An overlay for a short task that belongs to the page below: "Report a problem", "Your languages", ["Go to a letter"](content.md#sheet-go-to-a-letter). ["What's new"](#whats-new) also has this form.

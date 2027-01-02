@@ -16,10 +16,10 @@ Rules:
 1. **A language has 3 or 4 places.** Learn, Dictionary and You are in each language. The language skin says if the Script place is there, and gives its name ("Script", "Writing"). A language with no new script has 3 places.
 2. A place label is 1 word. The bar passes the check at 320 px with a label that is 40% longer ([Words](words.md#text-budgets)).
 3. The current place has `aria-current="page"`. Its look is a fill of `--s-color-accent` with text of `--s-color-on-accent`.
-4. The sync state is the second line of the label "You", for example "Synced" or "Offline". It is the same words as in Settings. [Place bar and rail](components/navigation.md#place-bar-and-rail), rule 2, gives the 2 states that have an icon.
+4. The sync state is the second line of the label "You", for example "Synced" or "Offline". It is the same words as in Settings. [Place bar and rail](components/navigation.md#place-bar-and-rail), rule 2, gives the 2 states that have an icon. For a person with no account, the line is "This device".
 5. "Help" is a button at the top of each main page. "Settings" is in the place "You".
 6. The review portal is not a place. The way in is "You", then Settings, then "Review queue". It shows only for a reviewer.
-7. A lesson, a review, a sign-in page and the review portal have no place navigation.
+7. A lesson, a review, a sign-in page and the review portal have no place navigation. The first page, the question about guest progress and its result page have none also ([Use without an account](patterns/guest-mode.md)).
 8. A new part of the app does not add a fifth place. It is a view in a place (a segmented control), a card on a page, or a page below "You". A fifth place is a change of the standard.
 
 ## Navigation on a phone and on desktop
@@ -52,16 +52,17 @@ The sheet is in [Components](components/navigation.md#sheet-your-languages). A t
 | Detail | Dictionary entry, culture note, a done lesson, Settings | Top bar on a dictionary entry, a culture note and Settings. The top bar of a done lesson is an open decision (rule 5). A way back as the first item of `main`. Title. Helper switches. Sections. "Report a problem" | Place navigation |
 | Task | Lesson start, lesson step, quiz, review item | Header: close button, progress, step count. Draft banner. Task. Content. Helper switches. "Report a problem". Action bar | No place navigation. No decoration. One task |
 | End | Lesson end, review end | Draft banner. The lesson-end drawing. Title. Gains. Table of words. "Report a problem". Actions | The drawing of the skin. The buttons are there from the start |
-| Form | Sign in, create account | A panel in the main color with the greeting. The form | No decoration. Each error has text. The fields obey [Sign-in fields](components/input.md#sign-in-fields) |
+| Form | Sign in, create account, [the first page](patterns/guest-mode.md#the-first-page) | A panel in the main color with the greeting. The form | No decoration. Each error has text. The fields obey [Sign-in fields](components/input.md#sign-in-fields) |
 | Overlay | "Report a problem", "Your languages", ["What's new"](components/feedback.md#whats-new), ["Go to a letter"](components/content.md#sheet-go-to-a-letter) | Bar with title and close button. Body. Actions | A sheet at the bottom on a phone. A side panel of `--c-layout-width-sheet` on desktop |
-| State | Loading, load error | Title. A text. One action | Place navigation stays |
+| State | Loading, load error, [a page that needs an account](patterns/guest-mode.md#a-page-that-needs-an-account) | Title. A text. One action | Place navigation stays |
+| Question | [The question about guest progress](patterns/guest-mode.md#the-question-about-the-progress), [its result page](patterns/guest-mode.md#the-result-page) | A row with the logo tile and the app name. Title. Content. Actions. "Report a problem" | No place navigation. No decoration |
 | Portal | Review portal of the native speaker | Top bar with the logo tile, "Review" and "Back to lessons". The page | No place navigation. No decoration. Targets of `--c-size-target-portal` |
 
 Rules for each template:
 
 1. Each page has one `main` landmark, one `h1` and a unique page title.
 2. The helper switches are on the pages where the learner studies or answers: Learn, Script, the lesson start, a done lesson, each lesson step with its result, the review item, the dictionary entry and a culture note. One question about the dictionary entry is open: [D26](changing-the-standard.md#open-decisions).
-3. "Report a problem" is the last item of each signed-in page. On a lesson step and on the lesson end, it is the last item of the part that scrolls, above the action bar. No pinned bar covers it.
+3. "Report a problem" is the last item of each signed-in page. For a person with no account, [a quiet note](patterns/guest-mode.md#the-text-in-place-of-report-a-problem) is in its place. On a lesson step and on the lesson end, it is the last item of the part that scrolls, above the action bar. No pinned bar covers it.
 4. The DOM order is the visual order. There are 3 exceptions. The first 2 are text that takes no focus, so they do not change the focus order. The third is a control. The first is the tags of a [dictionary result](components/content.md#dictionary-result): they show in line 1, and they are after the meaning in the markup (its rule 4). The second is the message after the field of a [typed answer](components/input.md#typed-answer) on a step with the on-screen keys. In a narrow form, the message shows above the hint of the switch of the on-screen keys. In the markup, it is after that hint (its rule 5). The third is the button "Done" of a tracing step. In the markup, "Done" is before "Back", and "Back" shows to the left of "Done". Thus the keyboard reaches "Done" first ([lessons spec](../specs/lessons.md), section 11, rule 4).
 5. On a phone also, Settings, a dictionary entry and a culture note have the top bar with the logo tile. The human decided this on 2026-12-28 (bead OtherTongue-cdta.105: "Tile with badge"). The question to the human did not name a done lesson, and this rule does not decide the top bar of that page. The top bar of a done lesson is an open decision: [D27](changing-the-standard.md#open-decisions).
 
@@ -171,7 +172,7 @@ Rules:
 
 | Part | What a later design bead must add |
 | --- | --- |
-| The page "You" | The page itself. What is known: it holds the way to Settings ("Back to You" returns), and the sync state is in the label of the place |
+| The page "You" | The page itself. What is known: it holds the way to Settings ("Back to You" returns), and the sync state is in the label of the place. [Use without an account](patterns/guest-mode.md#the-sign-that-the-progress-is-on-this-device-only) gives the parts for a person with no account |
 | The leave dialog of a lesson | The dialog and its texts. It takes [the Overlay template](#page-templates) |
 | The sound check, the install prompt, account recovery | The pages. They take the Form template or the State template |
 | Step types: listening, matching, tracing | The task area of each type. The header and the action bar do not change |

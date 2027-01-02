@@ -67,6 +67,10 @@ Use each term for one thing only. Do not use a second word for the same thing. T
 | days practiced | The day count of stage 2: the count of the days with practice. A missed day does not change it. It is not the streak, which is a different count with the term "in a row" ([the streak](#the-streak)) | streak, in a row |
 | in a row | The streak: the count of the practice days in a row, up to today. The words follow the number, and the number follows the days practiced: "12 days practiced", then "5 in a row". A sentence that explains the count says "the days in a row" | streak, day streak, Day 1, consecutive days, chain |
 | sign in, sign out, create an account | The account actions | log in, log out, register, sign up |
+| without an account | The use of the app by a person who has no account. The documents say "guest", and the app never shows that word ([texts](#texts-of-guest-mode)) | guest, anonymous, local mode |
+| This device | The device that the person uses now. The second line of "You" of a person with no account has this name. The [Settings group](components/content.md#settings-group) for the settings of the device has it too | Local, offline (for this) |
+| add, discard | The 2 answers of the question about progress that is not in an account | merge, import, keep, remove |
+| Delete my progress | The action that removes the progress of a person with no account | Reset, Clear, Erase |
 
 In the row of the lesson states, do not write "Finished" for a done lesson. The term "Started, not finished" keeps its word "finished".
 
@@ -230,6 +234,136 @@ These are the fixed texts of the [dictionary word list](components/content.md#di
 7. No text says that the list leaves out a word. The list does not have the 9 Telugu digits, and the counts do not count them (dictionary spec, section 16.1).
 8. "Loading the dictionary…" is the loading text that the Dictionary has today, and it does not change. The spec gives the same words in the table of its section 16.4.
 
+## Texts of guest mode
+
+These texts are exact. A curly apostrophe and curly quotation marks are part of them. **ravi** is the username of the account, in bold. The rules are in [Use without an account](patterns/guest-mode.md). The build writes no other text for these parts.
+
+### Page titles
+
+| Page | Title |
+| --- | --- |
+| The first page | "Start - Other Tongue" |
+| The question | "Progress on this device - Other Tongue" |
+| The result page | "Progress added - Other Tongue" or "Progress discarded - Other Tongue" |
+| A page that needs an account | "This page needs an account - Other Tongue" |
+
+The first page has the `h1` "Welcome". Its page title is not "Welcome", because the welcome page of the tour has that title.
+
+### The first page
+
+| Place | Text |
+| --- | --- |
+| Title | "Welcome" |
+| Statement for adults | "Other Tongue is for adults (18 or older)." |
+| Before the choices | "Choose how to start." |
+| First choice, and its hint | "Start without an account". "You need no invite code. Your progress is saved on this device only." |
+| Second choice, and its hint | "Sign in". "For a person who has an account." |
+| Third choice, and its hint | "Create an account". "You need an invite code." |
+| Link to the privacy note | "Your data in Alpha 1 (privacy note)" |
+| Storage message | "The app could not save on this device, so it did not start. Free some space on the device, or use a window that is not private. Then try again." |
+| Way back of the other account forms, with no guest (as today) | "Back to sign in" |
+
+### The progress on this device
+
+| Place | Text |
+| --- | --- |
+| Second line of "You" | "This device" |
+| Page "You", first text | "You use the app without an account." |
+| Heading of the group | "On this device" |
+| Device panel, in bold | "Your progress is saved on this device only." |
+| Device panel, second text | "No copy is on our server. An account syncs your progress to our server and to your other devices." |
+| Rows of Settings, and their hints | "Sign in": "For a person who has an account." "Create an account": "You need an invite code." |
+| In place of "Report a problem" | "“Report a problem” needs an account." |
+
+### The question
+
+| Place | Text |
+| --- | --- |
+| While the app reads the guest log (as today) | "Loading…" |
+| Title | "Progress on this device" |
+| First text | "You are signed in as **ravi**." |
+| Second text | "This device has progress that is not in an account. It can be yours, or it can be from another person who used this device." |
+| Counts | "3 lessons done", "14 items in review", "Last practice: December 29". A count of 1 has the singular: "1 lesson done", "1 item in review" |
+| Question | "What do you want to do with this progress?" |
+| Answer "add" | "Add it to this account". "The app copies this progress into the account **ravi** and sends it to our server. For a setting, such as your daily goal, the latest choice counts." |
+| "Add" with no network, also | "You are offline. The app sends it when you are online again." |
+| Answer "discard" | "Discard it". "The app deletes this progress from this device. Nothing goes to our server. You cannot undo this." |
+| Link to the privacy note | "Your data in Alpha 1 (privacy note)" |
+| Answer "discard" after a failed copy | "Discard it". "The app deletes this progress from this device. You cannot undo this." |
+| A next question: the line below the title | "This is different progress. This device had more than one set of progress that was not in an account." |
+| Hint above "Continue" | "Nothing changes before you press “Continue”." |
+| Button | "Continue" |
+| No answer selected | "Choose an answer." |
+| Busy | "Adding…", "Discarding…", "Signing out…" |
+| Hint of "Sign out" | "Wrong account? If you sign out, the app removes the data of **ravi** from this device. The progress that is not in an account stays here." |
+| Button | "Sign out" |
+| Sending, before the sign-out | "Sending your Review answers…" |
+| After the sign-out: the line below the title of the page | "You are signed out. The progress from the question is still on this device." |
+| Failed copy | "**The app could not add the progress.** The progress is still on this device. Free some space on this device, then try again. Or discard the progress." |
+| Failed discard | "**The app could not discard the progress.** The progress is still on this device. Try again." |
+| Failed sign-out | "**The app could not sign you out.** You are still signed in as **ravi**. The progress is still on this device. Try again." |
+
+The failed copy does not say that the account did not change. In 2 rare cases, the account can already have the progress ([guest mode spec](../specs/guest-mode.md#3-the-move), "Known limit"). Thus the texts of "Discard" after a failed copy also do not say what the account or our server has.
+
+The sign-out question of the app keeps its texts. This version changes none of them.
+
+### The result page
+
+| Place | Text |
+| --- | --- |
+| Title after "Add" | "Progress added" |
+| Text after "Add" | "It is now in the account **ravi**. It syncs to our server and to your other devices." |
+| Text after "Add", with no network | "It is now in the account **ravi**. You are offline. The app sends it to our server when you are online again." |
+| Title after "Discard" | "Progress discarded" |
+| Text after "Discard" | "The app deleted it from this device. The account **ravi** did not change." |
+| Text after "Discard" of a failed copy | "The app deleted it from this device." |
+| Button | "Continue" |
+
+### A page that needs an account
+
+| Place | Text |
+| --- | --- |
+| Title | "This page needs an account" |
+| Text | "“Email address” is a page for a person with an account. You use the app without an account." The name in quotation marks is the page: "Email address", "Recovery codes" or "Review queue" |
+| Action | "Sign in" |
+| Way back | "Back to Settings" |
+
+### Delete my progress
+
+| Place | Text |
+| --- | --- |
+| Row, and its button | "Delete my progress" |
+| Hint of the row | "Removes your progress and your learning settings from this device. You cannot undo this. Until you delete it, each person who opens the app on this device continues with your progress." |
+| Sheet title | "Delete your progress?" |
+| First text | "The app deletes your progress and your learning settings from this device, for example your daily goal. No copy is on our server, so you cannot undo this." |
+| Second text | "Your colors, your keyboard choice and the downloaded lessons and their sound stay on this device. After the delete, the app shows its first page." |
+| Buttons | "Cancel", "Delete my progress" |
+| Busy | "Deleting…" |
+| Failed delete | "The app could not delete your progress. Try again." |
+| Result line of the first page | "Your progress is deleted from this device." |
+
+The learning settings are the settings that the app saves with the progress, for example the daily goal. "Content pack" is a word of the documents. The app never shows it, because it is jargon ([Voice](#voice), rule 12).
+
+### Install texts for a guest
+
+A guest sees no sync box and no "Sign in to Other Tongue first" note in the install steps. The other texts of the install card, box and row do not change, except as the table says.
+
+| Place | Text |
+| --- | --- |
+| With an install button: the first text of the card in Help, and of the box at a lesson end | "Installing helps this device keep your progress. It is not a guarantee: the browser can still delete app data." |
+| Browser menu, Help: the first text of the card | "Installing helps this device keep the data of the installed app. It is not a guarantee: the browser can still delete app data." |
+| iPhone or iPad, Help: the tip box, first | "**The app on the home screen starts empty.** It keeps its own data. Your progress in this browser does not go with it." |
+| iPhone or iPad, Help: after the tip box | "Installing helps this device keep the progress that you make in the app on the home screen. It is not a guarantee: the device can still delete app data." |
+| iPhone or iPad, Help: after the 3 steps, in place of the text of today that tells a person to sign in again there | "Your progress in this browser stays in this browser. This browser and the app on the home screen do not share progress." |
+| iPhone or iPad, Settings, "Not installed": the hint | "The app on the home screen starts empty. Your progress in this browser does not go with it." |
+| Browser menu: after the text about the menu, the tip box (if a test confirms it) | "**In Safari on a Mac, the app in the Dock starts empty.** It keeps its own data. Your progress in Safari does not go with it." |
+| The same tip box, if no test confirms it | "**In Safari on a Mac, the app in the Dock can start empty.** Then your progress in Safari does not go with it." |
+| Browser menu, no item | "If the menu has neither item, keep using Other Tongue here. The app works offline." |
+| Browser menu, in another app (if a test confirms the last 2 sentences) | "Is this page open inside another app, for example a chat app? If so, you can open it in Safari, Chrome or another browser, and install from there. That browser starts empty. Your progress here does not go to it." |
+| The same, if no test confirms it | "Is this page open inside another app, for example a chat app? If so, you can open it in Safari, Chrome or another browser, and install from there. That browser can start empty. Then your progress here is not in it." |
+| Settings, "Installed", the browser did not agree | "The browser did not agree to keep this app’s data, so it can delete it, for example when space is low." |
+| Settings, "Installed", the browser cannot promise | "This browser cannot promise to keep app data." |
+
 ## Text budgets
 
 The interface is in English. A translated interface is not decided: **Open: [D18](changing-the-standard.md#open-decisions).** These rules make the layout ready for it, and for 200% text. The budgets are a proposal of the designer, made from the texts of the mockups.
@@ -237,6 +371,7 @@ The interface is in English. A translated interface is not decided: **Open: [D18
 | Text | Budget | Check |
 | --- | --- | --- |
 | Place label | 1 word, 10 characters or less | The bar at 320 px with a label that is 40% longer |
+| Second line of the place "You" | 13 characters or less. "Update needed" is the longest. The limit of a place label does not apply to it | It can use 2 lines with large text |
 | Helper switch | 1 word | At 360 px with 200% text |
 | Tag | 1 or 2 words | It stays on one line |
 | Main button, second button | 5 words or less | It can use 2 lines. It has no fixed width. 2 exceptions can use more than 2 lines: the label of "Read about …" in the festival notice, and the label of the audio button of a greeting ([Button](components/actions.md#button), rule 3) |
