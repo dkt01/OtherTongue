@@ -2596,7 +2596,11 @@ node scripts/cleanup-apply.mjs --help       # the options and exit codes
   `/cleanup`. It holds `<factory root>/_queue/remove-<folder>.lock`. A second
   run waits up to 15 minutes, and then keeps the worktree. If the first run
   removed the worktree, the second run reports it as `removed`. The second run
-  replaces a lock whose process is gone.
+  replaces a lock whose process is gone. The reason of a kept worktree can name
+  a lock file. If no `cleanup-apply.mjs` process runs, delete that file and run
+  the script again. If a run cannot free its own lock, `queue.log` has the
+  action `free worktree lock`. A later run replaces that lock after the process
+  of the first run ends.
 - It removes no branch, container or image, and closes no bead.
 - A Codex `app-server` daemon is not a session, as in the plan.
 - Each action goes to `<factory root>/_queue/queue.log`.

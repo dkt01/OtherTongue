@@ -624,19 +624,20 @@ describe('two cleanups at one time', { concurrency: 4 }, () => {
     assert.equal(item.status, 'kept', JSON.stringify(item));
     assert.equal(
       item.reason,
-      `another cleanup still works on it (${lockFile(world)}; ` +
-        'delete it only if no cleanup-apply.mjs process runs)',
+      `another cleanup still works on it (${lockFile(world)}). ` +
+        'If no cleanup-apply.mjs process runs, delete that file.',
     );
     assert.ok(existsSync(world.tree));
     assert.ok(existsSync(lockFile(world)), 'the lock of the other one stays');
   });
 
-  test('name another lock error, and no other cleanup', async () => {
+  test('keep the worktree and name the error when the start time is unknown', async () => {
     const { world, start } = fixture();
     const unknown = () => undefined;
     const item = only((await start({ processStart: unknown, lockWaitMs: 0 })).results);
     assert.equal(item.status, 'kept', JSON.stringify(item));
-    assert.equal(item.reason, 'cannot read the start time of this process');
+    const error = 'cannot read the start time of this process';
+    assert.equal(item.reason, `cleanup cannot lock this worktree (${error})`);
     assert.ok(existsSync(world.tree));
   });
 
@@ -659,7 +660,7 @@ describe('two cleanups at one time', { concurrency: 4 }, () => {
     };
     const item = only((await start({ processStart })).results);
     assert.equal(item.status, 'removed', item.reason);
-    assert.ok(existsSync(lockFile(world)), 'the failed release leaves the path');
+    assert.ok(existsSync(lockFile(world)), 'the lock file stays after the failed release');
     assert.ok(logged.some((entry) => entry.action === 'free worktree lock'));
   });
 });

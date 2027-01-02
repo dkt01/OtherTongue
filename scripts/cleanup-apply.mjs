@@ -118,9 +118,9 @@ function archiveScratchpad(worktree, factoryRoot, files, now) {
 // ---------------------------------------------------------------------------
 
 /**
- * The runner gives one run of this script 30 minutes (CLEANUP_TIMEOUT_MS in
- * scripts/queue-merge.mjs). This wait is longer than the limit of one removal and shorter than
- * that. A run with more than one worktree can wait for each.
+ * Each blocked worktree can wait 15 minutes. One removal can take 10 minutes. The runner gives
+ * one run 30 minutes (CLEANUP_TIMEOUT_MS in scripts/queue-merge.mjs), so two blocked worktrees
+ * use all of it.
  */
 const LOCK_WAIT_MS = 15 * 60_000;
 const LOCK_RETRY_MS = 2_000;
@@ -144,12 +144,12 @@ async function lockWorktree(factoryRoot, worktree, { waitMs, processStart }) {
     } catch (error) {
       if (!(error instanceof QueueError)) throw error;
       if (Date.now() >= end) {
-        // `blocker` is the file of a lock that is held or left over. Another error has none.
+        // `blocker` is the file of a lock that is held or left over. Other errors have no blocker.
         const { blocker, message } = error;
         const doubt = blocker
-          ? `another cleanup still works on it (${blocker}; ` +
-            'delete it only if no cleanup-apply.mjs process runs)'
-          : message;
+          ? `another cleanup still works on it (${blocker}). ` +
+            'If no cleanup-apply.mjs process runs, delete that file.'
+          : `cleanup cannot lock this worktree (${message})`;
         return { doubt };
       }
     }
@@ -413,7 +413,7 @@ export async function apply({
       try {
         release();
       } catch (error) {
-        // The removal result is kept. A later run replaces this lock, because this process has ended.
+        // The removal result is kept. A later run replaces this lock after this process ends.
         try {
           write({ bead, path, action: 'free worktree lock', result: error.message });
         } catch {

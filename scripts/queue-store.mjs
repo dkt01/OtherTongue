@@ -288,7 +288,7 @@ export function acquireLock(
           `${blocker} blocked this command for ${timeoutMs / 1000} seconds. ` +
             'If no queue.mjs process runs, delete that file.',
         );
-        // A caller whose holder is not queue.mjs writes its own text.
+        // A caller for another kind of lock builds its own message from `blocker`.
         throw Object.assign(error, { blocker });
       }
       sleep(POLL_MS);
