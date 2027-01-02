@@ -441,6 +441,8 @@ The exit code is the one of the tool. To give an option to Playwright, put it af
 
 A command that does not run through the script prints all its output, for example `npm test -w apps/web`. In `package.json`, each gate command except `test:e2e:shard` and `test:e2e:select` gives the script an `npm run` command, so that npm finds the tools. Those 2 give it `node`. A script that exists only for this has a name that ends in `:ungated`. For a new passing-item line, add a pattern to `PASSING` in `scripts/gate.mjs`, with a test.
 
+You can type `node scripts/gate.mjs npm ...` or `node scripts/gate.mjs npx ...` in any shell. On Windows, `npm` and `npx` are `.cmd` files, which Node.js cannot start without a shell. So the script starts their JavaScript file with `node`, and no shell reads the arguments again.
+
 On a pass, `pre-commit` prints one line for each hook. Put `node scripts/gate.mjs` before it only to take a [heavy gate slot](#heavy-gate-slots).
 
 ### Heavy gate slots

@@ -236,7 +236,7 @@ Each status check reads the whole context again. A subagent loses its cache afte
    - The command passed only if the notification shows that it passed. A background subagent writes its final report only after it has the result of each moved command.
 5. When the selected gates have `npm test`, a subagent runs it as these parts, one call for each. The full run took 618 s on 2027-01-01. A split run, here or in rule 6, passes only if every part passes. The wrapper keeps the short [gate output](../../../docs/building.md#gate-output). The 180 s target of rule 4 is for the run of a part without a wait for a heavy gate slot. A slot wait or the load of other sessions can make a call longer. Then rules 4 and 6 apply. Use a tool timeout of 290000 ms for each call. Run the `content-tools` tests as 8 shards: one call for each value of `<i>` from 1 to 8. Run the infra tests (`test:infra`) as 6 shards in the same way, with `<i>` from 1 to 6. The shards divide the list of test files, so each new test file is in one shard.
    ```sh
-   gate='npm exec --offline -- node scripts/gate.mjs npm'
+   gate='node scripts/gate.mjs npm'
    $gate run test:hooks
    $gate test -w apps/web
    $gate test -w packages/lang-te
