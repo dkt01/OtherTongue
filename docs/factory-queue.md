@@ -294,7 +294,11 @@ A session at a usage limit has no documented signal of its own. If it shows `blo
 
 ### Usage
 
-The runner calls the script of bead OtherTongue-cce6.2. For Claude, it uses the percentage and the reset time of the 5-hour and the weekly window. The percentage is `unknown` in 3 cases: there is no reading, the script says that the reading is old, or the reset time of the window is past. A new reading comes only from a session that works.
+The runner calls the script of bead OtherTongue-cce6.2. For Claude, it uses the percentage and the reset time of the 5-hour and the weekly window. The percentage is `unknown` in 3 cases: there is no reading, the script says that the reading is old, or the reset time of the window is past. A new reading of the script comes only from a session that works.
+
+**On demand.** A reading is current if it has a percentage and is at most 30 minutes old. If a window has no current reading, the runner runs `claude -p /usage --output-format json --no-session-persistence --safe-mode --tools ""`. This command makes no model call, and the human does nothing. The runner takes the percentage and the reset time from the lines `Current session` and `Current week (all models)` of the result text. It uses one answer for 5 minutes, also a failure. `start` and `list` run the command too.
+
+The format of this text is not documented. A window has no reading from this command if its line does not fit. Then the reading of the script stays, and the table below applies to it. If the output shows a model call, the process does not run the command again.
 
 | Reading | Start |
 |---|---|
@@ -302,9 +306,9 @@ The runner calls the script of bead OtherTongue-cce6.2. For Claude, it uses the 
 | Both windows are below their limits | Permitted |
 | A window is `unknown`, and no other window is at its limit | One session as a **probe**, only if no Claude session is `busy` and no entry is `starting`. While a session is `busy`, start more only after a real reading of both windows. |
 
-The probe rule uses `busy`, not "live": an idle terminal of the human gives no reading, and must not hold the queue. Running sessions continue at a limit.
+The probe rule uses `busy`, not "live": an idle terminal of the human gives no statusline reading, and must not hold the queue. Running sessions continue at a limit.
 
-**Prerequisite.** The human adds the `record` command of the usage script to the statusline command in the user settings. Bead OtherTongue-cce6.2 documents the step in `docs/building.md`. An agent does not do it. Without it, each reading is `unknown`, and the queue starts at most one session at a time while a session works. `start` and `list` show a warning.
+**Statusline step (optional for the queue).** The human can add the `record` command of the usage script to the statusline command in the user settings. [Usage limits](building.md#usage-limits) documents the step. An agent does not do it. With it, a working session gives a reading, and the runner runs `claude -p /usage` less often. With no reading from either source, the queue starts at most one session at a time while a session works. Then `start` and `list` show a warning.
 
 ## 7. What the runner can stop, delete and close
 
@@ -340,7 +344,7 @@ Limits and rules:
 
 | Program | Permitted |
 |---|---|
-| `claude` | `agents --json [--all]`, `logs <id>`, `stop <id>`, and `--bg` with the shared flags |
+| `claude` | `agents --json [--all]`, `logs <id>`, `stop <id>`, `--bg` with the shared flags, and the `-p /usage` command of "Usage" (section 6) |
 | `bd` | `show`, `list`, `ready`, `history --events`, `update --append-notes`, and `close` with a reason and no `--force` |
 | `gh` | `pr list`, `pr view`, `pr checks` |
 | `git` | `status`, `branch --show-current`, `rev-parse`, `for-each-ref`, `merge-base`, `ls-files`, `check-ignore`, `worktree list`, `fetch`, `pull --ff-only` |

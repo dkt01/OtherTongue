@@ -58,6 +58,17 @@ const ALLOWED = {
     exactly('logs', /^[0-9a-f]{8}$/),
     exactly('stop', /^[0-9a-f]{8}$/),
     launch,
+    // No model call: it prints the usage limits (factory-queue.md section 6).
+    exactly(
+      '-p',
+      '/usage',
+      '--output-format',
+      'json',
+      '--no-session-persistence',
+      '--safe-mode',
+      '--tools',
+      '',
+    ),
   ],
   bd: [
     exactly('--readonly', '--sandbox', 'list', '--all', '--limit', '0', '--json'),

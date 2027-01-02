@@ -28,6 +28,7 @@ import {
   takeRunnerLock,
 } from './queue-runner.mjs';
 import { newMemory } from './queue-sessions.mjs';
+import { parseUsage } from './queue-sources.mjs';
 import { printedId, sessionName, usageReason } from './queue-start.mjs';
 import {
   newEntry,
@@ -134,6 +135,9 @@ function fixture(entries, over = {}) {
       const session = world.sessions.find((s) => s.id === args[1]);
       if (session) world.stop(session);
       return ok();
+    }
+    if (program === 'claude' && args[0] === '-p') {
+      return ok(JSON.stringify({ num_turns: 0, total_cost_usd: 0, result: '', ...world.onDemand }));
     }
     if (program === 'claude') return ok(JSON.stringify(world.sessions));
     if (program === 'gh' && args[1] === 'view') {
@@ -441,6 +445,118 @@ test('an unknown usage starts one probe, and none while a Claude session is busy
   q.world.usage = { five_hour: fine(), seven_day: fine() };
   await q.pass();
   assert.equal(q.launches().length, 2);
+});
+
+const usageText = (session, week) =>
+  [
+    'You are currently using your subscription to power your Claude Code usage',
+    '',
+    `Current session: ${session}`,
+    `Current week (all models): ${week}`,
+    'Current week (Fable): 76% used · resets Jan 2, 7am (America/Chicago)',
+  ].join('\n');
+
+test('parseUsage reads the percentage and the reset time of both windows', () => {
+  const now = Date.parse('2026-12-31T20:00:00Z') / 1000;
+  const text = usageText(
+    '10% used · 2h 58m of 5h · resets 5:30pm (America/Chicago)',
+    '88% used · day 7 of 7 · resets Jan 2, 7am (America/Chicago)',
+  );
+  assert.deepEqual(parseUsage(text, now), {
+    five_hour: { used_percentage: 10, resets_at: '2026-12-31T23:30:00.000Z' },
+    seven_day: { used_percentage: 88, resets_at: '2027-01-02T13:00:00.000Z' },
+  });
+  // A time with no date that is past today is a time of tomorrow.
+  assert.equal(
+    parseUsage('Current session: 1% used · resets 1am (UTC)', now).five_hour.resets_at,
+    '2027-01-01T01:00:00.000Z',
+  );
+  // A window with no use has no reset time.
+  assert.deepEqual(parseUsage('Current session: 0% used', now), {
+    five_hour: { used_percentage: 0, resets_at: 'unknown' },
+  });
+});
+
+test('parseUsage leaves out a window whose line changed', () => {
+  const now = Date.parse('2026-12-30T12:00:00Z') / 1000;
+  for (const text of [
+    '',
+    'Session usage: 10%',
+    'Current session: 10% used',
+    'Current session: 10% used · resets in 2 hours',
+    'Current session: 10% used · resets soon (UTC)',
+    'Current session: 10% used · resets 3pm (Not/AZone)',
+    // Further away than the window is long.
+    'Current session: 10% used · resets Jan 9, 3pm (UTC)',
+  ]) {
+    assert.deepEqual(parseUsage(text, now), {}, text);
+  }
+});
+
+const unknownUsage = { used_percentage: 'unknown', reason: 'missing' };
+const asks = (q) => q.calls.filter((c) => c[0] === 'claude' && c[1] === '-p');
+
+test('with no current reading the usage is asked, and sessions start from the answer', async () => {
+  const q = fixture([{ short: 'a' }, { short: 'b' }]);
+  q.world.usage = { five_hour: unknownUsage, seven_day: unknownUsage };
+  q.world.sessions = [foreign(q.primary, { status: 'busy' })];
+  q.world.onDemand = {
+    result: usageText('10% used · resets 3pm (UTC)', '20% used · resets Jan 2, 7am (UTC)'),
+  };
+  await q.pass();
+  await q.pass();
+  assert.equal(q.launches().length, 2);
+  // One answer serves 5 minutes.
+  assert.equal(asks(q).length, 1);
+  q.world.now += 5 * 60_000;
+  await q.pass();
+  assert.equal(asks(q).length, 2);
+});
+
+test('an answer at the limit holds the queue', async () => {
+  const q = fixture([{ short: 'a' }]);
+  q.world.usage = { five_hour: fine({ age_seconds: 1801 }), seven_day: fine() };
+  q.world.onDemand = {
+    result: usageText('85% used · resets 3pm (UTC)', '20% used · resets Jan 2, 7am (UTC)'),
+  };
+  await q.pass();
+  assert.equal(q.launches().length, 0);
+  assert.match(q.entry('a').reason, /5-hour window is at 85%/);
+});
+
+test('a current reading is not asked again', async () => {
+  const q = fixture([{ short: 'a' }]);
+  await q.pass();
+  assert.equal(asks(q).length, 0);
+});
+
+test('a failed or changed usage output leaves the probe rule', async () => {
+  for (const over of [
+    { fail: {}, onDemand: { result: 'a new format' } },
+    { onDemand: { is_error: true } },
+    { onDemand: { num_turns: 1 } },
+  ]) {
+    const q = fixture([{ short: 'a' }], over);
+    q.world.usage = { five_hour: unknownUsage, seven_day: unknownUsage };
+    q.world.sessions = [foreign(q.primary, { status: 'busy' })];
+    await q.pass();
+    assert.match(q.entry('a').reason, /the usage is unknown and a Claude session is busy/);
+    assert.ok(q.logged.some((r) => r.action === 'usage'));
+    q.world.sessions = [foreign(q.primary)];
+    await q.pass();
+    assert.equal(q.launches().length, 1);
+  }
+});
+
+test('usage output that shows a model call is not asked for again', async () => {
+  const q = fixture([{ short: 'a', state: 'failed' }, { short: 'b' }]);
+  q.world.usage = { five_hour: unknownUsage, seven_day: unknownUsage };
+  q.world.sessions = [foreign(q.primary, { status: 'busy' })];
+  q.world.onDemand = { total_cost_usd: 0.1 };
+  await q.pass();
+  q.world.now += 60 * 60_000;
+  await q.pass();
+  assert.equal(asks(q).length, 1);
 });
 
 test('usageReason treats an old reading below the limit as unknown', async () => {
