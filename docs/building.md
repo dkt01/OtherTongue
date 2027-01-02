@@ -2135,12 +2135,15 @@ To remove the rule: `Remove-NetFirewallRule -DisplayName 'OtherTongue NVDA tests
 
 `learn-script.sr.ts` tests Learn and Script: the next-lesson card, a press on a word tile, the focus after a lesson and the "Today" card. The TalkBack steps are manual. See the checklist for [the next-lesson card, word tile and focus](screen-reader-checklist.md#next-lesson-card-word-tile-and-focus-after-a-lesson) and for [the "Today" card](screen-reader-checklist.md#the-today-card-on-desktop). The NVDA job has a limit of 30 minutes.
 
+`word-step.sr.ts` tests "Next word" on a "New words" step ([checklist, row L6](screen-reader-checklist.md#61-start-steps-and-leaving)). Its first test has large text in a small window, so the header and the action bar scroll with the page, and the focus moves to the new word. Its second test is the control: the bars stay in view, and the focus stays on the button. In each test, NVDA must say "Word 2 of 3" and the new word one time, and must not stop its speech after that. The test prints the messages of NVDA for the key before its checks, so the log of the job shows them after a pass and after a failure. The page steps are in `words.ts`. They use no NVDA.
+
 To add a test, put a `*.sr.ts` file in `apps/web/screenreader/nvda/`:
 
 - Import `nvdaTest` from `@guidepup/playwright`.
 - To log what NVDA said after a failure, call `logNvda` from `open.ts` in `test.afterEach`, as `sign-in.sr.ts` does.
 - Open each page with `openWithNvda` from `open.ts`. It logs the window that is in front. If the Search window of Windows is in front, it clicks the tab bar of the browser to close it (`front.ts`).
 - To record what NVDA says for each step, and not only the first, set `test.use({ nvdaStartOptions: { capture: true } })`.
+- Guidepup keeps the text that NVDA speaks for a key, as one string. It does not keep the message that NVDA sends when it stops its speech, so a text that NVDA stopped looks like a text that it said to the end. To get each message of a key in its order, run the key in `record` from `speech.ts`, as `word-step.sr.ts` does. `record` reads the NVDA client of Guidepup, which is a private part. `npm test` runs `speech.test.ts`, which fails if an update of Guidepup changes that part.
 - To start signed in, set `test.use({ storageState: signedIn(origin) })` from `e2e/lib/signed-in.ts`.
 - To give the app a course, open the home page first with `openHome` from `e2e/lib/course.ts`, as `culture.sr.ts` does. That test reads the list of culture notes and a culture note, with the test festivals of `e2e/lib/festival-data.ts`.
 
