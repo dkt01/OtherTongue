@@ -118,8 +118,9 @@ function archiveScratchpad(worktree, factoryRoot, files, now) {
 // ---------------------------------------------------------------------------
 
 /**
- * Longer than the limit of one removal. Shorter than the limit of the runner for one worktree only:
- * each other worktree of a bead can wait this long again.
+ * The runner gives one run of this script 30 minutes (CLEANUP_TIMEOUT_MS in
+ * scripts/queue-merge.mjs). This wait is longer than the limit of one removal and shorter than
+ * that. A run with more than one worktree can wait for each.
  */
 const LOCK_WAIT_MS = 15 * 60_000;
 const LOCK_RETRY_MS = 2_000;
@@ -129,7 +130,7 @@ const LOCK_TRY_MS = 500;
 /**
  * Takes the lock of one worktree, so that the queue runner and /cleanup do not remove it at the
  * same time. Returns `{ release }`, the function that frees it. If it cannot take the lock in the
- * wait time, returns `{ doubt }`, the last error of the lock.
+ * wait time, returns `{ doubt }`, the reason to keep the worktree.
  * It waits with a timer: `acquireLock` blocks the process while it waits.
  */
 async function lockWorktree(factoryRoot, worktree, { waitMs, processStart }) {
@@ -142,7 +143,15 @@ async function lockWorktree(factoryRoot, worktree, { waitMs, processStart }) {
       return { release: acquireLock(path, { processStart, timeoutMs: LOCK_TRY_MS }) };
     } catch (error) {
       if (!(error instanceof QueueError)) throw error;
-      if (Date.now() >= end) return { doubt: error.message };
+      if (Date.now() >= end) {
+        // `blocker` is the file of a lock that is held or left over. Another error has none.
+        const { blocker, message } = error;
+        const doubt = blocker
+          ? `another cleanup still works on it (${blocker}; ` +
+            'delete it only if no cleanup-apply.mjs process runs)'
+          : message;
+        return { doubt };
+      }
     }
     await sleep(LOCK_RETRY_MS);
   }
@@ -393,10 +402,7 @@ export async function apply({
     const { path, branch, bead } = seen;
     const lock = { waitMs: lockWaitMs, processStart };
     const { release, doubt } = await lockWorktree(factoryRoot, path, lock);
-    if (!release) {
-      const reason = `another cleanup still works on it (${doubt})`;
-      return { path, branch, bead, status: 'kept', reason };
-    }
+    if (!release) return { path, branch, bead, status: 'kept', reason: doubt };
     try {
       // The other cleanup can remove the worktree after the first plan.
       if (await isGone(path)) {
@@ -406,8 +412,13 @@ export async function apply({
     } finally {
       try {
         release();
-      } catch {
-        // The result stays. A later run replaces the lock after this process ends.
+      } catch (error) {
+        // The removal result is kept. A later run replaces this lock, because this process has ended.
+        try {
+          write({ bead, path, action: 'free worktree lock', result: error.message });
+        } catch {
+          // A log error must not change the result.
+        }
       }
     }
   };

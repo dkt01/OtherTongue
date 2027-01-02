@@ -284,10 +284,12 @@ export function acquireLock(
       if (now() >= end) {
         const takeover = `${path}.takeover`;
         const blocker = readLock(takeover) === null ? path : takeover;
-        throw new QueueError(
+        const error = new QueueError(
           `${blocker} blocked this command for ${timeoutMs / 1000} seconds. ` +
             'If no queue.mjs process runs, delete that file.',
         );
+        // A caller whose holder is not queue.mjs writes its own text.
+        throw Object.assign(error, { blocker });
       }
       sleep(POLL_MS);
     }
