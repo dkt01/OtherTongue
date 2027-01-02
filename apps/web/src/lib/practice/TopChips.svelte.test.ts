@@ -3,89 +3,43 @@
 // the day counts"; docs/specs/practice-days.md, sections 3, 5 and 8). A real browser checks the
 // layout and the motion (e2e/practice-days.spec.ts).
 import 'fake-indexeddb/auto';
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createEventLog, type EventLog } from '../events/log';
-import type { UserEvent } from '../events/types';
-import { LAST_SUCCESS_KEY } from '../sync/engine';
 import { syncStore } from '../sync/store.svelte';
-import { answers, jan, janDay, lesson, NOW, setting, UTC } from '../../test/practice-fixtures';
+import { answers, jan, janDay, lesson, setting } from '../../test/practice-fixtures';
+import {
+  clear,
+  device,
+  endPage,
+  pageStore,
+  pulled,
+  saw,
+  seenOn,
+  showChips,
+  sixInARow,
+  startPage,
+  stored,
+  twelveDays,
+  words,
+} from '../../test/practice-page.svelte';
 import { noteView } from './bar.svelte';
-import { createPracticeStore, type PracticeStore } from './store.svelte';
-import TopChips from './TopChips.svelte';
+import type { PracticeStore } from './store.svelte';
 
-const page = vi.hoisted(() => ({ store: undefined as unknown, reduced: false }));
+const page = vi.hoisted(() => ({ store: undefined as unknown }));
 vi.mock('./store.svelte', async (original) => ({
   ...(await original<typeof import('./store.svelte')>()),
   getPractice: () => page.store,
 }));
 
-let run = 0;
-let log: EventLog;
 let store: PracticeStore;
-let cleanup = () => {};
 
 beforeEach(() => {
-  run++;
-  log = createEventLog(`chips-${run}`);
-  store = createPracticeStore({
-    userId: () => `chips-${run}`,
-    dataHere: () => false,
-    log: () => log,
-    now: () => NOW,
-    dayOf: UTC,
-    offsetOf: () => 0,
-  });
-  page.store = store;
-  page.reduced = false;
-  vi.stubGlobal('matchMedia', () => ({ matches: page.reduced }));
+  page.store = store = startPage('chips');
 });
 
-afterEach(async () => {
-  cleanup();
-  cleanup = () => {};
-  vi.unstubAllGlobals();
-  await store.saved();
-  await log.close();
-});
+afterEach(endPage);
 
-/** Events that a pull stored, on a device that synced before. */
-async function pulled(events: UserEvent[]) {
-  const db = await log.database();
-  await db.events.bulkPut(events);
-  await db.kv.put({ key: LAST_SUCCESS_KEY, value: '2027-01-01T00:00:00.000Z' });
-}
-
-const seenInBar = async () =>
-  (await (await log.database()).kv.get('streakSeen:bar'))?.value as object | undefined;
-
-/** 7 practice days in December, then 6 to 10 January: 12 days, and 5 in a row. */
-const twelveDays = () => [
-  ...[-20, -18, -16, -14, -12, -10, -8].map((date) => lesson(jan(date))),
-  ...[6, 7, 8, 9, 10].map((date) => lesson(jan(date))),
-];
-
-type Props = { content?: boolean; loads?: boolean; place?: string; waited?: boolean };
-
-function render(props: Props = {}) {
-  const target = document.body.appendChild(document.createElement('header'));
-  const state = $state({ place: 'learn', content: true, loads: false, waited: false, ...props });
-  const app = mount(TopChips, { target, props: state });
-  flushSync();
-  cleanup = () => {
-    void unmount(app);
-    target.remove();
-  };
-  return { target, state };
-}
-
-/** What a screen reader reads: the text with no hidden part. */
-function words(element: Element | null): string | null {
-  if (!element) return null;
-  const copy = element.cloneNode(true) as Element;
-  for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
-  return copy.textContent!.replace(/\s+/g, ' ').trim();
-}
+const seenInBar = () => seenOn('bar');
 
 const day = (target: Element) => target.querySelector('.day');
 const goal = (target: Element) => target.querySelector('.goal');
@@ -102,7 +56,7 @@ describe('the day chip', () => {
   it('has the days practiced and then the streak, as text', async () => {
     await pulled(twelveDays());
     await store.read();
-    const { target } = render();
+    const { target } = showChips();
     expect(words(day(target))).toBe('12 days practiced, 5 in a row');
     // No space is before the comma, and the comma is not in view.
     expect(day(target)!.textContent).toMatch(/practiced,/);
@@ -115,7 +69,7 @@ describe('the day chip', () => {
   it('is not a control, has no name of its own and is in no live region', async () => {
     await pulled([...twelveDays(), ...answers(3, jan(10, 9)), setting(jan(1), { dailyGoal: 10 })]);
     await store.read();
-    const { target } = render();
+    const { target } = showChips();
     expect(target.querySelectorAll('.stat')).toHaveLength(2);
     expect(target.querySelector('a, button, [tabindex], [role], [aria-label], [aria-live]')).toBe(
       null,
@@ -125,13 +79,13 @@ describe('the day chip', () => {
   it('has the singular for 1 day, and "1 in a row" on the first day', async () => {
     await pulled([lesson(jan(10))]);
     await store.read();
-    expect(words(day(render().target))).toBe('1 day practiced, 1 in a row');
+    expect(words(day(showChips().target))).toBe('1 day practiced, 1 in a row');
   });
 
   it('has one fact before the next practice: no zero and no other text (row 5)', async () => {
     await pulled([lesson(jan(7)), lesson(jan(8))]);
     await store.read();
-    const { target } = render();
+    const { target } = showChips();
     expect(words(day(target))).toBe('2 days practiced');
     expect(day(target)!.classList.contains('two')).toBe(false);
     expect(target.textContent).not.toMatch(/row|0/);
@@ -140,7 +94,7 @@ describe('the day chip', () => {
   it('does not show for a new learner, and leaves no empty group (row 1)', async () => {
     await pulled([]);
     await store.read();
-    const { target } = render();
+    const { target } = showChips();
     expect(target.children).toHaveLength(0);
     expect(await seenInBar()).toBeUndefined();
   });
@@ -148,7 +102,7 @@ describe('the day chip', () => {
   it('goes away when the learner turns "Show the day count" off, and the goal stays', async () => {
     await pulled([...twelveDays(), ...answers(3, jan(10, 9)), setting(jan(1), { dailyGoal: 10 })]);
     await store.read();
-    const { target } = render();
+    const { target } = showChips();
     void store.setShowDayCount(false);
     flushSync();
     expect(day(target)).toBeNull();
@@ -166,7 +120,7 @@ describe('the goal chip', () => {
   it('has the answers of today and the goal, with the word "today" (row 77)', async () => {
     await pulled(withGoal(14));
     await store.read();
-    const { target } = render();
+    const { target } = showChips();
     expect(words(goal(target))).toBe('14 of 20 answers today');
     expect(goal(target)!.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true');
   });
@@ -174,7 +128,7 @@ describe('the goal chip', () => {
   it('does not limit the count to the goal (row 78)', async () => {
     await pulled(withGoal(22));
     await store.read();
-    const { target } = render();
+    const { target } = showChips();
     expect(words(goal(target))).toBe('22 of 20 answers today');
     // The ring is full.
     const [fill, full] = target
@@ -187,7 +141,7 @@ describe('the goal chip', () => {
   it('does not show with 0 answers today (row 79)', async () => {
     await pulled(withGoal(0));
     await store.read();
-    const { target } = render();
+    const { target } = showChips();
     expect(goal(target)).toBeNull();
     expect(words(day(target))).toBe('1 day practiced, 1 in a row');
   });
@@ -195,7 +149,7 @@ describe('the goal chip', () => {
   it('does not show with the goal Off, which is the default', async () => {
     await pulled(answers(5, jan(10, 9)));
     await store.read();
-    const { target } = render();
+    const { target } = showChips();
     expect(goal(target)).toBeNull();
     expect(target.querySelectorAll('.stat')).toHaveLength(1);
   });
@@ -203,7 +157,7 @@ describe('the goal chip', () => {
   it('shows at once when the learner turns the goal on, with ready counts', async () => {
     await pulled([lesson(jan(9)), ...answers(14, jan(10, 9))]);
     await store.read();
-    const { target } = render();
+    const { target } = showChips();
     expect(goal(target)).toBeNull();
     void store.setDailyGoal(20);
     flushSync();
@@ -214,7 +168,7 @@ describe('the goal chip', () => {
 describe('a page view with counts that are not ready', () => {
   it('shows no chip, also when the read ends and a setting changes (rows 91 and 92)', async () => {
     await pulled([lesson(jan(9)), ...answers(14, jan(10, 9)), setting(jan(1), { dailyGoal: 10 })]);
-    const { target, state } = render();
+    const { target, state } = showChips();
     expect(target.children).toHaveLength(0);
     // The chips read for the next page view.
     await vi.waitFor(() => expect(store.counts).not.toBeNull());
@@ -233,7 +187,7 @@ describe('a page view with counts that are not ready', () => {
   it('shows no chip while the page has no content, and shows them with the content', async () => {
     await pulled(twelveDays());
     await store.read();
-    const { target, state } = render({ content: false, loads: true });
+    const { target, state } = showChips({ content: false, loads: true });
     expect(target.children).toHaveLength(0);
     state.content = true;
     flushSync();
@@ -244,7 +198,7 @@ describe('a page view with counts that are not ready', () => {
     await pulled(twelveDays());
     await store.read();
     // The page shell waited for this code, and its content is in view now.
-    const { target, state } = render({ waited: true });
+    const { target, state } = showChips({ waited: true });
     expect(target.children).toHaveLength(0);
     expect(await seenInBar()).toBeUndefined();
     state.place = 'you';
@@ -255,7 +209,7 @@ describe('a page view with counts that are not ready', () => {
   it('shows the chips with the content if its code came before the content (row 90)', async () => {
     await pulled(twelveDays());
     await store.read();
-    const { target, state } = render({ waited: true, content: false });
+    const { target, state } = showChips({ waited: true, content: false });
     expect(target.children).toHaveLength(0);
     state.content = true;
     flushSync();
@@ -263,10 +217,9 @@ describe('a page view with counts that are not ready', () => {
   });
 
   it('shows no chip before the first sync ends, and saves nothing (row 96)', async () => {
-    const db = await log.database();
-    await db.events.bulkPut([lesson(jan(10))]);
+    await stored([lesson(jan(10))]);
     await store.read();
-    const { target } = render();
+    const { target } = showChips();
     expect(target.children).toHaveLength(0);
     expect(await seenInBar()).toBeUndefined();
   });
@@ -274,16 +227,13 @@ describe('a page view with counts that are not ready', () => {
 
 describe('the motion of the streak', () => {
   /** The bar showed 5 in a row from 5 January. */
-  const sawFive = async (start = janDay(5)) =>
-    (await log.database()).kv.put({ key: 'streakSeen:bar', value: { count: 5, start } });
-
-  const sixInARow = () => [5, 6, 7, 8, 9, 10].map((date) => lesson(jan(date)));
+  const sawFive = (start?: number) => saw('bar', 5, start);
 
   it('shows the old number of a rise only while it moves, hidden from a screen reader (row 87)', async () => {
     await pulled(sixInARow());
     await sawFive();
     await store.read();
-    const { target } = render();
+    const { target } = showChips();
     const old = target.querySelector('.old')!;
     expect(old.textContent).toBe('5');
     expect(old.getAttribute('aria-hidden')).toBe('true');
@@ -303,11 +253,11 @@ describe('the motion of the streak', () => {
   });
 
   it('with reduced motion, never has the old number in the markup (row 88)', async () => {
-    page.reduced = true;
+    device.reduced = true;
     await pulled(sixInARow());
     await sawFive();
     await store.read();
-    const { target } = render();
+    const { target } = showChips();
     expect(target.querySelector('.old, .new, .box')).toBeNull();
     expect(target.textContent).not.toContain('5');
     expect(words(day(target))).toBe('6 days practiced, 6 in a row');
@@ -321,7 +271,7 @@ describe('the motion of the streak', () => {
     await pulled([3, 4, 5, 6, 7, 10].map((date) => lesson(jan(date))));
     await sawFive(janDay(3));
     await store.read();
-    const { target } = render();
+    const { target } = showChips();
     expect(day(target)!.classList.contains('enter')).toBe(true);
     expect(target.querySelector('.old')).toBeNull();
     expect(target.querySelector('.new')!.textContent).toBe('1');
@@ -335,9 +285,9 @@ describe('the motion of the streak', () => {
     await pulled(sixInARow());
     await sawFive();
     await store.read();
-    render();
-    cleanup();
-    const { target } = render();
+    showChips();
+    clear();
+    const { target } = showChips();
     expect(target.querySelector('.old, .box')).toBeNull();
     expect(day(target)!.classList.contains('rise')).toBe(false);
     expect(words(day(target))).toBe('6 days practiced, 6 in a row');
@@ -346,7 +296,7 @@ describe('the motion of the streak', () => {
   it('shows a count that a sync changes in view with no motion (rows 11 and 61)', async () => {
     await pulled([8, 9, 10].map((date) => lesson(jan(date))));
     await store.read();
-    const { target } = render();
+    const { target } = showChips();
     endMotion(target);
     expect(words(day(target))).toBe('3 days practiced, 3 in a row');
 
@@ -364,7 +314,7 @@ describe('the motion of the streak', () => {
     await pulled(sixInARow());
     await sawFive();
     await store.read();
-    const { target, state } = render();
+    const { target, state } = showChips();
     // The top bar of Learn has the day chip, so the note is due. The chip waits for the note.
     expect(noteView).toEqual({ due: true, entered: false });
     expect(day(target)!.classList.contains('fresh')).toBe(false);
@@ -389,7 +339,7 @@ describe('the note "New: days practiced"', () => {
     await pulled(twelveDays());
     await store.read();
     // The code of the chips came after the content of Learn.
-    const { target, state } = render({ waited: true, loads: true });
+    const { target, state } = showChips({ waited: true, loads: true });
     expect(target.children).toHaveLength(0);
     expect(noteView.due).toBe(false);
     state.place = 'script';
@@ -401,7 +351,7 @@ describe('the note "New: days practiced"', () => {
   it('is not due on another main page, and for a learner who saw it', async () => {
     await pulled(twelveDays());
     await store.read();
-    const { state } = render({ place: 'dictionary' });
+    const { state } = showChips({ place: 'dictionary' });
     expect(noteView.due).toBe(false);
     await store.noteShown();
     state.place = 'learn';
@@ -412,9 +362,9 @@ describe('the note "New: days practiced"', () => {
   it('goes away with the top bar', async () => {
     await pulled(twelveDays());
     await store.read();
-    render();
+    showChips();
     expect(noteView.due).toBe(true);
-    cleanup();
+    clear();
     expect(noteView.due).toBe(false);
   });
 });
@@ -422,18 +372,10 @@ describe('the note "New: days practiced"', () => {
 describe('a return into view', () => {
   it('reads when the local day changed, and the goal chip of the day before goes away (row 30)', async () => {
     let now = jan(9, 23, 50);
-    store = createPracticeStore({
-      userId: () => `chips-${run}`,
-      dataHere: () => false,
-      log: () => log,
-      now: () => now,
-      dayOf: UTC,
-      offsetOf: () => 0,
-    });
-    page.store = store;
+    page.store = store = pageStore(() => now);
     await pulled([...answers(14, jan(9, 20)), setting(jan(1), { dailyGoal: 20 })]);
     await store.read();
-    const { target } = render();
+    const { target } = showChips();
     expect(words(goal(target))).toBe('14 of 20 answers today');
 
     // Midnight passes, and nothing occurs: the page keeps its counts (row 31).

@@ -923,10 +923,14 @@ test.describe('on Learn, with a note that is due and no code of the chips', () =
 
 // --- Motion ----------------------------------------------------------------------------------
 
-/** The motions of the chips: the numbers, the words, the flower, the chip and the note. */
+/**
+ * The motions of the chips: the numbers, the words, the flower, the chip and the note. A number of
+ * the top bar has the class `bar`, and a number of the "Today" card has the class `card`
+ * (StreakNumber.svelte).
+ */
 const ofChips = (motions: Motion[]) =>
   motions.filter(({ on }) =>
-    /^(span\.(new|old|words|sep)|svg\.small-flower|p\.(stat|day-note))/.test(on),
+    /^(span\.(new|old)\.bar|span\.(words|sep)|svg\.small-flower|p\.(stat|day-note))/.test(on),
   );
 
 /** Records each old number that is in the markup of the top bar or of the card, at any time. */
@@ -935,7 +939,7 @@ const watchOldNumbers = (page: Page) =>
     const seen: string[] = [];
     (window as unknown as { otOld: string[] }).otOld = seen;
     new MutationObserver(() => {
-      for (const old of document.querySelectorAll('header.topbar .old, main .today .out'))
+      for (const old of document.querySelectorAll('header.topbar .old, main .today .old'))
         seen.push(old.textContent!);
     }).observe(document, { subtree: true, childList: true });
   });
@@ -1465,7 +1469,7 @@ const goodToKnow = (page: Page) => page.getByRole('heading', { name: 'Good to kn
 
 /** The motions of the card: the numbers, the words and the flower. */
 const ofCard = (motions: Motion[]) =>
-  motions.filter(({ on }) => /^(span\.(in|out|tail)|svg\.day-flower)/.test(on));
+  motions.filter(({ on }) => /^(span\.(new|old)\.card|span\.tail|svg\.day-flower)/.test(on));
 /** The tag and the first class of each part that moved, in the order of the alphabet. */
 const parts = (motions: Motion[]) =>
   motions.map(({ on }) => on.split('.').slice(0, 2).join('.')).sort();
@@ -1801,11 +1805,11 @@ test.describe('the "Today" card and the motion of the streak', () => {
     await start(page, SIX_IN_A_ROW, BOTH_SAW_FIVE);
 
     // The first paint: the 5 is in the box, and the 6 is not in view. The words are in view.
-    const old = dayRow(page).locator('.out');
+    const old = dayRow(page).locator('.old');
     await expect(old).toHaveText('5');
     await expect(old).toHaveAttribute('aria-hidden', 'true');
-    await expect(dayRow(page).locator('.in')).toHaveText('6');
-    await expect(dayRow(page).locator('.in')).toHaveCSS('opacity', '0');
+    await expect(dayRow(page).locator('.new')).toHaveText('6');
+    await expect(dayRow(page).locator('.new')).toHaveCSS('opacity', '0');
     await expect(dayRow(page).locator('.tail')).toHaveCSS('opacity', '1');
     // The text for a screen reader has only the new count, from the first paint.
     await expectWords(dayRow(page), '6 days practiced, 6 in a row');
@@ -1816,17 +1820,17 @@ test.describe('the "Today" card and the motion of the streak', () => {
 
     const motions = ofCard(await takeMotions(page));
     const by = (start: string) => motions.find(({ on }) => on.startsWith(start))!;
-    expect(parts(motions)).toEqual(['span.in', 'span.out']);
-    expect(by('span.out')).toMatchObject({ name: 'to', props: 'opacity transform', duration: 160 });
-    expect(by('span.in')).toMatchObject({
+    expect(parts(motions)).toEqual(['span.new', 'span.old']);
+    expect(by('span.old')).toMatchObject({ name: 'to', props: 'opacity transform', duration: 160 });
+    expect(by('span.new')).toMatchObject({
       name: 'from',
       props: 'opacity transform',
       duration: 280,
     });
     // The motion starts 5 units after the start of the page view. The new number starts 2 units
     // after the old one, and all ends 0.65 s or less after the start.
-    expect(by('span.out').end).toBe(225 + 160);
-    expect(by('span.in').end).toBe(315 + 280);
+    expect(by('span.old').end).toBe(225 + 160);
+    expect(by('span.new').end).toBe(315 + 280);
     for (const motion of motions) {
       expect(motion.end, motion.on).toBeLessThanOrEqual(650);
       expect(motion.iterations, motion.on).toBe(1);
@@ -1834,7 +1838,7 @@ test.describe('the "Today" card and the motion of the streak', () => {
 
     await release(page);
     await expect(old).toHaveCount(0);
-    await expect(dayRow(page).locator('.box, .in')).toHaveCount(0);
+    await expect(dayRow(page).locator('.box, .new')).toHaveCount(0);
     await expect(dayRow(page)).not.toContainText('5');
     await expectWords(dayRow(page), '6 days practiced, 6 in a row');
     // The box has the size of the number, so no part of the card moves when the box goes away.
@@ -1860,8 +1864,8 @@ test.describe('the "Today" card and the motion of the streak', () => {
     });
     await expect(content(page)).toBeVisible();
     await expectWords(dayRow(page), '2 days practiced, 2 in a row');
-    await expect(dayRow(page).locator('.out, .box')).toHaveCount(0);
-    expect(parts(ofCard(await takeMotions(page)))).toEqual(['span.in', 'span.out']);
+    await expect(dayRow(page).locator('.old, .box')).toHaveCount(0);
+    expect(parts(ofCard(await takeMotions(page)))).toEqual(['span.new', 'span.old']);
     await expect.poll(() => seenOnCard(page)).toEqual({ count: 2, start: janDay(9) });
 
     await reload(page);
@@ -1892,8 +1896,8 @@ test.describe('the "Today" card and the motion of the streak', () => {
     await place(page, 'Learn').click();
     await expect(h1(page)).toHaveText('Learn');
     await expectWords(dayRow(page), '6 days practiced, 6 in a row');
-    await expect(dayRow(page).locator('.out, .box')).toHaveCount(0);
-    expect(parts(ofCard(await takeMotions(page)))).toEqual(['span.in', 'span.out']);
+    await expect(dayRow(page).locator('.old, .box')).toHaveCount(0);
+    expect(parts(ofCard(await takeMotions(page)))).toEqual(['span.new', 'span.old']);
     await expect.poll(() => seenOnCard(page)).toEqual({ count: 6, start: janDay(5) });
   });
 
@@ -1910,14 +1914,14 @@ test.describe('the "Today" card and the motion of the streak', () => {
     });
     await expectWords(dayRow(page), '6 days practiced, 1 in a row');
     // The first paint keeps the place of the streak, and nothing of it is in view.
-    await expect(dayRow(page).locator('.in')).toHaveCSS('opacity', '0');
+    await expect(dayRow(page).locator('.new')).toHaveCSS('opacity', '0');
     await expect(dayRow(page).locator('.tail')).toHaveCSS('opacity', '0');
     // Not in view, not in the markup and not in a name.
     await expect(card(page)).not.toContainText('5');
-    await expect(card(page).locator('.out')).toHaveCount(0);
+    await expect(card(page).locator('.old')).toHaveCount(0);
     await expect(card(page).locator('[aria-label], [title]')).toHaveCount(0);
     const held = await cardLayout(page, dayRow(page).locator('.tail'));
-    expect(parts(ofCard(await takeMotions(page)))).toEqual(['span.in', 'span.tail']);
+    expect(parts(ofCard(await takeMotions(page)))).toEqual(['span.new', 'span.tail']);
 
     await release(page);
     await expect(dayRow(page).locator('.box')).toHaveCount(0);
@@ -1945,7 +1949,7 @@ test.describe('the "Today" card and the motion of the streak', () => {
 
     await page.setViewportSize(DESKTOP);
     await expectWords(dayRow(page), '6 days practiced, 6 in a row');
-    await expect(dayRow(page).locator('.out, .in, .box')).toHaveCount(0);
+    await expect(dayRow(page).locator('.old, .new, .box')).toHaveCount(0);
     await page.waitForTimeout(700);
     expect(ofCard(await takeMotions(page))).toEqual([]);
     await expect.poll(() => seenOnCard(page)).toEqual({ count: 6, start: janDay(5) });
@@ -1960,7 +1964,7 @@ test('on desktop with reduced motion, the card shows the new count at once and t
   await watchMotion(page);
   await start(page, SIX_IN_A_ROW, { ...SAW_FIVE, seenCard: SAW_FIVE.seen });
   await expectWords(dayRow(page), '6 days practiced, 6 in a row');
-  await expect(dayRow(page).locator('.box, .in, .out')).toHaveCount(0);
+  await expect(dayRow(page).locator('.box, .new, .old')).toHaveCount(0);
   await expect(dayRow(page)).not.toContainText('5');
   await expect.poll(() => seenOnCard(page)).toEqual({ count: 6, start: janDay(5) });
   expect(ofCard(await takeMotions(page))).toEqual([]);
