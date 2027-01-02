@@ -71,6 +71,11 @@
   setLetterNaming((script) => (namesOn && speller ? speller(script) : null));
   /** What the learner hears after a choice of letter names, for the step it was made on. */
   let namesNote = $state<{ view: number; text: string; failed: boolean } | null>(null);
+  /**
+   * The presses of "Use letter names" on the notice for which the names did not load. It changes
+   * on each such press, so that the failure is announced again, as `saveAttempt` does.
+   */
+  let noticeFailures = $state(0);
   /** The step on which the learner turned the setting on late. Null before that. */
   let offeredAt = $state<number | null>(null);
 
@@ -196,7 +201,7 @@
   /**
    * The pages with an action bar: the lesson start, the letter names notice, each step and the
    * lesson end. Each one has "Report a problem" in the part that scrolls. The notice has its own
-   * value: it has new parts, and it has no Telugu keyboard.
+   * `barPage` value: it has new parts, and it has no Telugu keyboard.
    */
   const barPage = $derived(
     phase === 'start' || phase === 'end'
@@ -333,6 +338,7 @@
     offeredAt = null;
     offerMade = false;
     namesNote = null;
+    noticeFailures = 0;
     recorder.startRun();
     apply(run.startSession(engine, lesson!.input, sound));
     phase = 'step';
@@ -349,6 +355,7 @@
       speller = await tryLoadSpeller();
       if (!speller) {
         namesNote = { view, text: LETTER_NAMES_FAILED, failed: true };
+        if (fromNotice) noticeFailures += 1;
         return;
       }
     }
@@ -634,7 +641,7 @@
       draft={lesson.draft}
       number={session.view + 1}
       total={session.engine.steps.length}
-      failed={namesNote?.failed === true}
+      failures={noticeFailures}
       onchoose={(on) => void chooseLetterNames(on, true)}
       onclose={() => (leaveOpen = true)}
       children={reportEntry}

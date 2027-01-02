@@ -1,5 +1,6 @@
 // The notice of "Quiz letters as names" as a task page (docs/design-standard, chapter 6): the
 // order of its parts, the 2 answers in the action bar, and the text for names that did not load.
+// The file name has `.svelte.`, so that the props can be a `$state`.
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -18,29 +19,32 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function render(props: { draft?: boolean; failed?: boolean } = {}) {
+function render(given: { draft?: boolean; failures?: number } = {}) {
   const onchoose = vi.fn<(useNames: boolean) => void>();
   const onclose = vi.fn<() => void>();
   const target = document.body.appendChild(document.createElement('main'));
-  const app = mount(LetterNamesNotice, {
-    target,
-    props: {
-      draft: false,
-      failed: false,
-      number: 3,
-      total: 7,
-      onchoose,
-      onclose,
-      children: report,
-      ...props,
-    },
+  const props = $state({
+    draft: false,
+    failures: 0,
+    number: 3,
+    total: 7,
+    onchoose,
+    onclose,
+    children: report,
+    ...given,
   });
+  const app = mount(LetterNamesNotice, { target, props });
   flushSync();
   cleanup = () => {
     void unmount(app);
     target.remove();
   };
-  return { target, onchoose, onclose };
+  /** One more press of "Use letter names" for which the names did not load. */
+  const fail = () => {
+    props.failures += 1;
+    flushSync();
+  };
+  return { target, onchoose, onclose, fail };
 }
 
 const button = (target: Element, name: string) =>
@@ -143,7 +147,7 @@ describe('the letter names notice', () => {
 
   it('shows the names that did not load as an alert in the part that scrolls, and brings it into view', () => {
     const scroll = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
-    const { target } = render({ failed: true });
+    const { target } = render({ failures: 1 });
     const alert = target.querySelector('[role="alert"]')!;
     expect(alert.textContent).toBe(LETTER_NAMES_FAILED);
     // The last text of the column, above "Report a problem". The action bar keeps its height.
@@ -151,5 +155,25 @@ describe('the letter names notice', () => {
     expect(alert.closest('.panes > .stim')).not.toBeNull();
     expect(target.querySelector('.abar [role="alert"]')).toBeNull();
     expect(scroll.mock.contexts).toEqual([alert]);
+  });
+
+  it('gives a new alert for each failed press, and brings each one into view', () => {
+    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
+    const { target, fail } = render();
+    const alerts = () => [...target.querySelectorAll('[role="alert"]')];
+    fail();
+    const [first] = alerts();
+    expect(scroll.mock.contexts).toEqual([first]);
+
+    // A second press. The old alert goes, and a new one comes: a screen reader says the text of
+    // an alert that comes, and it does not say a text that stays.
+    fail();
+    const [second, ...more] = alerts();
+    expect(more).toEqual([]);
+    expect(second).not.toBe(first);
+    expect(first!.isConnected).toBe(false);
+    expect(second!.textContent).toBe(LETTER_NAMES_FAILED);
+    expect(second!.parentElement!.lastElementChild).toBe(second);
+    expect(scroll.mock.contexts).toEqual([first, second]);
   });
 });

@@ -7,7 +7,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import DraftBanner from './DraftBanner.svelte';
-  import { show } from './focus-in-view';
+  import { showMessage } from './focus-in-view';
   import Icon from './Icon.svelte';
   import { LETTER_NAMES_FAILED } from './messages';
   import { ignoreKeyRepeat } from './press';
@@ -15,7 +15,7 @@
 
   let {
     draft,
-    failed,
+    failures,
     number,
     total,
     onchoose,
@@ -23,8 +23,11 @@
     children,
   }: {
     draft: boolean;
-    /** The names did not load, so the choice was not made. */
-    failed: boolean;
+    /**
+     * The number of presses of "Use letter names" for which the names did not load. The choice was
+     * not made. 0 before the first such press.
+     */
+    failures: number;
     /** The step that the notice takes the place of, from 1. The learner reached this step. */
     number: number;
     total: number;
@@ -65,9 +68,13 @@
     <!--
       The last text, directly above the answers. It is in the part that scrolls, so it does not
       change the height of the action bar. The learner pressed a button in the action bar, and
-      this text can be out of view. So it scrolls into view when it comes.
+      this text can be out of view. So it scrolls into view when it comes, and the button stays in
+      view where the 2 fit (`showMessage`). Each failed press gives a new alert, so a screen reader
+      says the text again, and the text scrolls into view again.
     -->
-    {#if failed}<p role="alert" {@attach show}>{LETTER_NAMES_FAILED}</p>{/if}
+    {#if failures > 0}
+      {#key failures}<p role="alert" {@attach showMessage}>{LETTER_NAMES_FAILED}</p>{/key}
+    {/if}
   </div>
   {@render children?.()}
 </div>

@@ -1,7 +1,7 @@
 // "Quiz letters as names" (ADR-0010 section 5, rule 13): the notice, a lesson with a screen
 // reader in mind, the offer after a late change, the setting and the stored v2 events.
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   button,
   fixture,
@@ -207,17 +207,65 @@ test.describe('when the letter names do not load', () => {
   // With no service worker, so that the test can block the file of the names.
   test.use({ serviceWorkers: 'block' });
 
-  for (const [textSize, viewport, pinned] of [
+  /** True if no other part, for example a pinned bar, is on top of the center of `part`. */
+  const uncovered = (part: Locator) =>
+    part.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return !!hit && element.contains(hit);
+    });
+
+  /**
+   * Where the alert and the control that has the focus are in the window. `cut` is the height of
+   * a part that is out of the window, in px. `room` is the height of the window, less the height
+   * from the start of the alert to the end of the control. It is 0 or more if the 2 fit together.
+   */
+  const placed = (alert: Locator) =>
+    alert.evaluate((text) => {
+      const cut = (box: DOMRect) => Math.max(0, -box.top, box.bottom - window.innerHeight);
+      const above = text.getBoundingClientRect();
+      const below = document.activeElement!.getBoundingClientRect();
+      return {
+        alert: { top: above.top, cut: cut(above) },
+        control: { cut: cut(below) },
+        room: window.innerHeight - (below.bottom - above.top),
+      };
+    });
+
+  /**
+   * After each press of "Use letter names". The alert is fully in view, and no pinned bar is on
+   * top of it. The button keeps the focus. It is fully in view too if the 2 fit in the window
+   * together. If they do not fit, the alert is at the start of the window, so the button has all
+   * the room that is left. A cut of less than 1 px counts as in view, because a browser scrolls by
+   * whole px. Gives `room`.
+   */
+  async function inViewTogether(page: Page, alert: Locator) {
+    await expect(button(page, 'Use letter names')).toBeFocused();
+    // `toBeVisible` is also true for a text that is out of view.
+    await expect.poll(async () => (await placed(alert)).alert.cut).toBeLessThan(1);
+    expect(await uncovered(alert)).toBe(true);
+    const at = await placed(alert);
+    if (at.room >= 0) expect(at.control.cut).toBeLessThan(1);
+    else expect(Math.abs(at.alert.top)).toBeLessThan(1);
+    return at.room;
+  }
+
+  // The 2 last values. The learner can scroll the alert out of view. The alert and the button
+  // have much room in the window, so they are in view together with each font.
+  for (const [textSize, viewport, pinned, scrolls, roomy] of [
     // Run 1 of the pinned parts. The text fits in the part that scrolls.
-    ['100%', { width: 360, height: 553 }, 'true'],
+    ['100%', { width: 360, height: 553 }, 'true', false, true],
     // A short window. The text is longer than the part that scrolls, so the alert comes below
     // the edge of that part. It scrolls into view.
-    ['100%', { width: 360, height: 440 }, 'true'],
+    ['100%', { width: 360, height: 440 }, 'true', true, true],
     // The size of a 1280 by 1024 px window at 400% zoom. Nothing is pinned: the document scrolls,
     // and the answers are below the text.
-    ['100%', { width: 320, height: 256 }, 'false'],
+    ['100%', { width: 320, height: 256 }, 'false', true, false],
+    // At 200% text, the bars take more than 50% of the height, so nothing is pinned there too.
+    ['200%', { width: 360, height: 740 }, 'false', true, true],
+    ['200%', { width: 320, height: 640 }, 'false', true, false],
   ] as const) {
-    test(`at ${textSize} text and ${viewport.width} by ${viewport.height} px, "Use letter names" gives an alert that is in view, and the notice stays`, async ({
+    test(`at ${textSize} text and ${viewport.width} by ${viewport.height} px, each press of "Use letter names" gives an alert that is in view with the button, and the notice stays`, async ({
       page,
     }) => {
       await page.setViewportSize(viewport);
@@ -236,22 +284,33 @@ test.describe('when the letter names do not load', () => {
       const alert = page.getByRole('alert').filter({ hasText: 'The letter names did not load.' });
       await expect(alert).toHaveCount(0);
 
+      // The alert does not push the button that the learner pressed out of view, also while
+      // nothing is pinned.
       await press(page, 'Use letter names');
       await expect(alert).toBeVisible();
-      // `toBeVisible` is also true for a text that is out of view.
-      await expect(alert).toBeInViewport({ ratio: 1 });
-      // No pinned bar is on top of it.
-      expect(
-        await alert.evaluate((text) => {
-          const box = text.getBoundingClientRect();
-          const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-          return !!hit && text.contains(hit);
-        }),
-      ).toBe(true);
+      const room = await inViewTogether(page, alert);
+      if (roomy) expect(room).toBeGreaterThanOrEqual(0);
       // The choice was not made.
       await expect(heading(page)).toHaveText(NOTICE);
       expect(await storedSetting(page, 'letterNamesNoticeSeen')).toBeUndefined();
       expect(await storedSetting(page, 'quizLetterNames')).toBeUndefined();
+
+      // A second press, with the keyboard. The learner went back to the start of the text first.
+      await alert.evaluate((first) => first.setAttribute('data-first', ''));
+      await page.evaluate(() => {
+        document.querySelector('main > .panes')!.scrollTop = 0;
+        window.scrollTo(0, 0);
+      });
+      if (scrolls) await expect(alert).not.toBeInViewport({ ratio: 0.9 });
+      await page.waitForTimeout(PAUSE_MS);
+      await page.keyboard.press('Enter');
+      // A new alert took the place of the first one, so a screen reader says the text again.
+      await expect(alert).not.toHaveAttribute('data-first', '');
+      await expect(alert).toHaveCount(1);
+      // It is in view again, with the button.
+      await inViewTogether(page, alert);
+      await expect(heading(page)).toHaveText(NOTICE);
+      expect(await storedSetting(page, 'letterNamesNoticeSeen')).toBeUndefined();
 
       // The other answer needs no names.
       await press(page, 'Keep letters');

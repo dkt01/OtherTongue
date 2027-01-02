@@ -95,7 +95,7 @@ const end = (draft: boolean) =>
 const notice = (draft: boolean) =>
   render(LetterNamesNotice, {
     draft,
-    failed: false,
+    failures: 0,
     number: 1,
     total: lesson.steps.length,
     onchoose: nothing,
