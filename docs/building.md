@@ -2126,6 +2126,8 @@ On a Windows machine (not verified on a local Windows 11 machine):
 
 To remove the rule: `Remove-NetFirewallRule -DisplayName 'OtherTongue NVDA tests'`. Keep it while the folder `%LOCALAPPDATA%\guidepup` holds NVDA.
 
+`learn-script.sr.ts` tests Learn and Script: the next-lesson card, a press on a word tile, the focus after a lesson and the "Today" card. The TalkBack steps are manual. See the checklist for [the next-lesson card, word tile and focus](screen-reader-checklist.md#next-lesson-card-word-tile-and-focus-after-a-lesson) and for [the "Today" card](screen-reader-checklist.md#the-today-card-on-desktop). The NVDA job has a limit of 30 minutes.
+
 To add a test, put a `*.sr.ts` file in `apps/web/screenreader/nvda/`:
 
 - Import `nvdaTest` from `@guidepup/playwright`.
