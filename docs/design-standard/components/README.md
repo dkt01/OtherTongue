@@ -46,7 +46,7 @@ The mockups draw the states rest, focus, selected, current and error. They do no
 
 ### Off
 
-1. Do not turn a main action off to say "not yet". The action stays on, and a press gives a message. Example: "Check" with no answer gives "Choose an answer." in `--c-color-wrong-text`. The message is in a polite status region, so a screen reader says it. The focus stays on the control.
+1. Do not turn a main action off to say "not yet". The action stays on, and a press gives a message. Example: "Check" with no answer gives "Choose an answer." in `--c-color-wrong-text`. The message is in a polite status region, so a screen reader says it. On a lesson step, that region is in the action bar, above the buttons. The focus stays on the control. 2 parts of a typed step have their own rule for the place of the message and for the place of the focus. On a step with the on-screen keys, the message is directly after the answer field, and the focus goes to the field ([Typed answer](input.md#typed-answer), rule 5). The [retype after a miss](feedback.md#retype-after-a-miss) has its own status region and its own table for the focus.
 2. Use the off state only when an action cannot apply: a key that the composition rules do not accept, or a field that is read-only.
 3. An off control has `aria-disabled="true"`. It stays in the tab order, and a press does nothing. It does not use the `disabled` attribute, because a screen reader user then cannot find it.
 4. The off look keeps 4.5:1 for its text (pair 5).
