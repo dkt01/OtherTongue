@@ -9,6 +9,7 @@ import {
   readFileSync,
   renameSync,
   rmSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -101,8 +102,6 @@ function fixture(entries, over = {}) {
     now: AT.getTime(),
     // state.json of each job, and each PR that left the open list.
     jobs: {},
-    // The write time of each transcript file, by its name.
-    writes: {},
     views: {},
     // What `claude stop` does: the real one leaves the session listed with no pid.
     stop: (session) => {
@@ -189,12 +188,6 @@ function fixture(entries, over = {}) {
       const job = world.jobs[file.split(/[\\/]/).at(-2)];
       if (!job) throw new Error('no such file');
       return JSON.stringify(job);
-    },
-    listFiles: () => Object.keys(world.writes).filter((name) => name.startsWith('agent-')),
-    modifiedAt: (file) => {
-      const time = world.writes[file.split(/[\\/]/).at(-1)];
-      if (time === undefined) throw new Error('no such file');
-      return time;
     },
     exec: guarded(run),
     queue: () => readQueue(dir),
@@ -1448,17 +1441,21 @@ const SUBAGENT_WAIT = {
 };
 
 test('a long gate, a CI wait and a subagent wait under the limit are not stalled', async () => {
-  for (const { session, inFlight } of [LONG_GATE, CI_WAIT, SUBAGENT_WAIT]) {
+  const cases = [
+    [LONG_GATE, 360],
+    [CI_WAIT, 360],
+    [SUBAGENT_WAIT, 180],
+  ];
+  for (const [{ session, inFlight }, limit] of cases) {
     const q = running(session);
     q.world.jobs.cccccccc = { inFlight };
-    await q.wait(170);
+    await q.wait(limit - 10);
     assert.equal(q.entry('a').state, 'running');
     assert.deepEqual(q.stops(), []);
-    // The limit: no change for 180 minutes.
     await q.wait(12);
     assert.deepEqual(q.stops(), ['cccccccc']);
     assert.equal(q.entry('a').tries, 1);
-    assert.ok(q.logged.some((r) => r.signal === 'no change for 180 minutes'));
+    assert.ok(q.logged.some((r) => r.signal === `no change for ${limit} minutes`));
   }
 });
 
@@ -1485,14 +1482,30 @@ test('each change starts the stall time again, and sleep time does not count', a
   assert.deepEqual(asleep.stops(), []);
 });
 
+/** A session with real transcript files. `touch` sets the write time of one. */
+function transcripts() {
+  const folder = temporary();
+  const q = running(SUBAGENT_WAIT.session);
+  const linkScanPath = join(folder, 's.jsonl');
+  q.world.jobs.cccccccc = { inFlight: SUBAGENT_WAIT.inFlight, linkScanPath };
+  const touch = (name, seconds) => {
+    const file = join(folder, name);
+    mkdirSync(join(file, '..'), { recursive: true });
+    writeFileSync(file, '');
+    utimesSync(file, seconds, seconds);
+  };
+  touch('s.jsonl', 1);
+  return { q, touch };
+}
+
 test('a write to a transcript of the session or of a subagent starts the stall time again', async () => {
-  for (const file of ['s.jsonl', 'agent-1.jsonl']) {
-    const q = running(SUBAGENT_WAIT.session);
-    q.world.jobs.cccccccc = { inFlight: SUBAGENT_WAIT.inFlight, linkScanPath: 'p/s.jsonl' };
-    q.world.writes[file] = 1;
+  const files = ['s.jsonl', 's/subagents/agent-1.jsonl', 's/subagents/workflows/w/agent-2.jsonl'];
+  for (const file of files) {
+    const { q, touch } = transcripts();
+    touch(file, 1);
     for (let n = 2; n < 5; n++) {
       await q.wait(120);
-      q.world.writes[file] = n;
+      touch(file, n);
     }
     await q.wait(170);
     assert.deepEqual(q.stops(), [], file);
@@ -1500,6 +1513,15 @@ test('a write to a transcript of the session or of a subagent starts the stall t
     await q.wait(20);
     assert.deepEqual(q.stops(), ['cccccccc'], file);
   }
+});
+
+test('a write to another file in the subagents folder does not start the stall time again', async () => {
+  const { q, touch } = transcripts();
+  touch('s/subagents/agent-1.meta.json', 1);
+  await q.wait(120);
+  touch('s/subagents/agent-1.meta.json', 2);
+  await q.wait(70);
+  assert.deepEqual(q.stops(), ['cccccccc']);
 });
 
 test('a failed session is stopped, keeps its worktree and resumes, then the entry fails', async () => {

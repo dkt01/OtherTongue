@@ -3,6 +3,7 @@
 // stop of a session with the proof of section 7. No model is called. Park is in
 // queue-park.mjs, and the steps after a merge (section 7) in queue-merge.mjs.
 
+import { readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { beadIdFromBranch } from './factory-status.mjs';
@@ -12,6 +13,8 @@ import { moveEntry, oneLine } from './queue-store.mjs';
 
 export const QUIET_MS = 10 * 60_000;
 const STALL_MS = 180 * 60_000;
+// A background command can work with no change. It can also hang, so it has a limit.
+const COMMAND_STALL_MS = 360 * 60_000;
 // One pass adds at most this, so the time of a sleeping computer does not count.
 const MAX_STEP_MS = 5 * 60_000;
 const BLOCKED_PASSES = 2;
@@ -103,6 +106,12 @@ function backgroundTasks(ctx, id) {
   return Number.isInteger(tasks) ? tasks : null;
 }
 
+/** The stall limit of a session. It is longer while it has a background command. */
+function stallLimit(ctx, id) {
+  const kinds = jobState(ctx, id)?.inFlight?.kinds;
+  return Array.isArray(kinds) && kinds.includes('local_bash') ? COMMAND_STALL_MS : STALL_MS;
+}
+
 /**
  * The newest write time of the transcripts of a session and of its subagents, or
  * null if it is unknown. Only these show that a subagent works.
@@ -113,14 +122,15 @@ function lastWrite(ctx, id) {
   const subagents = join(transcript.slice(0, -'.jsonl'.length), 'subagents');
   const time = (file) => {
     try {
-      return ctx.modifiedAt(file);
+      return statSync(file).mtimeMs;
     } catch {
       return 0;
     }
   };
   let files = [];
   try {
-    files = ctx.listFiles(subagents).filter((name) => name.endsWith('.jsonl'));
+    const names = readdirSync(subagents, { recursive: true });
+    files = names.filter((name) => name.endsWith('.jsonl'));
   } catch {
     // A session with no subagent has no folder.
   }
@@ -189,7 +199,8 @@ function byRecord(record, prompt) {
 function classify(ctx, entry, facts, sources) {
   const { listed, lost, seen, record, phase } = facts;
   const quiet = seen.quietMs >= QUIET_MS;
-  const stalled = seen.stallMs >= STALL_MS;
+  const limit = stallLimit(ctx, listed?.id ?? entry.session.id);
+  const stalled = seen.stallMs >= limit;
   const busy = listed?.status === 'busy';
   const state = listed?.state;
   const gone = !listed?.pid;
@@ -252,7 +263,7 @@ function classify(ctx, entry, facts, sources) {
     failed = `the session is ${state} with no result record`;
   } else if (quiet && state === 'done' && backgroundTasks(ctx, listed.id) === 0) {
     failed = 'the session is done with no result record and no background task';
-  } else if (stalled && state !== 'blocked') failed = `no change for ${STALL_MS / 60_000} minutes`;
+  } else if (stalled && state !== 'blocked') failed = `no change for ${limit / 60_000} minutes`;
   return failed && { signal: failed, stop: 'listed', to: 'try', broken: true };
 }
 

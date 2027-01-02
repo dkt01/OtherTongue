@@ -3,7 +3,7 @@
 // calls a model. Only the runner (`start` or `run`) starts sessions. The contract
 // is docs/factory-queue.md, and the store is scripts/queue-store.mjs.
 
-import { readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { removalReason } from './dispatch-candidates.mjs';
@@ -738,8 +738,6 @@ export function main(
       // Only for the runner and the reads of its sources: the allowlist applies.
       exec: guarded(run),
       readText: (file) => readFileSync(file, 'utf8'),
-      listFiles: (folder) => readdirSync(folder, { recursive: true }),
-      modifiedAt: (file) => statSync(file).mtimeMs,
       shouldStop: () => false,
       queue: () => readQueue(dir),
       update: (apply) => updateQueue(dir, apply, { processStart }),
