@@ -151,7 +151,7 @@ The note "New: days practiced" has these rules:
 A status line is a text that a screen reader says with no move of the focus.
 
 1. It is a region with `role="status"` (polite). The app has no assertive live region in a lesson.
-2. The line is in view. Its color is `--s-color-text-muted`, and it keeps a smallest height of 1.5 rem so that the page does not jump. The one exception is [the status region of an end](learning.md#the-status-region-of-an-end): it is not in view, because the day line in view has the same words.
+2. The line is in view. Its color is `--s-color-text-muted`, and it keeps a smallest height of 1.5 rem so that the page does not jump. The one exception is [the status region of an end](learning.md#the-status-region-of-an-end): it is not in view, because the day line in view has the same words. On a step with the on-screen keys, the region after the answer field does not keep that smallest height. It has no height until its message comes. The standard does not give the look of that message yet ([Typed answer](input.md#typed-answer), rule 5).
 3. Uses: the count of search results, the count and the order of the [dictionary word list](content.md#dictionary-word-list), the new word after "Next word", the result of an Easter egg, "Choose an answer.", "Signing in…", "Sending…", "The sound did not play. Try again.", and the new day counts at a lesson end or at the end of a short review.
 4. A result of a quiz is not a status line. The focus moves to its heading.
 
