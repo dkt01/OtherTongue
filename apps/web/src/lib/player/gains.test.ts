@@ -1,4 +1,5 @@
-// The list of gains of the lesson end: the new items in review, the read of the end, and the lines.
+// The list of gains of the lesson end: the new items in review, the read of the end, the kinds of
+// the items and the lines.
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest';
 
 import { learnerSettings } from '../events/learner-settings';
@@ -6,7 +7,17 @@ import type { UserEvent } from '../events/types';
 import { NO_PRACTICE } from '../practice/end';
 import type { ReadStart } from '../practice/store.svelte';
 import { practiceView } from '../practice/view';
-import { COUNT_LIMIT_MS, gainLines, newInReview, readEnd, type EndReader } from './gains';
+import {
+  COUNT_LIMIT_MS,
+  gainLines,
+  newInReview,
+  readEnd,
+  reviewKinds,
+  type EndReader,
+  type ReviewKind,
+} from './gains';
+import { createItems } from './items';
+import type { PlayerRecord } from './types';
 
 const START = Date.parse('2026-12-23T10:00:00.000Z');
 
@@ -225,82 +236,169 @@ describe('readEnd', () => {
   });
 });
 
+/**
+ * Records with the fields that give the kind. The IDs are those of course records. Each spelling
+ * is a placeholder, not course content.
+ */
+const SPELLINGS = { script: 'అ', romanization_iso15919: 'a', romanization_casual: ['a'] };
+const lexeme = (id: string, part_of_speech: string, formIds: string[] = []): PlayerRecord => ({
+  type: 'lexeme',
+  id,
+  part_of_speech,
+  forms: formIds.map((form) => ({ id: form, kind: 'colloquial', ...SPELLINGS })),
+  ...SPELLINGS,
+});
+const RECORDS: PlayerRecord[] = [
+  lexeme('te-amma', 'noun'),
+  lexeme('te-kannu', 'noun', ['te-kannu-plural']),
+  lexeme('te-akshara-a', 'akshara'),
+  lexeme('te-akshara-sign-aa', 'akshara'),
+  // The ID of a phrase has no mark of its kind.
+  lexeme('te-mee-peru-enti', 'phrase'),
+  lexeme('te-ela-unnaru', 'phrase'),
+  lexeme('te-baagundi', 'phrase', ['te-baagundi-colloquial']),
+  lexeme('te-digit-1', 'numeral'),
+  // A word whose ID starts as the ID of a letter does.
+  lexeme('te-akshara-maala', 'noun'),
+  { type: 'example', id: 'te-ex-nenu-annam-tinnanu', ...SPELLINGS },
+];
+
+describe('reviewKinds', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const items = createItems(RECORDS);
+  const kinds = (...refs: string[]) => reviewKinds(refs, items);
+
+  it('gives the kind of each ref, in the order of the refs', () => {
+    expect(
+      kinds('te-amma', 'te-akshara-a', 'te-mee-peru-enti', 'te-ex-nenu-annam-tinnanu'),
+    ).toEqual(['word', 'letter', 'phrase', 'example']);
+    expect(kinds()).toEqual([]);
+  });
+
+  it('reads the part of speech of the record, and not the ID', () => {
+    expect(kinds('te-mee-peru-enti', 'te-ela-unnaru')).toEqual(['phrase', 'phrase']);
+    expect(kinds('te-akshara-sign-aa', 'te-akshara-maala')).toEqual(['letter', 'word']);
+  });
+
+  it('gives a form the kind of its lexeme', () => {
+    expect(kinds('te-kannu-plural', 'te-baagundi-colloquial')).toEqual(['word', 'phrase']);
+  });
+
+  // The decision of bead OtherTongue-cdta.57: a numeral is a lexeme that is not a letter and not
+  // a phrase (docs/design-standard/words.md, rule 1 of the texts of the review line).
+  it('calls a numeral whose script is one digit a word', () => {
+    expect(kinds('te-digit-1')).toEqual(['word']);
+  });
+
+  it('gives no kind for a ref with no record, and does not throw', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(kinds('te-amma', 'te-none')).toEqual(['word', null]);
+    expect(warn).toHaveBeenCalledOnce();
+  });
+});
+
 describe('gainLines', () => {
-  const WORDS = ['te-amma', 'te-akka', 'te-anna'];
-  const LETTERS = ['te-akshara-a', 'te-akshara-sign-aa', 'te-akshara-kka'];
-  const SENTENCES = ['te-ex-nenu-annam-tinnanu', 'te-ex-ask-where-are-you'];
-  const line = (refs: string[]) => gainLines({ newInReview: refs });
+  const line = (...kinds: ReviewKind[]) => gainLines({ newInReview: kinds });
+  const text = (...kinds: ReviewKind[]) => line(...kinds)[0]!.text;
+  const ITEMS = 'new items are now in review';
 
   it('has no line for a count of 0', () => {
-    expect(line([])).toEqual([]);
+    expect(line()).toEqual([]);
   });
 
   it('says "word" for 1 word and "words" for more', () => {
-    expect(line(WORDS.slice(0, 1))).toEqual([
+    expect(line('word')).toEqual([
       { id: 'new-in-review', count: 1, text: 'new word is now in review' },
     ]);
-    expect(line(WORDS)).toEqual([
+    expect(line('word', 'word', 'word')).toEqual([
       { id: 'new-in-review', count: 3, text: 'new words are now in review' },
     ]);
   });
 
   it('says "letter" for 1 letter or sign and "letters" for more', () => {
-    expect(line(LETTERS.slice(0, 1))).toEqual([
+    expect(line('letter')).toEqual([
       { id: 'new-in-review', count: 1, text: 'new letter is now in review' },
     ]);
-    expect(line(LETTERS.slice(1, 2))).toEqual([
-      { id: 'new-in-review', count: 1, text: 'new letter is now in review' },
-    ]);
-    expect(line(LETTERS)).toEqual([
+    expect(line('letter', 'letter', 'letter')).toEqual([
       { id: 'new-in-review', count: 3, text: 'new letters are now in review' },
     ]);
   });
 
+  it('says "phrase" for 1 phrase and "phrases" for more', () => {
+    expect(line('phrase')).toEqual([
+      { id: 'new-in-review', count: 1, text: 'new phrase is now in review' },
+    ]);
+    expect(line('phrase', 'phrase')).toEqual([
+      { id: 'new-in-review', count: 2, text: 'new phrases are now in review' },
+    ]);
+  });
+
+  it('says "items" for a phrase together with words', () => {
+    expect(line('phrase', 'word', 'word')).toEqual([
+      { id: 'new-in-review', count: 3, text: ITEMS },
+    ]);
+    expect(text('word', 'phrase')).toBe(ITEMS);
+  });
+
+  it('says "items" for a phrase together with an example sentence', () => {
+    expect(line('phrase', 'example')).toEqual([{ id: 'new-in-review', count: 2, text: ITEMS }]);
+    expect(text('example', 'phrase', 'phrase')).toBe(ITEMS);
+  });
+
+  it('says "items" for a phrase together with letters', () => {
+    expect(text('letter', 'phrase')).toBe(ITEMS);
+  });
+
   it('says "items" for words and letters together', () => {
-    expect(line([...WORDS, ...LETTERS])).toEqual([
-      { id: 'new-in-review', count: 6, text: 'new items are now in review' },
+    expect(line('word', 'word', 'word', 'letter', 'letter', 'letter')).toEqual([
+      { id: 'new-in-review', count: 6, text: ITEMS },
     ]);
-    expect(line(['te-akshara-a', 'te-amma'])).toEqual([
-      { id: 'new-in-review', count: 2, text: 'new items are now in review' },
-    ]);
+    expect(text('letter', 'word')).toBe(ITEMS);
   });
 
   it('says "item" for 1 example sentence and "items" for more', () => {
     // An example is not a word (docs/specs/lessons.md, "Decodable words").
-    expect(line(SENTENCES.slice(0, 1))).toEqual([
+    expect(line('example')).toEqual([
       { id: 'new-in-review', count: 1, text: 'new item is now in review' },
     ]);
-    expect(line(SENTENCES)).toEqual([
-      { id: 'new-in-review', count: 2, text: 'new items are now in review' },
-    ]);
+    expect(line('example', 'example')).toEqual([{ id: 'new-in-review', count: 2, text: ITEMS }]);
   });
 
   it('says "items" for a sentence together with words or with letters', () => {
-    expect(line([...WORDS, SENTENCES[0]!])).toEqual([
-      { id: 'new-in-review', count: 4, text: 'new items are now in review' },
+    expect(line('word', 'word', 'word', 'example')).toEqual([
+      { id: 'new-in-review', count: 4, text: ITEMS },
     ]);
-    expect(line([SENTENCES[0]!, 'te-amma'])[0]!.text).toBe('new items are now in review');
-    expect(line([...LETTERS, ...SENTENCES])[0]!.text).toBe('new items are now in review');
-    expect(line([...WORDS, ...LETTERS, ...SENTENCES])[0]!.text).toBe('new items are now in review');
+    expect(text('example', 'word')).toBe(ITEMS);
+    expect(text('letter', 'letter', 'example')).toBe(ITEMS);
+    expect(text('word', 'letter', 'phrase', 'example')).toBe(ITEMS);
   });
 
-  it('reads a letter and a sentence only from the start of the ref', () => {
-    // A word and a form are words, also with "akshara" or "ex" later in the ref.
-    expect(line(['te-kannu-plural', 'te-pedda-akshara-1', 'te-amma-ex-1'])[0]!.text).toBe(
+  it('says "item" for an item of no kind, alone or with others', () => {
+    expect(text(null)).toBe('new item is now in review');
+    expect(text(null, null)).toBe(ITEMS);
+    expect(text('word', null)).toBe(ITEMS);
+    expect(text(null, 'phrase')).toBe(ITEMS);
+  });
+
+  it('names the items of a run from their records', () => {
+    const items = createItems(RECORDS);
+    const ofRefs = (...refs: string[]) => text(...reviewKinds(refs, items));
+    // Before, 2 phrases were "2 new words", and 1 phrase with 2 words was "3 new words".
+    expect(ofRefs('te-mee-peru-enti', 'te-ela-unnaru')).toBe('new phrases are now in review');
+    expect(ofRefs('te-mee-peru-enti', 'te-amma', 'te-kannu')).toBe(ITEMS);
+    expect(ofRefs('te-mee-peru-enti', 'te-ex-nenu-annam-tinnanu')).toBe(ITEMS);
+    expect(ofRefs('te-amma', 'te-kannu-plural', 'te-digit-1', 'te-akshara-maala')).toBe(
       'new words are now in review',
-    );
-    // A sentence is not a letter, also with "akshara" later in the ref.
-    expect(line(['te-ex-akshara-1'])[0]!.text).toBe('new item is now in review');
-    expect(line(['te-kannu-plural', 'te-ex-akshara-1'])[0]!.text).toBe(
-      'new items are now in review',
     );
   });
 
   it('has no score, percent, time or count of days in a line', () => {
-    const text = [WORDS, LETTERS, SENTENCES, [...WORDS, ...LETTERS, ...SENTENCES]]
-      .flatMap(line)
+    const KINDS: ReviewKind[] = ['word', 'letter', 'phrase', 'example', null];
+    const texts = [...KINDS.map((kind) => [kind]), ...KINDS.map((kind) => [kind, kind]), KINDS]
+      .flatMap((kinds) => line(...kinds))
       .map(({ text }) => text)
       .join(' ');
-    expect(text).not.toMatch(/%|percent|score|point|minute|second|day|streak|goal/i);
+    expect(texts).not.toMatch(/%|percent|score|point|minute|second|day|streak|goal/i);
   });
 });

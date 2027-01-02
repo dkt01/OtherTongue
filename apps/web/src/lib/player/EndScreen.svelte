@@ -14,7 +14,7 @@
   import InstallSteps from '../pwa/InstallSteps.svelte';
   import DraftBanner from './DraftBanner.svelte';
   import Gains from './Gains.svelte';
-  import { gainLines } from './gains';
+  import { gainLines, type ReviewKind } from './gains';
   import type { ItemView } from './items';
   import Marigold from './Marigold.svelte';
   import { ignoreKeyRepeat } from './press';
@@ -36,8 +36,11 @@
     draft: boolean;
     summary: string;
     words: ItemView[];
-    /** The items that this run put into review. The player read them before this screen rendered. */
-    newInReview: string[];
+    /**
+     * The kind of each item that this run put into review. The player read them before this screen
+     * rendered.
+     */
+    newInReview: ReviewKind[];
     /** The day counts after this run. The player read them before this screen rendered. */
     practice?: EndPractice;
     /** The change of the streak since an end showed it last. */

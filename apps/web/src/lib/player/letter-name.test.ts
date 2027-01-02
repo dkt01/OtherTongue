@@ -8,6 +8,7 @@ import WordCard from './WordCard.svelte';
 
 const word: ItemView = {
   ref: 'te-amma',
+  kind: 'word',
   script: 'అమ్మ',
   romanization: 'amma',
   otherRomanizations: [],
@@ -18,6 +19,7 @@ const word: ItemView = {
 };
 const letter: ItemView = {
   ref: 'te-aa',
+  kind: 'letter',
   script: 'ఆ',
   romanization: 'aa',
   otherRomanizations: [],
