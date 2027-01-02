@@ -13,7 +13,9 @@ export const HELP = `Usage: node scripts/bead.mjs <id>...
 Prints each bead: description, design, acceptance criteria, notes, comments and
 linked beads. A closed linked bead shows as its id only. Of the lines
 "dispatched <time> <tool> session <id>" in the notes, only the last one shows.
-For all other output, run bd show <id>.`;
+For all other output, run bd show <id>.
+Each bead prints as soon as it is read. If bd is too slow, the script names the
+ids that it did not read and exits with code 1.`;
 
 const TEXT = [
   ['description', 'Description'],
@@ -102,54 +104,89 @@ export function formatBead(bead) {
   return out.join('\n');
 }
 
-function runBd(args) {
+// One try can wait this long for bd.
+const TRY_MS = 55_000;
+// All reads must end before the 120 s default limit of the Bash tool.
+const TOTAL_MS = 110_000;
+// Do not start a call with less time than this.
+const MIN_MS = 5_000;
+
+function runBd(args, timeout) {
   return spawnSync('bd', ['--readonly', '--sandbox', ...args], {
     env: { ...process.env, ...BD_ENV },
     encoding: 'utf8',
-    // Two attempts must fit in the 120 s default limit of the Bash tool.
-    timeout: 55_000,
+    timeout,
     maxBuffer: 128 * 1024 * 1024,
     windowsHide: true,
   });
 }
 
-/** Returns the exit code. */
-export function main(ids, { run = runBd, out = console.log, err = console.error } = {}) {
+/** Reads one bead. Returns { bead }, { failed: true } or { slow: true }. */
+function readBead(id, { run, err, left }) {
+  const args = ['show', id, '--json', '--include-dependents', '--include-comments'];
+  let result;
+  // A timeout can be a slow start, so try one more time.
+  for (let tries = 1; tries <= 2; tries += 1) {
+    const timeout = Math.min(TRY_MS, left());
+    if (timeout < MIN_MS) return { slow: true };
+    result = run(args, timeout);
+    if (result.error?.code !== 'ETIMEDOUT') break;
+    err(`bead: bd timed out on ${id} (try ${tries} of 2).`);
+  }
+  if (result.error?.code === 'ETIMEDOUT') return { slow: true };
+  if (result.error) {
+    err(`bead: could not run bd (${result.error.code})`);
+    return { failed: true };
+  }
+  // bd writes a missing id to stderr.
+  if (result.stderr?.trim()) err(result.stderr.trim());
+  if (result.status !== 0) {
+    if (!result.stderr?.trim()) err(result.stdout?.trim() || `bead: bd exit ${result.status}`);
+    return { failed: true };
+  }
+  try {
+    const [bead] = JSON.parse(result.stdout);
+    if (bead) return { bead };
+  } catch {
+    // The message below covers this.
+  }
+  err(`bead: bd did not print valid JSON. Run bd show ${id} to see the problem.`);
+  return { failed: true };
+}
+
+/**
+ * Returns the exit code. Reads one bead in each call to bd and prints it at once.
+ * So a slow or missing bead does not hide the others, and other sessions can take
+ * the bd lock between two calls.
+ */
+export function main(
+  ids,
+  { run = runBd, out = console.log, err = console.error, now = Date.now } = {},
+) {
   if (ids.length === 0 || ids.some((id) => id.startsWith('-'))) {
     const help = ids.includes('--help') || ids.includes('-h');
     (help ? out : err)(HELP);
     return help ? 0 : 2;
   }
-  const args = ['show', ...ids, '--json', '--include-dependents', '--include-comments'];
-  let result = run(args);
-  // A timeout can be a slow start, so try one more time.
-  if (result.error?.code === 'ETIMEDOUT') {
-    err('bead: bd timed out. Trying once more.');
-    result = run(args);
-    if (result.error?.code === 'ETIMEDOUT') {
-      err(`bead: bd timed out twice (55 s each). Run bd show ${ids.join(' ')} to see the problem.`);
-      return 1;
+  const end = now() + TOTAL_MS;
+  const left = () => end - now();
+  let printed = 0;
+  let code = 0;
+  for (const [i, id] of ids.entries()) {
+    const { bead, slow } = readBead(id, { run, err, left });
+    if (bead) {
+      out(`${printed ? '\n' : ''}${formatBead(bead)}`);
+      printed += 1;
+      continue;
+    }
+    code = 1;
+    if (slow) {
+      const rest = ids.slice(i).join(' ');
+      err(`bead: bd is too slow. Not read: ${rest}. Run node scripts/bead.mjs ${rest} again.`);
+      break;
     }
   }
-  if (result.error) {
-    err(`bead: could not run bd (${result.error.code})`);
-    return 1;
-  }
-  // bd writes a missing id to stderr, and its exit code is 0 if it found another id.
-  if (result.stderr?.trim()) err(result.stderr.trim());
-  if (result.status !== 0) {
-    if (!result.stderr?.trim()) err(result.stdout?.trim() || `bead: bd exit ${result.status}`);
-    return 1;
-  }
-  let beads;
-  try {
-    beads = JSON.parse(result.stdout);
-  } catch {
-    err(`bead: bd did not print valid JSON. Run bd show ${ids.join(' ')} to see the problem.`);
-    return 1;
-  }
-  out(beads.map(formatBead).join('\n\n'));
-  return beads.length < ids.length ? 1 : 0;
+  return code;
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -75,71 +75,91 @@ function run(ids, result) {
   return { code, ...lines };
 }
 
-test('fails and keeps the error text of bd when an id is missing', () => {
-  const some = run(['x', 'nope'], {
-    status: 0,
-    stdout: JSON.stringify([bead]),
-    stderr: 'Issue nope not found\n',
-  });
-  assert.equal(some.code, 1);
-  assert.deepEqual(some.err, ['Issue nope not found']);
-  assert.equal(some.out.length, 1);
-
-  const none = run(['nope'], { status: 1, stdout: '{"error":"no issues"}', stderr: '' });
-  assert.equal(none.code, 1);
-  assert.deepEqual(none.err, ['{"error":"no issues"}']);
-});
-
-test('asks bd for the dependents and the comments', () => {
-  const { code, args } = run(['x'], { status: 0, stdout: JSON.stringify([bead]), stderr: '' });
-  assert.equal(code, 0);
-  assert.deepEqual(args, [['show', 'x', '--json', '--include-dependents', '--include-comments']]);
-});
-
+const ok = (b = bead) => ({ status: 0, stdout: JSON.stringify([b]), stderr: '' });
+const missing = { status: 1, stdout: '{"error":"no issues"}', stderr: '' };
 const timeout = { error: { code: 'ETIMEDOUT' } };
 
-/** Runs main with a list of results for bd. Counts the calls to bd. */
-function runCounted(results) {
-  const seen = { out: [], err: [], calls: 0 };
-  const code = main(['x'], {
-    run: () => {
-      const result = results[seen.calls];
-      seen.calls += 1;
+/** Runs main with one result of bd for each call. A call takes `ms` of a false clock. */
+function runSteps(ids, steps) {
+  const seen = { args: [], timeouts: [], out: [], err: [] };
+  let clock = 0;
+  seen.code = main(ids, {
+    run: (args, limit) => {
+      const [result, ms = 0] = steps[seen.args.length];
+      seen.args.push(args);
+      seen.timeouts.push(limit);
+      clock += ms;
       return result;
     },
     out: (text) => seen.out.push(text),
     err: (text) => seen.err.push(text),
+    now: () => clock,
   });
-  return { ...seen, code };
+  return seen;
 }
 
-test('tries again once when bd times out, then succeeds', () => {
-  const seen = runCounted([timeout, { status: 0, stdout: JSON.stringify([bead]), stderr: '' }]);
+test('reads one bead in each call, with the dependents and the comments', () => {
+  const seen = runSteps(['x', 'y'], [[ok()], [ok({ ...bead, id: 'OtherTongue-y' })]]);
   assert.equal(seen.code, 0);
-  assert.equal(seen.calls, 2);
+  assert.deepEqual(seen.args, [
+    ['show', 'x', '--json', '--include-dependents', '--include-comments'],
+    ['show', 'y', '--json', '--include-dependents', '--include-comments'],
+  ]);
+  assert.match(seen.out[0], /^# OtherTongue-x /);
+  assert.match(seen.out[1], /^\n# OtherTongue-y /);
+});
+
+test('reads the other beads when an id is missing', () => {
+  const noted = { ...missing, stderr: 'Issue nope not found\n' };
+  const seen = runSteps(['nope', 'x'], [[noted], [ok()]]);
+  assert.equal(seen.code, 1);
+  assert.deepEqual(seen.err, ['Issue nope not found']);
+  assert.equal(seen.out.length, 1);
+
+  assert.deepEqual(runSteps(['nope'], [[missing]]).err, ['{"error":"no issues"}']);
+});
+
+test('tries again once when bd times out, then succeeds', () => {
+  const seen = runSteps(['x'], [[timeout, 55_000], [ok()]]);
+  assert.equal(seen.code, 0);
+  assert.deepEqual(seen.timeouts, [55_000, 55_000]);
   assert.equal(seen.out.length, 1);
 });
 
-test('exits with 1 after two timeouts', () => {
-  const seen = runCounted([timeout, timeout]);
+test('keeps the beads that it read and names the others when bd is slow', () => {
+  const seen = runSteps(
+    ['x', 'y', 'z'],
+    [
+      [ok(), 20_000],
+      [timeout, 55_000],
+      [timeout, 35_000],
+    ],
+  );
   assert.equal(seen.code, 1);
-  assert.equal(seen.calls, 2);
-  assert.equal(seen.out.length, 0);
+  assert.deepEqual(seen.timeouts, [55_000, 55_000, 35_000]);
+  assert.equal(seen.out.length, 1);
   assert.equal(
     seen.err.at(-1),
-    'bead: bd timed out twice (55 s each). Run bd show x to see the problem.',
+    'bead: bd is too slow. Not read: y z. Run node scripts/bead.mjs y z again.',
   );
 });
 
+test('starts no call when the time is almost used', () => {
+  const seen = runSteps(['x', 'y'], [[ok(), 106_000]]);
+  assert.equal(seen.code, 1);
+  assert.equal(seen.args.length, 1);
+  assert.match(seen.err.at(-1), /Not read: y\./);
+});
+
 test('gives a clear error when bd prints no JSON', () => {
-  const empty = run(['x'], { status: 0, stdout: '', stderr: '' });
-  assert.equal(empty.code, 1);
-  assert.deepEqual(empty.out, []);
-  assert.match(empty.err[0], /^bead: bd did not print valid JSON\. Run bd show x /);
+  const seen = runSteps(['x'], [[{ status: 0, stdout: '', stderr: '' }]]);
+  assert.equal(seen.code, 1);
+  assert.deepEqual(seen.out, []);
+  assert.match(seen.err[0], /^bead: bd did not print valid JSON\. Run bd show x /);
 });
 
 test('gives help and refuses a flag', () => {
-  assert.equal(run(['--help']).code, 0);
-  assert.equal(run([]).code, 2);
-  assert.equal(run(['x', '--json']).code, 2);
+  assert.equal(runSteps(['--help'], []).code, 0);
+  assert.equal(runSteps([], []).code, 2);
+  assert.equal(runSteps(['x', '--json'], []).code, 2);
 });
