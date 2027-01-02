@@ -170,14 +170,10 @@ function nameOf(kinds: readonly ReviewKind[]): [one: string, many: string] {
 }
 
 /**
- * The lines to show, in their order. A line with a count of 0 is not in the list. `newInReview`
+ * The lines to show, in their order. A line with a count of 0 is not in the list. `newKinds`
  * has the kind of each item that the run put into review (`reviewKinds`).
  */
-export function gainLines({
-  newInReview: kinds,
-}: {
-  newInReview: readonly ReviewKind[];
-}): GainLine[] {
+export function gainLines({ newKinds: kinds }: { newKinds: readonly ReviewKind[] }): GainLine[] {
   const count = kinds.length;
   const [one, many] = nameOf(kinds);
   const lines: GainLine[] = [

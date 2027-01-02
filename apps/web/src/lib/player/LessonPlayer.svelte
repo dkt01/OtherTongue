@@ -94,7 +94,7 @@
   /** The end screen has the install box. Decided before the screen renders. */
   let installBox = $state(false);
   /** The kind of each item that this run put into review. Read before the end screen renders. */
-  let newInReview = $state.raw<ReviewKind[]>([]);
+  let newKinds = $state.raw<ReviewKind[]>([]);
   /** The store of the day counts. The end reads it one time. */
   const practiceStore = getPractice();
   /** The day counts after this run, and the change of the streak. Read before the end renders. */
@@ -431,7 +431,7 @@
     if (destroyed) return;
     installBox = box;
     // The records of the lesson give the kind of each item. The run had these records.
-    newInReview = reviewKinds(data.newInReview, lesson!.items);
+    newKinds = reviewKinds(data.newInReview, lesson!.items);
     endPractice = data.practice;
     // The end shows the streak now, so the store saves it as seen. No await from here to the
     // render: an end that does not show saves nothing.
@@ -682,7 +682,7 @@
       draft={lesson.draft}
       summary={summary(session)}
       {words}
-      {newInReview}
+      {newKinds}
       practice={endPractice}
       change={streakChange}
       install={installBox}

@@ -299,7 +299,7 @@ describe('reviewKinds', () => {
 });
 
 describe('gainLines', () => {
-  const line = (...kinds: ReviewKind[]) => gainLines({ newInReview: kinds });
+  const line = (...kinds: ReviewKind[]) => gainLines({ newKinds: kinds });
   const text = (...kinds: ReviewKind[]) => line(...kinds)[0]!.text;
   const ITEMS = 'new items are now in review';
 
@@ -384,7 +384,6 @@ describe('gainLines', () => {
   it('names the items of a run from their records', () => {
     const items = createItems(RECORDS);
     const ofRefs = (...refs: string[]) => text(...reviewKinds(refs, items));
-    // Before, 2 phrases were "2 new words", and 1 phrase with 2 words was "3 new words".
     expect(ofRefs('te-mee-peru-enti', 'te-ela-unnaru')).toBe('new phrases are now in review');
     expect(ofRefs('te-mee-peru-enti', 'te-amma', 'te-kannu')).toBe(ITEMS);
     expect(ofRefs('te-mee-peru-enti', 'te-ex-nenu-annam-tinnanu')).toBe(ITEMS);

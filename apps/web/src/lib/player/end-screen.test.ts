@@ -30,7 +30,7 @@ function render(props: Partial<ComponentProps<typeof EndScreen>> = {}) {
       draft: false,
       summary: '2 right, 1 to review.',
       words: WORDS,
-      newInReview: [],
+      newKinds: [],
       onpath: nothing,
       onagain: nothing,
       ...props,
@@ -65,7 +65,7 @@ describe('the lesson end', () => {
     const target = render({
       draft: true,
       install: true,
-      newInReview: ['word'],
+      newKinds: ['word'],
       children: report,
     });
     const parts = order(target, [
@@ -170,7 +170,7 @@ describe('the lesson end', () => {
   });
 
   it('has no style attribute, so that the content security policy allows the page', () => {
-    const target = render({ draft: true, install: true, newInReview: ['word'] });
+    const target = render({ draft: true, install: true, newKinds: ['word'] });
     expect(target.querySelector('[style]')).toBeNull();
   });
 });
@@ -197,7 +197,7 @@ describe('the drawing', () => {
 
 describe('the list of gains', () => {
   it('shows the count of the items in its first render', () => {
-    const target = render({ newInReview: ['word', 'word'] });
+    const target = render({ newKinds: ['word', 'word'] });
     const lines = [...target.querySelectorAll('ul.gains > li')];
     expect(lines.map((line) => line.textContent?.trim())).toEqual([
       '2 new words are now in review',
@@ -208,8 +208,8 @@ describe('the list of gains', () => {
   });
 
   it('names the kind of the items: 2 phrases are not "words"', () => {
-    const line = (newInReview: ComponentProps<typeof EndScreen>['newInReview']) => {
-      const text = render({ newInReview }).querySelector('ul.gains > li')!.textContent?.trim();
+    const line = (newKinds: ComponentProps<typeof EndScreen>['newKinds']) => {
+      const text = render({ newKinds }).querySelector('ul.gains > li')!.textContent?.trim();
       cleanup();
       return text;
     };
@@ -224,7 +224,7 @@ describe('the list of gains', () => {
 
   // The lines of the day counts have their tests in gains-lines.test.ts.
   it('has no score, percent or time on the page, and no day count when the player gives none', () => {
-    const target = render({ newInReview: ['word'] });
+    const target = render({ newKinds: ['word'] });
     expect(target.textContent).not.toMatch(/%|percent|score|points|minute|streak|day|goal/i);
   });
 });

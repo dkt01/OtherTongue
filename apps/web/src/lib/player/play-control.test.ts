@@ -45,6 +45,7 @@ function render(component: any, props: Record<string, unknown>) {
 
 const item = (clip?: { url: string; synthetic: boolean }) => ({
   ref: 'x',
+  kind: 'word',
   script: 'నీరు',
   romanization: 'neeru',
   otherRomanizations: [],

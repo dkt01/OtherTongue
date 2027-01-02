@@ -25,7 +25,7 @@
     draft,
     summary,
     words,
-    newInReview,
+    newKinds,
     practice = NO_PRACTICE,
     change = NO_CHANGE,
     install = false,
@@ -40,7 +40,7 @@
      * The kind of each item that this run put into review. The player read them before this screen
      * rendered.
      */
-    newInReview: ReviewKind[];
+    newKinds: ReviewKind[];
     /** The day counts after this run. The player read them before this screen rendered. */
     practice?: EndPractice;
     /** The change of the streak since an end showed it last. */
@@ -87,7 +87,7 @@
       <!-- Below the title, and not near the day counts. It is in no live region. -->
       {#if practice.welcomeBack}<p class="welcome-back">{WELCOME_BACK}</p>{/if}
       <p class="counts">{summary}</p>
-      <Gains lines={gainLines({ newInReview })} {practice} {change} />
+      <Gains lines={gainLines({ newKinds })} {practice} {change} />
       {#if words.length > 0}
         <!-- svelte-ignore a11y_no_redundant_roles (as a list of blocks, the table keeps its roles) -->
         <table class="words" class:long role="table">

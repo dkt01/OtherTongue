@@ -33,7 +33,7 @@ export interface ItemView {
   iso: string;
   /** English meaning. Empty if the record has none. */
   meaning: string;
-  /** The kind is `letter`. */
+  /** True when the kind is `letter`. */
   akshara: boolean;
   /** The register and kin path, beside an English prompt. Can be empty. */
   about: string;
