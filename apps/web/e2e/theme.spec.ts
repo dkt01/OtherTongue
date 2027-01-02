@@ -179,8 +179,6 @@ test('with no network, the choice stays after a reload, also on the sign-in page
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(h1(page)).toHaveText('Sign in');
   await expectColors(page, 'dark');
-  // Without this, the e2e build signs the pretend user in again (src/lib/auth/e2e-user.ts).
-  await page.evaluate(() => localStorage.removeItem('otE2eUser'));
   await page.reload();
   await expect(h1(page)).toHaveText('Sign in');
   await expectColors(page, 'dark');

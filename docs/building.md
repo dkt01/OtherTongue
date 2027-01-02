@@ -574,7 +574,7 @@ The tests use a production build in the Vite mode `e2e`, so the service worker i
 | `tti.spec.ts` | [TTI budget](#tti-budget). It runs after the other tests, also after the fold-time guard. |
 | `voice-check.spec.ts` | The [device voice check page](../apps/web/voice-check/README.md), with a pretend `speechSynthesis`: the voice list; speech with a Telugu voice only, and none without one; the report; installed and with no network; no request while in use; keyboard; and axe in both themes. |
 
-The app shows sign-in to a person who is not signed in, and the stub API has no sign-in. So each test starts with a signed-in user: `playwright.config.ts` puts it in `localStorage` (`e2e/lib/signed-in.ts`), and only the `e2e` build reads it. A test of a signed-out screen uses `SIGNED_OUT` from that file.
+The app shows sign-in to a person who is not signed in, and the stub API has no sign-in. So each test starts with a signed-in user: `playwright.config.ts` puts it in `localStorage` (`e2e/lib/signed-in.ts`), and only the `e2e` build reads it. That build signs the user in one time, so after a sign-out a reload stays signed out. A test of a signed-out screen uses `SIGNED_OUT` from that file.
 
 Playwright runs the `*.spec.ts` files. Vitest (`npm test`) runs the `*.test.ts` files. The other files in `e2e/lib/` are helpers. `e2e/shard/` splits the tests into the [CI shards](#ci-jobs). The specs in `e2e/api/` use the [real API](#tests-against-the-real-api).
 

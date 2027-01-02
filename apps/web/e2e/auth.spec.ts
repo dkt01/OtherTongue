@@ -396,6 +396,34 @@ test.describe('sign-out', () => {
     await expect(dialog(page)).toHaveCount(0);
   });
 
+  // The e2e build takes the pretend user from localStorage (e2e/lib/signed-in.ts). It must sign
+  // that user in one time only.
+  test('a reload after it stays signed out', async ({ page }) => {
+    await openHome(page);
+    await openSettings(page);
+    await signOut(page).click();
+    await expect(h1(page)).toHaveText('Sign in');
+    await page.reload();
+    await expect(h1(page)).toHaveText('Sign in');
+  });
+
+  // The same for a user that the test writes again at each load (signInDevice, real-api.ts).
+  test('a reload stays signed out when each load writes the pretend user', async ({
+    context,
+    page,
+  }) => {
+    await context.addInitScript(
+      (value) => localStorage.setItem('otE2eUser', value),
+      JSON.stringify(E2E_USER),
+    );
+    await openHome(page);
+    await openSettings(page);
+    await signOut(page).click();
+    await expect(h1(page)).toHaveText('Sign in');
+    await page.reload();
+    await expect(h1(page)).toHaveText('Sign in');
+  });
+
   test('a Telugu username has lang="te"', async ({ page }) => {
     await openHome(page);
     await page.evaluate(async (userId) => {
