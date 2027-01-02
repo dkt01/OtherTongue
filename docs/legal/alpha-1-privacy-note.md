@@ -73,7 +73,11 @@ The app asks if you want to add the guest progress to the account or discard it.
   - If the guest and your account have different choices for a setting, the latest choice counts. So "Add" can change a setting of your account, for example your daily goal.
   - After the copy, the app deletes the guest data from the device. The progress is then part of your account, and we keep it as long as the account.
   - If the copy is not complete, the guest data waits on the device. The app tries again each time it starts while you are signed in to the same account, and each time you sign in to that account. After 18 months, the app deletes the data the next time it opens.
-  - If the copy fails, the app shows the question again, with an error. "Sign out" there cancels "Add". You are a guest again, with the same progress, and it no longer waits for that account. But if this device has a newer guest, you continue as that guest, and the older progress still waits. In rare cases, the account and our server already have the progress, and "Sign out" does not remove it from them. A sign-out in Settings does not cancel "Add".
+  - If the copy fails, the app shows the question again, with an error. The question still has "Sign out".
+  - If this device has no newer guest, "Sign out" there cancels "Add". You are a guest again, with the same progress. The progress no longer waits for that account.
+  - If this device has a newer guest, "Sign out" there does not cancel "Add". You continue as the newer guest, and the older progress still waits.
+  - In rare cases, the account already has the progress when the question shows the error. Our server can have it too. "Sign out" does not remove it from them.
+  - A sign-out in Settings does not cancel "Add".
 - **Discard:** the app deletes the progress, the settings and the random codes of the guest from the device. It sends none of them to our server. You cannot undo this.
 
 ### What our server keeps
@@ -160,7 +164,7 @@ Progress from Alpha 0, the earlier test that had no accounts, does not move to y
 - **Backups:** at most 183 days. If the daily backup job stops or fails, copies can stay longer than 183 days until the admin checks the backups and acts. Deleted data stays in backups until the system or the admin deletes the copies that hold it.
 - **Data on your device:** until you sign out, or until you or your browser clear the data of the app. Unsent changes that stay after another person signs in wait for you.
 - **Guest data on your device:** no time limit. It stays until you delete it, discard it or add it to an account, or until your browser deletes it. The app also deletes it if a person signs in and the guest has no lesson progress.
-- **Guest data that waits because "Add" is not complete:** 18 months. After that, the app deletes it the next time it opens. If we delete the account first, the app can delete the data earlier. "Sign out" on the question can end the wait sooner (see "If a guest signs in or creates an account"). The data is then guest data with no time limit again.
+- **Guest data that waits because "Add" is not complete:** 18 months. After that, the app deletes it the next time it opens. If we delete the account first, the app can delete the data earlier. "Sign out" on the question can end the wait sooner (see "If a guest signs in or creates an account"). If you are then a guest again with the same progress, that progress has no time limit. Other progress that still waits keeps the 18-month limit.
 
 ### Your rights
 
@@ -230,7 +234,7 @@ Each fact of the screen text was checked against `origin/main` at `de15bed` (202
 | Guest: original times, up to 365 days before the account creation | Spec section 7 | Yes (`apps/api/src/sync/store.rs`, `insert`), checked 2027-01-01 with bead OtherTongue-oacy.14 |
 | Guest: a copy that is not complete: the app tries again at each start and each sign-in; after 18 months, it deletes the data the next time it opens, or earlier after `410` | Spec section 3, "Add", and section 4, rule 3 | No, bead OtherTongue-oacy.8 |
 | Guest: what "Discard" deletes | Spec section 3, "Discard", and section 4, rule 1 | No, beads OtherTongue-oacy.8 and oacy.10 |
-| Guest: "Sign out" on the question, before an answer and after a failed copy; a newer guest; the account that already has the progress; a sign-out in Settings | Spec section 3, "Sign out" (rules 2, 5 and 6, the text after rule 8, and "Known limit"), and section 4, rule 3 | No, beads OtherTongue-oacy.8 and oacy.10 |
+| Guest: "Sign out" on the question, before an answer and after a failed copy; a newer guest; the account that already has the progress; a sign-out in Settings | Spec section 3, "Sign out" (rules 2, 5 and 6, the text after rule 8, and "Known limit"), and section 4, rule 3. Checked 2027-01-01 against the spec at `9e368d9c` | No, beads OtherTongue-oacy.8 and oacy.10 |
 | Guest: "Delete my progress", and what stays | Spec section 4, rule 1 | No, beads OtherTongue-oacy.7 and oacy.15 |
 | Guest: rights and contact address | `GET /api/v1/contact` needs no session. The admin has no data of a guest but the request log (Spec section 5). The search by IP address and time follows from the fields of that log | Contact address: yes. Answer: process |
 | In India, tell the admin first | Digital Personal Data Protection Act 2023, section 13(3); [commentary on section 13](https://www.dpdpa.com/dpdpa2023/chapter-3/section13.html) (read as a search result, 2026-12-13, not the Gazette text). The lawyer check covers it (point L3) | Law, not code |
@@ -248,7 +252,7 @@ These facts are true at Alpha 1 only when the named bead is done. The milestone 
 6. **Problem reports.** The [spec](../specs/problem-report.md) gives the public fields, private receipts, and deletion at triage. The API is bead OtherTongue-6l7.79. The form is bead OtherTongue-6l7.80. The learner text says "if you send" or "if you try to send", so it also applies before the feature exists.
 7. **Program log and database log retention.** Both logs rotate by size, not by age (bead OtherTongue-uei.77 for the program log). The text states this. If a bead sets a fixed period, it updates this note and the reviewer notice.
 8. **Off-site backup copy.** `infra/backup/offsite.sh` makes the copy. The operator sets it up with a Dropbox account ([deploy.md](../deploy.md), "Set up the off-site copy"; bead OtherTongue-9w8y, in the milestone). The screen text about the backup copy is true only after that bead is done. So Alpha 1 does not open before it.
-9. **Guest mode.** Partly built. Bead OtherTongue-oacy.7 built the guest state and database, with no UI. Bead OtherTongue-oacy.14 built the 365-day limit. No person can be a guest yet: the app now needs an account. The guest text is the text that bead OtherTongue-oacy.3 added. It is false on a live app until all of these beads are in the release:
+9. **Guest mode.** Partly built. Bead OtherTongue-oacy.7 built the guest state and database, with no UI. Bead OtherTongue-oacy.14 built the 365-day limit. No person can be a guest yet: the app now needs an account. Bead OtherTongue-oacy.3 added the guest text, and bead OtherTongue-oacy.18 added the text about "Sign out". The guest text is false on a live app until all of these beads are in the release:
    - OtherTongue-oacy.7 (state and database)
    - OtherTongue-oacy.8 (move)
    - OtherTongue-oacy.9 (first page and pages)
@@ -257,7 +261,7 @@ These facts are true at Alpha 1 only when the named bead is done. The milestone 
    - OtherTongue-oacy.15 ("Delete my progress")
 
    Do not publish a release that has the guest text but not all of these beads. If you must publish earlier, first remove the guest text from the note. The check before step 1 of [Make a release, Steps](../deploy.md#steps) tells the person who makes the release to do this. Two more points:
-   - The words "Add", "Discard" and "Delete my progress" are the names in the spec. If the design (beads OtherTongue-oacy.4 to oacy.6) gives other names, the bead that builds the screen changes this note too.
+   - The words "Add", "Discard", "Sign out" and "Delete my progress" are the names in the spec. If the design (beads OtherTongue-oacy.4 to oacy.6) gives other names, the bead that builds the screen changes this note too.
    - The sign-up screen says "Other Tongue is invite-only for now." That is false when guest mode is live. Bead OtherTongue-oacy.9 or oacy.10 must change it.
 
 ## Open points for the human
