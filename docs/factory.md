@@ -324,7 +324,7 @@ Each model call sends the full context again. A long context costs more at each 
 ### Rules for agents
 
 1. Use a new agent for each fix round and each revision round. A fix round follows panel findings. A revision round follows a change request from the human or from a design review. This applies to every author agent (an agent that changes files). Start a new reviewer for each panel run.
-2. Send a message to an agent only to correct or complete its current task, while it runs. Do not send more work to an agent that gave its final report.
+2. Send a message to an agent only to correct or complete its current task, while it runs or waits for its own command ([build-bead](../.claude/skills/build-bead/SKILL.md) section 9, rule 6). Do not send more work to an agent that gave its final report.
 3. Give a new agent the bead id, the worktree path, the base branch, and the PR number if one exists. For a fix round, also give the findings to fix. Do not paste what it can read for itself.
 4. Before an author agent ends, it adds a hand-off note to the bead (`bd update <id> --append-notes`). The note has 10 lines or fewer. It says what the agent did, what it tried that failed, and each choice that a later agent must not undo, with the reason.
 5. A new agent in a fix or revision round reads the hand-off notes before it changes a file.
