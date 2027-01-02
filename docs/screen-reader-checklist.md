@@ -185,6 +185,14 @@ A step that needs sound shows as a reading version if the device has no Telugu v
 
 Use `te-lesson-hello-name`.
 
+The NVDA test in `apps/web/screenreader/nvda/word-step.sr.ts` does the "Next word" part of step L6, with a test lesson. It has one run with the header and the action bar in view. It has one run with large text in a small window, where they scroll with the page. No automated TalkBack test does this part.
+
+Results for the "Next word" part of step L6:
+
+- **NVDA, bars in view:** Pass. Run of 2027-01-02 in CI, on the runners `windows-2025` and `windows-11-arm`, with NVDA 2026.3.2 and Chrome for Testing 161.
+- **NVDA, bars scroll with the page:** Fail, in the same run and on both runners. NVDA said "Word 2 of 3: అక్క, akka, older sister" and then "Telugu (not supported), అక్క". Thus it read the new word two times. It did not stop the first text. Bug bead: OtherTongue-cdta.132. The test expects this result until the bug is fixed.
+- **TalkBack:** Not run yet.
+
 | ID | Do | Expected result |
 |---|---|---|
 | L1 | Open the lesson. | The focus is on the title. The reader also says "Draft lesson, not yet checked by a native speaker", while the lesson is a draft. |
