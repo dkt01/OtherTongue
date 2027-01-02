@@ -1830,8 +1830,9 @@ test.describe('word list', () => {
       await part(page, 'G').locator('a.result').nth(2).focus();
       for (let press = 0; press < 3; press += 1) await page.keyboard.press('Shift+Tab');
       await expect(headButton(page, 'G')).toBeFocused();
-      // The part of F comes into view above. It has an estimated height until a later frame, and the
-      // browser then changes the scroll position to hold the view. Read the position after that.
+      // F has an estimated height until a later frame. The browser then changes the scroll position,
+      // and the G heading can move to its pinned place (bug OtherTongue-2nnk). Read the position
+      // after that.
       await restingTop(part(page, 'F'));
       const place = await scrolled(page);
       expect(place).toBeGreaterThan(0);
