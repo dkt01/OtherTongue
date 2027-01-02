@@ -17,7 +17,13 @@ import { createInterface } from 'node:readline';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { ANSWERED_SAFETY_LINE, LAUNCH_FLAGS, SAFETY_LINE, launchArgs } from './claude-launch.mjs';
-import { RefusedCommandError, assertAllowed, guarded, withoutSessionEnv } from './queue-exec.mjs';
+import {
+  RefusedCommandError,
+  USAGE_COMMAND,
+  assertAllowed,
+  guarded,
+  withoutSessionEnv,
+} from './queue-exec.mjs';
 import { openQuestions } from './queue-questions.mjs';
 import {
   runPass,
@@ -970,7 +976,11 @@ test('the runner refuses each command that is not on its list', async () => {
     ['docker', ['rm', 'x']],
     ['cmd.exe', ['/c', 'git', 'push']],
     ['constructor', []],
+    ['claude', ['-p', '/usage', '--output-format', 'json', '--no-session-persistence']],
+    ['claude', USAGE_COMMAND.map((arg) => (arg === '/usage' ? 'another prompt' : arg))],
   ];
+  assert.ok(USAGE_COMMAND.includes('--safe-mode'));
+  assert.equal(USAGE_COMMAND[USAGE_COMMAND.indexOf('--tools') + 1], '');
   let ran = 0;
   const run = guarded(() => ran++);
   for (const [program, args] of refused) {

@@ -62,7 +62,7 @@ export function statuslineWarning(ctx, usage) {
     command = undefined;
   }
   if (command?.includes('usage-limits')) return null;
-  return 'The usage is unknown. `claude -p /usage` gave no reading, and the statusline has no usage step. The queue starts one session at a time. See docs/building.md, "Usage limits".';
+  return 'The usage is unknown. `claude -p /usage` gave no full reading, and the statusline has no usage step. The queue starts one session at a time. See docs/building.md, "Usage limits".';
 }
 
 export const stopFile = (dir) => join(dir, 'runner.stop');

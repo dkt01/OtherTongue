@@ -2807,10 +2807,10 @@ Codex and Claude Code ([Development and tests](configuration.md#development-and-
 the same time can write slightly lower values. So a Codex percentage can be some
 points low.
 
-**Claude Code** readings need one step from the human, because the script reads
-the limits of Claude Code only from the statusline input. The step is optional for
-the factory queue, which can run `claude -p /usage` when it has no current
-reading ([Usage](factory-queue.md#6-faults-and-recovery)). In your user settings
+**Claude Code** readings from the statusline need one step from the human, because
+the script reads the limits of Claude Code only from the statusline input. That
+step is optional for the factory queue, which can run `claude -p /usage` when it
+has no current reading ([Usage](factory-queue.md#usage)). In your user settings
 (not in this repository), put the `record` command in front of your statusline
 command:
 
