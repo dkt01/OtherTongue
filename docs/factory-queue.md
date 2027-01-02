@@ -330,6 +330,7 @@ Limits and rules:
 - A stopped session can leave background commands. If a process names the folder, the runner deletes nothing in it. It reports the process and does not stop it. The process list does not show a process that uses only relative paths or only has its working directory in the folder. If the system refuses to remove a folder because of such a process, the folder stays.
 - **Partial removal.** A process can hold a file, and the removal then ends before all files are gone. The script stops, reports the path, and does not try again. For a worktree, `/cleanup` completes the removal. For build files, the entry still goes to `parked`, because a resumed session runs `npm ci`.
 - **Codex.** The script cannot ask if a Codex session works in a folder. So it keeps the worktree in 2 cases: the bead notes name a Codex session, or a Codex process with no bead id runs. An `app-server` daemon does not count.
+- **One remover.** The runner and `/cleanup` can run the script at the same time. The script takes a lock for each worktree ([Cleanup apply](building.md#cleanup-apply)).
 - The runner does not delete branches, containers or images. `/cleanup` does.
 - The runner writes each full path to the log before it deletes the path. In `/cleanup`, the human reads literal paths instead.
 

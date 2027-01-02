@@ -575,6 +575,96 @@ describe('apply keeps a worktree', { concurrency: 4 }, () => {
   });
 });
 
+// Both runs in a test use this test process, so each lock they write names this process.
+describe('two cleanups at one time', { concurrency: 4 }, () => {
+  const lockFile = (world) => join(world.root, '_queue', 'remove-ab1.lock');
+  const held = (world, startTime = 'then') =>
+    put(lockFile(world), JSON.stringify({ pid: 4242, startTime }));
+  const processStart = (pid) => (pid === process.pid ? 'self' : 'then');
+
+  test('remove a worktree one time, and neither reports a failure', async () => {
+    const { world, start } = fixture();
+    const options = { processStart };
+    const both = await Promise.all([start(options), start(options)]);
+    for (const data of both) {
+      assert.equal(exitCode(data), 0, JSON.stringify(data.results));
+      for (const item of data.results) assert.equal(item.status, 'removed', item.reason);
+    }
+    assert.equal(removals(world).length, 1);
+    assert.ok(!existsSync(world.tree));
+    assert.ok(!existsSync(lockFile(world)), 'the lock is free');
+  });
+
+  test('report a worktree that the other one removed while this one waited', async () => {
+    const { world, start } = fixture();
+    held(world);
+    // The other cleanup: it removes the worktree and frees its lock. The question about its
+    // process comes only while this one waits, so the test sets no timer. The run waits one retry.
+    let removed = false;
+    const ask = (pid) => {
+      if (pid !== process.pid && !removed) {
+        removed = true;
+        git(world.primary, 'worktree', 'remove', world.tree);
+        rmSync(lockFile(world));
+      }
+      return processStart(pid);
+    };
+    const data = await start({ processStart: ask });
+    const item = only(data.results);
+    assert.equal(item.status, 'removed', item.reason);
+    assert.equal(item.reason, 'another cleanup removed it');
+    assert.equal(exitCode(data), 0);
+    assert.deepEqual(removals(world), []);
+  });
+
+  test('keep a worktree while the other one holds it too long', async () => {
+    const { world, start } = fixture();
+    held(world);
+    const item = only((await start({ processStart, lockWaitMs: 0 })).results);
+    assert.equal(item.status, 'kept', JSON.stringify(item));
+    assert.equal(
+      item.reason,
+      `another cleanup still works on it (${lockFile(world)}). ` +
+        'If no cleanup-apply.mjs process runs, delete that file.',
+    );
+    assert.ok(existsSync(world.tree));
+    assert.ok(existsSync(lockFile(world)), 'the lock of the other one stays');
+  });
+
+  test('keep the worktree and name the error when the start time is unknown', async () => {
+    const { world, start } = fixture();
+    const unknown = () => undefined;
+    const item = only((await start({ processStart: unknown, lockWaitMs: 0 })).results);
+    assert.equal(item.status, 'kept', JSON.stringify(item));
+    const error = 'cannot read the start time of this process';
+    assert.equal(item.reason, `cleanup cannot lock this worktree (${error})`);
+    assert.ok(existsSync(world.tree));
+  });
+
+  test('replace the lock of a process that is gone', async () => {
+    const { world, start } = fixture();
+    held(world);
+    const gone = (pid) => (pid === process.pid ? 'self' : null);
+    const item = only((await start({ processStart: gone })).results);
+    assert.equal(item.status, 'removed', item.reason);
+    assert.ok(!existsSync(lockFile(world)));
+  });
+
+  test('report the removal if the lock cannot be freed', async () => {
+    const { world, start, logged } = fixture();
+    // A folder in the place of the lock: the removal of a file fails on it.
+    world.on = (cmd, args) => {
+      if (cmd !== 'git' || !args.includes('remove')) return;
+      rmSync(lockFile(world));
+      mkdirSync(lockFile(world));
+    };
+    const item = only((await start({ processStart })).results);
+    assert.equal(item.status, 'removed', item.reason);
+    assert.ok(existsSync(lockFile(world)), 'the lock file stays after the failed release');
+    assert.ok(logged.some((entry) => entry.action === 'free worktree lock'));
+  });
+});
+
 describe('remove a build folder', { concurrency: 4 }, () => {
   const idle = () => null;
   const remove = ({ world, exec }, folder, options) =>
