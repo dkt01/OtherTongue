@@ -24,6 +24,12 @@
   /** Marks a history entry whose list was on screen: its entrance does not play again. */
   const SHOWN = 'otListShown';
 
+  /**
+   * The field of the saved position. Not an import of the value: the screen chunk then grows, and it
+   * has no room (spec section 9). The type stops the build if the 2 names differ.
+   */
+  const SCROLL: typeof import('../layout/scroll-memory').SCROLL_KEY = 'otScroll';
+
   /** The rows of one step (spec section 16.3, rule 2). */
   const STEP = 20;
 
@@ -62,6 +68,7 @@
     positionAfterLayout,
     positionOf,
     writePlace,
+    type Place,
   } from './place';
   import ResultRow from './ResultRow.svelte';
   import type { LetterGroup } from './word-list';
@@ -195,14 +202,22 @@
    * letter.
    */
   function keepPlace(list: HTMLElement) {
+    // The first row in view at the last saved position. The place can be another row: the row of an
+    // opened word. A new layout needs the first row, and only the old layout could give it.
+    let first: [position: unknown, place?: Place] | undefined;
     const at = (layout?: boolean) => {
       if (list.closest('[hidden]')) return;
       const saved = readPlace(history.state);
-      if (layout) return positionAfterLayout(list, saved);
+      if (layout) {
+        const same = first && first[0] === history.state?.[SCROLL];
+        return positionAfterLayout(list, same ? first![1] : saved);
+      }
       return saved && positionOf(list, saved);
     };
     const write = () => {
-      if (!list.closest('[hidden]')) writePlace(placeNow(list, readPlace(history.state)));
+      if (list.closest('[hidden]')) return;
+      writePlace(placeNow(list, readPlace(history.state)));
+      first = [history.state?.[SCROLL], placeNow(list)];
     };
     const changed = ({ target }: Event) => {
       if ((target as Element).matches('#dictionary-search, [data-focus="only-learned"]')) {

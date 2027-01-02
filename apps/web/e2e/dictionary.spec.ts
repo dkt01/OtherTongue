@@ -2046,6 +2046,37 @@ test.describe('word list', () => {
     }
   });
 
+  test('after "Back" from a low row, a change to 1 column keeps the first word in view', async ({
+    page,
+  }) => {
+    await page.setViewportSize(DESKTOP);
+    await openList(page);
+    await expect(wordList(page).locator('a[href="/dictionary/te-long-59"]')).toBeAttached();
+    await page.locator('main').evaluate((box) => (box.scrollTop = 1500));
+    await restingTop(h1(page));
+    /** The rows that are fully in view, below the top of the scroll box. */
+    const inView = await listRows(page).evaluateAll((rows) => {
+      const box = document.querySelector('main')!.getBoundingClientRect();
+      return rows
+        .filter((row) => {
+          const { top, bottom } = row.getBoundingClientRect();
+          return top >= Math.max(0, box.top) && bottom <= Math.min(innerHeight, box.bottom);
+        })
+        .map((row) => row.getAttribute('href')!);
+    });
+    const byHref = (href: string) => wordList(page).locator(`a[href="${href}"]`);
+    // The saved place is the row of the opened word, and not the first row in view.
+    await byHref(inView.at(-1)!).click();
+    await expect(page).toHaveURL(inView.at(-1)!);
+    await page.goBack();
+    await expect(h1(page)).toHaveText('Dictionary');
+    await restingTop(byHref(inView[0]!));
+    await page.setViewportSize(LOW);
+    await expect(page.locator('.panes')).toHaveCount(0);
+    await restingTop(byHref(inView[0]!));
+    await expect(byHref(inView[0]!)).toBeInViewport({ ratio: 0.99 });
+  });
+
   test('beside the list, a scroll down keeps the entry in view and the report button free', async ({
     page,
   }) => {
