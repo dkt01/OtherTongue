@@ -12,6 +12,9 @@ export type UserDb = Dexie & {
 
 export const userDbName = (userId: string) => `ot-user-${userId}`;
 
+/** `kv` key of the end mark of a guest database (docs/specs/guest-mode.md section 3). */
+export const ENDED_KEY = 'guestEnded';
+
 /**
  * Opens `ot-user-<userId>` (ADR-0002, "Local databases"). With `create: false`, it never makes the
  * database: the open fails if it is gone (docs/specs/guest-mode.md section 2, rule 2).

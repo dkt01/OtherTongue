@@ -44,7 +44,7 @@ export function localDay(ms: number): DayNumber {
 }
 
 /** A type, version and payload that can make a practice day (section 2, rule 4). */
-function isPractice(event: UserEvent): boolean {
+export function isPractice(event: UserEvent): boolean {
   // `readSrsPayload` accepts v1 and v2 only.
   if (event.type === 'srs.reviewed') return readSrsPayload(event.payload, event.v) !== null;
   return event.type === 'lesson.completed' && event.v === 1 && readLessonId(event.payload) !== null;
