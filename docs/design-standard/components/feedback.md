@@ -101,7 +101,7 @@ The banner marks a lesson that a native speaker did not check ([ADR-0012](../../
 | Box | Fill `--c-color-draft-fill`. Text `--c-color-draft`. A dashed edge of `--c-shape-line` in `--c-color-draft`. `--c-shape-radius-small`. Padding `--c-space-2` and `--c-space-3` |
 | Content | The alert icon, then the text in `--c-type-weight-emphasis`, `--c-type-leading-dense` |
 
-1. The banner is on the lesson start, on each step and on the lesson end of a draft lesson. It is also on the next-lesson card of the home page.
+1. The banner is on the lesson start, on each step and on the lesson end of a draft lesson. It is also on the next-lesson card of the home page. The end of a short review shows it if any step of the review is from a draft lesson ([ADR-0011](../../adr/0011-spaced-repetition-scheduler.md#5-due-reviews-in-a-lesson), "Review session", item 10).
 2. The banner is in the part that scrolls. It is not pinned.
 3. With large text in a narrow box, the banner has less side padding, and its icon is in the first line of the text.
 4. The dashed edge is the sign of "draft" in each component: the banner, the sync panel that waits, and the tag "Unverified" with its alert icon.

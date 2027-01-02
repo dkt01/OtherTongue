@@ -1,6 +1,6 @@
 # ADR-0012: Alpha mode for draft lessons and draft audio
 
-- **Status:** Accepted (2026-12-07). The human approved this ADR in chat ("I accept the ADR in #78").
+- **Status:** Accepted (2026-12-07). The human approved this ADR in chat ("I accept the ADR in #78"). Amended 2027-01-02 (see "Amendments").
 - **Date:** 2026-12-06
 - **Deciders:** Project owner (human approver); architect-frontend
 - **Bead:** OtherTongue-6l7.157
@@ -49,6 +49,13 @@ The pack build gets a second mode, `alpha`. An alpha pack can hold lessons with 
 | D7 | One origin for all builds. One version sequence for each pack. The G3 app refuses alpha packs. | 7 |
 | D8 | Alpha 0 packs are not signed. Alpha 1 and later packs are signed. | 8 |
 
+## Amendments
+
+Amended 2027-01-02 (bead OtherTongue-cdta.52): section 5, rule 2. The draft banner also shows on the lesson end, and on the end screen of a review session.
+
+- **Lesson end.** On 2026-12-25 the human picked the offered option "Keep the banner (Recommended)" for the draft banner on the lesson end. The app already shows it there.
+- **Review session end.** On 2027-01-02 the human decided this in chat: "Yes, show the banner on the review session end, too." This screen is not built yet. The amendment of 2027-01-02 in [ADR-0011](0011-spaced-repetition-scheduler.md#amendments) gives the details.
+
 ## 1. Pack modes and how the build selects the mode
 
 1. The pack build takes the option `--mode`, with the value `strict` or `alpha`. With no option, the mode is `strict`. Any other value stops the build with an error.
@@ -94,7 +101,8 @@ The pack build gets a second mode, `alpha`. An alpha pack can hold lessons with 
 ## 5. Banner and labels in the app
 
 1. **Banner.** The text is exactly "Draft lesson, not yet checked by a native speaker". It is English text in the UI message catalog (ADR-0010 section 3, rule 2), not content.
-2. A lesson with `draft: true` shows the banner at lesson start and on each step. A lesson with `draft: false` shows no banner. A review session shows it on each step copied from a draft lesson, and on a start screen if the session has such a step ([ADR-0011](0011-spaced-repetition-scheduler.md) section 5, "Review session"; 2026-12-22).
+2. **Where it shows.** A lesson with `draft: true` shows the banner at lesson start, on each step and on the lesson end. A lesson with `draft: false` shows no banner.
+   - A review session shows the banner on each step copied from a draft lesson. If the session has such a step, a start screen and the end screen also show it ([ADR-0011](0011-spaced-repetition-scheduler.md) section 5, "Review session", item 10).
 3. The banner is plain text before the first content of each step. It stays in the reading order on every step. It has no `alert` role and no live region. It does not move the focus.
 4. The banner is visible text. It does not use color alone, and it is not only a tooltip or a `title` attribute ([ADR-0006](0006-tts-model-credits-and-clip-replacement.md) D10 rule 6). Its text has a contrast of 4.5:1 or more in both themes. It has an icon and a border, and both stay visible in forced-colors mode.
 5. **Draft audio label.** The text is exactly "Draft audio". It is visible text next to each play control that uses the device voice (section 6, rule 2). It is also in the accessible description of the control. The device voice is never reviewed (ADR-0006 D9 rule 6).

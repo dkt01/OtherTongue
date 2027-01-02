@@ -1,6 +1,6 @@
 # ADR-0011: Spaced repetition scheduler
 
-- **Status:** Accepted (2026-12-07). The human approved this ADR in chat ("I accept ADR 0011"). Amended 2026-12-08, 2026-12-16, 2026-12-20 and 2026-12-22 (see "Amendments").
+- **Status:** Accepted (2026-12-07). The human approved this ADR in chat ("I accept ADR 0011"). Amended 2026-12-08, 2026-12-16, 2026-12-20, 2026-12-22 and 2027-01-02 (see "Amendments").
 - **Date:** 2026-12-06
 - **Deciders:** Project owner (human approver), architect-frontend
 - **Bead:** OtherTongue-6l7.25
@@ -74,6 +74,13 @@ Amended 2026-12-20 (bead OtherTongue-6l7.59, ADR-0010 section 5, rule 14, "Due c
 Amended 2026-12-22 (bead OtherTongue-6l7.263): v1 has a review session outside lessons (SRS-H7, SRS-H8). This reverses SRS-H5. The amendment changes D6, section 2 (rule 5), section 4 (`lessonId`) and section 5 ("Review session"). The scheduler table and the payload versions do not change.
 
 The human's answers of 2026-12-22 were picks of offered options. The question for SRS-H7 was: "6l7.67 (review session screen): you dropped it from v1 on 2026-12-07, but it still blocks three test and audit beads on the G3 path. What should happen?" For SRS-H8, the option "Yes" read "Offer a session even with no due items."
+
+Amended 2027-01-02 (bead OtherTongue-cdta.52): section 5, "Review session", item 10. The end screen of a review session now shows the draft banner if any step of the session does. This reverses the rule accepted on 2026-12-22: "The end screen shows none."
+
+- **Review session end.** On 2027-01-02 the human decided this rule in chat: "Yes, show the banner on the review session end, too." The [design standard](../design-standard/layout-navigation.md#page-templates), template "End", has the same rule.
+- **Lesson end.** On 2026-12-25 the human picked the offered option "Keep the banner (Recommended)". That answer was about the lesson end only.
+- **Not built.** The review session screen is not built yet (bead OtherTongue-6l7.67).
+- **Other ADR.** [ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) section 5, rule 2 changes with this item.
 
 ## 1. Unit of review and enrollment
 
@@ -225,7 +232,7 @@ Rules for lessons:
 7. **Same as a lesson.** Rules 2, 3 and 8 for lessons apply: each card once, a skipped item stays as it was, and the steps are fixed at start. A change of "Sound steps" before the start chooses again. A learner who leaves keeps the saved answers, and there is no resume ([ADR-0010](0010-lesson-and-quiz-format.md) section 10, rule 4).
 8. **Another session.** After the end, the learner can start another one. It is a new start, so the app first saves the answers of the last session. If it cannot save them, it starts no session. The number of items, the number still due and the offer of another session use steps 2, 4 and 5 with the present sound state. If no card passes, the app does not offer another session.
 9. **Events that cannot be read.** A lesson then starts with no reviews. A session has nothing to show, so it shows an error state.
-10. **Draft banner.** Each step copied from a draft lesson shows the banner of [ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) section 5. A start screen shows it if any step of the session does. The end screen shows none.
+10. **Draft banner.** Each step copied from a draft lesson shows the banner of [ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) section 5. A start screen and the end screen show it if any step of the session does.
 
 ## 6. No daily limit, and long breaks
 
