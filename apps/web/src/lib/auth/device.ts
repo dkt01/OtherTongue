@@ -15,6 +15,15 @@ export interface DeviceState {
   cleanUps: CleanUp[];
   /** Databases that keep unsent events until their user signs in again. */
   waiting: Waiting[];
+  /** Guests whose "add" is not complete (docs/specs/guest-mode.md section 3). */
+  moves: Move[];
+}
+
+export interface Move {
+  guestId: string;
+  accountId: string;
+  /** The time of the answer "add". ISO 8601 UTC. */
+  since: string;
 }
 
 export interface Waiting {
@@ -35,12 +44,17 @@ export interface DeviceChange {
   /** `null` removes the row. */
   guestId?: string | null;
   /**
-   * The user and the guest that the tab knows. If they are not those of the table, nothing changes
-   * (guest-mode.md section 2, rule 3). Only a change for a session that the server accepted has none.
+   * What the tab knows. If the table has another value, nothing changes (guest-mode.md section 2,
+   * rule 3). `move`: the row of this guest must exist, for `userId`. A change for a session that
+   * the server accepted has no `expect`.
    */
-  expect?: Pick<DeviceState, 'userId' | 'guestId'>;
-  /** Adds a clean-up to the list. */
-  cleanUp?: CleanUp;
+  expect?: { userId: string | null; guestId?: string | null; move?: string };
+  /** Adds the row of a move. */
+  move?: Move;
+  /** The guest IDs of the move rows to remove. */
+  endMoves?: string[];
+  /** Adds clean-ups to the list. */
+  cleanUp?: CleanUp[];
   /** The user ID of a clean-up to take off the list. */
   cleaned?: string;
   /** Starts the wait of a database, or ends it with `since: null`. */
@@ -54,6 +68,10 @@ const asId = (row?: KvRow) => (typeof row?.value === 'string' ? row.value : null
 const CLEAN_UP = 'cleanUp:';
 /** One row for each waiting database: `waiting:<userId>`. */
 const WAITING = 'waiting:';
+/** One row for each move that is not complete: `guestMove:<guestId>`. */
+const MOVE = 'guestMove:';
+const asMove = ({ key, value }: KvRow) =>
+  ({ ...(value as object), guestId: key.slice(MOVE.length) }) as Move;
 
 /** A database that waits for its user is deleted after this (ADR-0002, Q6). */
 export const MAX_WAIT_MONTHS = 18;
@@ -69,12 +87,20 @@ export function tooOld(since: string, now = new Date()): boolean {
 export async function readDevice(): Promise<DeviceState> {
   // A first visit: no user, and no need to load Dexie before the sign-in form.
   if (!(await databaseExists(CONTENT_DB)))
-    return { userId: null, guestId: null, pendingLogout: false, cleanUps: [], waiting: [] };
+    return {
+      userId: null,
+      guestId: null,
+      pendingLogout: false,
+      cleanUps: [],
+      waiting: [],
+      moves: [],
+    };
   const db = await openContentDb();
   try {
     const [user, guest, logout] = await db.device.bulkGet([USER, GUEST, 'pendingLogout']);
     const cleanUps = await db.device.where('key').startsWith(CLEAN_UP).toArray();
     const waiting = await db.device.where('key').startsWith(WAITING).toArray();
+    const moves = await db.device.where('key').startsWith(MOVE).toArray();
     return {
       userId: asId(user),
       guestId: asId(guest),
@@ -87,6 +113,7 @@ export async function readDevice(): Promise<DeviceState> {
         userId: row.key.slice(WAITING.length),
         since: String(row.value),
       })),
+      moves: moves.map(asMove),
     };
   } finally {
     db.close();
@@ -103,8 +130,12 @@ export async function writeDevice(change: DeviceChange): Promise<boolean> {
     if (change.pendingLogout !== undefined) {
       rows.push({ key: 'pendingLogout', value: change.pendingLogout });
     }
-    if (change.cleanUp) {
-      rows.push({ key: CLEAN_UP + change.cleanUp.userId, value: change.cleanUp.keepUnsent });
+    for (const due of change.cleanUp ?? []) {
+      rows.push({ key: CLEAN_UP + due.userId, value: due.keepUnsent });
+    }
+    if (change.move) {
+      const { guestId, ...value } = change.move;
+      rows.push({ key: MOVE + guestId, value });
     }
     const wait = change.waiting;
     if (wait?.since) rows.push({ key: WAITING + wait.userId, value: wait.since });
@@ -112,10 +143,16 @@ export async function writeDevice(change: DeviceChange): Promise<boolean> {
       const { expect } = change;
       if (expect) {
         const [user, guest] = await db.device.bulkGet([USER, GUEST]);
-        if (asId(user) !== expect.userId || asId(guest) !== expect.guestId) return false;
+        if (asId(user) !== expect.userId) return false;
+        if (expect.guestId !== undefined && asId(guest) !== expect.guestId) return false;
+        if (expect.move !== undefined) {
+          const row = await db.device.get(MOVE + expect.move);
+          if (!row || asMove(row).accountId !== expect.userId) return false;
+        }
       }
       await db.device.bulkPut(rows);
       if (change.guestId === null) await db.device.delete(GUEST);
+      await db.device.bulkDelete((change.endMoves ?? []).map((id) => MOVE + id));
       if (change.cleaned !== undefined) await db.device.delete(CLEAN_UP + change.cleaned);
       if (wait && !wait.since) await db.device.delete(WAITING + wait.userId);
       return true;

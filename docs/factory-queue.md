@@ -53,9 +53,11 @@ A lock is old if no process has its process id and start time. To replace an old
 
 1. Create `<lock>.takeover`. If it exists, stop: another process replaces the lock.
 2. Read the lock again. If it is not the same old lock, remove `<lock>.takeover` and stop.
-3. Rename your own temporary file over the lock. Remove `<lock>.takeover`.
+3. Rename your own temporary file over the lock. If another program holds the lock (Windows), try the rename again for up to 5 seconds.
+4. Remove `<lock>.takeover`. Do this also if the rename failed.
+5. If another program still holds the lock after those 5 seconds, wait 2 seconds. Then start again from step 1.
 
-If the process list is unknown or the lock is not readable, do not replace the lock. If a lock or a `.takeover` file blocks a command for 30 seconds, the command gives an error with its path. The human deletes that file if no `queue.mjs` process runs.
+If the process list is unknown or the lock is not readable, do not replace the lock. If a lock or a `.takeover` file blocks a command for 30 seconds (5 seconds for `runner.lock`), the command gives an error with its path. Thus `runner.lock` gets no second attempt after a rename that fails for 5 seconds. The human deletes the file in the error if no `queue.mjs` process runs.
 
 **Damaged file.** If `queue.json` is not valid, each command and the runner stop with an error. They do not write it.
 

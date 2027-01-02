@@ -1,8 +1,8 @@
 // The sync state on the pages (design/OtherTongue-uei.42, screen 12), with a pretend API. The sync
 // against the real API is in api/sync.spec.ts.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { answer, expectNoViolations, SESSION } from './lib/account';
-import { addEvents, h1, openHome, settleHome } from './lib/course';
+import { addEvents, h1, openHome, place, settleHome } from './lib/course';
 import { E2E_USER_DB } from './lib/signed-in';
 import { serveSync, type Sent } from './lib/sync';
 
@@ -13,6 +13,38 @@ const started = [{ type: 'lesson.started', payload: { lessonId: 'te-lesson-1' } 
 const you = (page: Page) =>
   page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^You/ });
 const panel = (page: Page) => page.getByRole('region', { name: 'Sync' });
+/** The icon of the sync state in the second line of the place "You". */
+const stateIcon = (page: Page) => you(page).locator('small svg');
+const colorOf = (part: Locator) => part.evaluate((element) => getComputedStyle(element).color);
+const fillOf = (part: Locator) =>
+  part.evaluate((element) => getComputedStyle(element).backgroundColor);
+
+/**
+ * The second line of "You" has one icon before the words `short`. The icon is a decoration of
+ * 15 px (`--c-icon-size-text` beside the words of 12 px), in the color of the words.
+ */
+async function expectStateIcon(page: Page, short: string) {
+  const line = you(page).locator('small');
+  await expect(line).toHaveText(short);
+  await expect(stateIcon(page)).toHaveCount(1);
+  await expect(stateIcon(page)).toBeVisible();
+  await expect(stateIcon(page)).toHaveAttribute('aria-hidden', 'true');
+  await expect(stateIcon(page)).toHaveCSS('width', '15px');
+  await expect(stateIcon(page)).toHaveCSS('height', '15px');
+  await expect(stateIcon(page)).toHaveCSS('stroke', await colorOf(line));
+  // The icon is at the left of the words, with a gap.
+  const icon = (await stateIcon(page).boundingBox())!;
+  const words = await line.evaluate((element) => {
+    const text = [...element.childNodes].find((node) => node.nodeType === 3 && node.nodeValue);
+    const range = document.createRange();
+    range.selectNodeContents(text!);
+    return range.getBoundingClientRect().left;
+  });
+  expect(words - (icon.x + icon.width)).toBeGreaterThan(1);
+  // The icon is higher than the line of the words, and the line keeps its height (path.css).
+  // Thus the bar keeps its height when the state changes.
+  expect((await line.boundingBox())!.height).toBeLessThan(icon.height);
+}
 
 /**
  * Lesson 1, done on another device. `serverSeq` is after the `onboarding.done` that `openHome`
@@ -47,6 +79,8 @@ test('says the state in the place "You", on its page and in Settings, also offli
   const stored = await serveSync(page);
   await openHome(page);
   await expect(you(page)).toHaveAccessibleName('You, Synced');
+  // Only a state that needs the learner has an icon before its words.
+  await expect(stateIcon(page)).toHaveCount(0);
   await you(page).click();
   await expect(h1(page)).toHaveText('You');
   await expect(panel(page)).toContainText(/All synced at \d{1,2}:\d{2}/);
@@ -57,6 +91,7 @@ test('says the state in the place "You", on its page and in Settings, also offli
 
   await context.setOffline(true);
   await expect(you(page)).toHaveAccessibleName('You, Offline');
+  await expect(stateIcon(page)).toHaveCount(0);
   await expect(panel(page)).toContainText('Offline. Saved on this device');
   await page.evaluate(() =>
     window.otEventLog!.appendEvent({
@@ -81,9 +116,25 @@ test('after a 401, keeps the changes and asks for a sign-in', async ({ page }) =
   await addEvents(page, started);
   await expect(you(page)).toHaveAccessibleName('You, Sign in');
   await expect(page.getByRole('status').filter({ hasText: 'Sign in again' })).toHaveCount(1);
-  // The place "You" marks the state, so its page also has the way to sign in.
+  // The place "You" marks the state with the alert icon of the sync panel before the words
+  // (design standard, "Place bar and rail", rule 2). The icon is `--c-icon-size-text`: 15 px
+  // beside the words of 12 px. The place has the text color of each other place.
+  await expectStateIcon(page, 'Sign in');
+  await expect(you(page)).toHaveCSS('color', await colorOf(place(page, 'Dictionary')));
+  await expectNoViolations(page);
+  // So its page also has the way to sign in. As the current place, it keeps the fill and the
+  // text color of the current place, and the icon.
+  const current = {
+    fill: await fillOf(place(page, 'Learn')),
+    color: await colorOf(place(page, 'Learn')),
+  };
   await you(page).click();
   await expect(h1(page)).toHaveText('You');
+  await expect(you(page)).toHaveAttribute('aria-current', 'page');
+  await expect(you(page)).toHaveCSS('background-color', current.fill);
+  await expect(you(page)).toHaveCSS('color', current.color);
+  await expect(you(page)).toHaveCSS('box-shadow', 'none');
+  await expectStateIcon(page, 'Sign in');
   await expect(panel(page)).toContainText('Your session ended. 1 change is saved on this device.');
   await expect(panel(page).getByRole('link', { name: 'Sign in' })).toBeVisible();
   await expectNoViolations(page);

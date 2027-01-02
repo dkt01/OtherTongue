@@ -9,6 +9,7 @@ import { FIRST_RELEASE } from './lib/releases';
 import { teluguWords } from './lib/script-words';
 import { waitForServiceWorker } from './lib/service-worker';
 import { festivalFiles, festivalRows } from './lib/festival-data';
+import { expectWayBack } from './lib/way-back';
 
 const word = (id: string, script: string, roman: string, gloss: string[], extra = {}): Row => ({
   id,
@@ -241,7 +242,10 @@ test('with no network, each kind of query finds the word, and "Back" returns to 
   await expect(h1(page)).toBeFocused();
   await expect(page.getByRole('listitem').filter({ hasText: 'mother' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Back to results' }).click();
+  // The way back is the first item of the entry: a quiet button with the back icon.
+  const back = page.getByRole('button', { name: 'Back to results' });
+  await expectWayBack(page, back);
+  await back.click();
   await expect(field(page)).toHaveValue('అమ్మ');
   await expect(result(page, 'అమ్మ')).toBeFocused();
 
@@ -1269,12 +1273,15 @@ test.describe('word list', () => {
         element.getBoundingClientRect().top - element.parentElement!.getBoundingClientRect().top,
     );
   const meanings = Array.from({ length: 60 }, (_, i) => `meaning ${i}`);
-  /** The list with one entry that is higher than the window. Its word is the last one. */
-  const withHigh = () => [...long(), word('te-high', 'పదం', 'zz', meanings)];
+  /**
+   * The list with one entry that is higher than the window. Its word is the last one. `extra` has
+   * more fields for that word.
+   */
+  const withHigh = (extra = {}) => [...long(), word('te-high', 'పదం', 'zz', meanings, extra)];
 
   /** The rows come in steps: this waits until the last word of `withHigh` is there. */
-  const openHighList = async (page: Page) => {
-    await openList(page, withHigh());
+  const openHighList = async (page: Page, extra = {}) => {
+    await openList(page, withHigh(extra));
     await expect(listRows(page).last()).toHaveAttribute('href', '/dictionary/te-high');
   };
 
@@ -1369,6 +1376,124 @@ test.describe('word list', () => {
     await expect(column(page)).not.toHaveClass(/stays/);
     await expect(h1(page)).toBeInViewport({ ratio: 1 });
     expect(await offset(page)).toBeLessThanOrEqual(none);
+  });
+
+  // Spec section 16.5, rule 7.8. At 800 px the page has 1 column and the places are a rail. On a
+  // phone, the places are a bar too. In the low window, that bar takes much of the height.
+  const NARROW = { width: 800, height: DESKTOP.height };
+  const LOW = { width: 640, height: 360 };
+
+  test('from 2 columns to 1, the focus of a list control goes to the heading of the entry', async ({
+    page,
+  }) => {
+    await page.setViewportSize(DESKTOP);
+    await openList(page);
+    await listRows(page).first().click();
+    await expect(h1(page)).toBeFocused();
+    const letter = wordList(page).getByRole('button', { name: /^Letter B, \d+ words\. Go to/ });
+    for (const [control, viewport] of [
+      [listRows(page).nth(1), NARROW],
+      [field(page), NARROW],
+      [onlyLearned(page), PHONE],
+      [letter, NARROW],
+    ] as const) {
+      await control.focus();
+      await expect(control).toBeFocused();
+      await page.setViewportSize(viewport);
+      await expect(wordList(page)).toBeHidden();
+      await expect(h1(page)).toBeFocused();
+      await expect(h1(page)).toBeInViewport({ ratio: 1 });
+      // Back at 2 columns, the heading keeps the focus.
+      await page.setViewportSize(DESKTOP);
+      await expect(wordList(page)).toBeVisible();
+      await expect(h1(page)).toBeFocused();
+    }
+
+    // From 1 column to 2, the button that goes back is not there any more.
+    await page.setViewportSize(NARROW);
+    const back = page.getByRole('button', { name: 'Back to results' });
+    await back.focus();
+    await expect(back).toBeFocused();
+    await page.setViewportSize(DESKTOP);
+    await expect(back).toHaveCount(0);
+    await expect(h1(page)).toBeFocused();
+  });
+
+  /**
+   * A hit test at the middle of the control, and near its top and bottom edges, gives the control:
+   * no bar is on it.
+   */
+  const uncovered = (control: Locator) =>
+    control.evaluate((element) => {
+      const { left, width, top, bottom } = element.getBoundingClientRect();
+      return [top + 2, (top + bottom) / 2, bottom - 2].every((y) =>
+        element.contains(document.elementFromPoint(left + width / 2, y)),
+      );
+    });
+
+  // At 200% text in the low window, the bars are not pinned.
+  for (const textSize of ['100%', '200%']) {
+    test(`at ${textSize} text, a change between 2 columns and 1 keeps a focused control of the entry or of the report form in view`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(DESKTOP);
+      // The entry is higher than the window, and its synonym link is its last control.
+      await openHighList(page, { synonyms: ['te-amma'] });
+      await listRows(page).last().click();
+      await expect(h1(page)).toBeFocused();
+      await setTextSize(page, textSize);
+      const inView = async (control: Locator) => {
+        await control.focus();
+        await expect(control).toBeInViewport({ ratio: 1 });
+        for (const viewport of [NARROW, DESKTOP, PHONE, DESKTOP, LOW, DESKTOP]) {
+          await page.setViewportSize(viewport);
+          await expect(page.locator('.panes')).toHaveCount(viewport === DESKTOP ? 1 : 0);
+          const at = `at ${viewport.width} px`;
+          await expect(control, at).toBeFocused();
+          await restingTop(control);
+          // At 200% text, an edge can be at a part of a px, and a scroll stops at a whole px.
+          await expect(control, at).toBeInViewport({ ratio: 0.99 });
+          expect(await uncovered(control), at).toBe(true);
+        }
+      };
+
+      await inView(column(page).getByRole('link', { name: /అమ్మ/ }));
+      // The button is below the list and the entry.
+      const report = page.getByRole('button', { name: 'Report a problem' });
+      await inView(report);
+      await report.click();
+      await inView(page.getByRole('dialog').getByLabel('What happened?'));
+    });
+  }
+
+  test('with no entry open, a change between 2 columns and 1 keeps the place in the list', async ({
+    page,
+  }) => {
+    await page.setViewportSize(DESKTOP);
+    await openList(page);
+    await expect(wordList(page).locator('a[href="/dictionary/te-long-59"]')).toBeAttached();
+    const main = page.locator('main');
+    // The learner scrolls the control that has the focus out of view. "Report a problem" is the
+    // last control of the page.
+    for (const [control, place] of [
+      [h1(page), 1500],
+      [listRows(page).nth(1), 1500],
+      [page.getByRole('button', { name: 'Report a problem' }), 0],
+    ] as const) {
+      await control.focus();
+      await main.evaluate((box, top) => (box.scrollTop = top), place);
+      await restingTop(control);
+      for (const viewport of [NARROW, DESKTOP]) {
+        await page.setViewportSize(viewport);
+        await expect(page.locator('.panes')).toHaveCount(viewport === DESKTOP ? 1 : 0);
+        await restingTop(control);
+        await expect(control).toBeFocused();
+        // The page did not go to the control. The rows have other heights, so the place is not
+        // the same to the px.
+        await expect(control).not.toBeInViewport();
+        expect(Math.abs((await main.evaluate((box) => box.scrollTop)) - place)).toBeLessThan(500);
+      }
+    }
   });
 
   test('beside the list, a scroll down keeps the entry in view and the report button free', async ({

@@ -219,8 +219,11 @@ function isOld(text, processStart) {
   return start !== undefined && start !== holder.startTime;
 }
 
-/** Puts `own` in the place of the old lock. Only one process can do this at a time. */
-function replaceLock(path, own, oldText) {
+/**
+ * Puts `own` in the place of the old lock. Only one process can do this at a time.
+ * False: this attempt did not replace it, and the caller waits and tries again.
+ */
+function replaceLock(path, own, oldText, times) {
   const takeover = `${path}.takeover`;
   try {
     writeFileSync(takeover, '', { flag: 'wx' });
@@ -230,8 +233,12 @@ function replaceLock(path, own, oldText) {
   }
   try {
     if (readLock(path) !== oldText) return false;
-    renameWithRetry(own, path);
+    renameWithRetry(own, path, times);
     return true;
+  } catch (error) {
+    // Another program can hold the old lock for longer than one rename tries.
+    if (BUSY.has(error.code)) return false;
+    throw error;
   } finally {
     rmSync(takeover, { force: true, maxRetries: 10, retryDelay: POLL_MS });
   }
@@ -249,6 +256,7 @@ export function acquireLock(
     timeoutMs = LOCK_TIMEOUT_MS,
     now = Date.now,
     sleep = sleepSync,
+    rename = renameSync,
   } = {},
 ) {
   const startTime = ownStartTime(processStart);
@@ -269,7 +277,8 @@ export function acquireLock(
       const text = readLock(path);
       if (text !== seen.text) seen = { text, checkAt: now() + HOLDER_CHECK_AFTER_MS };
       else if (typeof text === 'string' && now() >= seen.checkAt) {
-        if (isOld(text, processStart) && replaceLock(path, own, text)) return release;
+        if (isOld(text, processStart) && replaceLock(path, own, text, { rename, sleep, now }))
+          return release;
         seen.checkAt = now() + HOLDER_CHECK_EVERY_MS;
       }
       if (now() >= end) {

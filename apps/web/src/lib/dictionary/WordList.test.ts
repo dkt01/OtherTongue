@@ -139,14 +139,22 @@ describe('the word list', () => {
     show(5000, false);
     expect(rows()).toBe(20);
     expect(document.querySelectorAll('h2')).toHaveLength(26);
-    let before = rows();
+    // All 26 letter lists are there from the first step, and later steps only add words to them. So
+    // the count at each step reads only these lists. rows() reads the whole page, so 250 calls of it
+    // take most of the time of the test.
+    const lists = [...document.querySelectorAll('.letter-part ul')];
+    const inLists = () => lists.reduce((sum, list) => sum + list.childElementCount, 0);
+    let before = inLists();
+    expect(before).toBe(20);
     // One timer is one step: a task of its own.
     while (vi.getTimerCount() > 0) {
       vi.advanceTimersToNextTimer();
       flushSync();
-      expect(rows() - before).toBeLessThanOrEqual(20);
-      before = rows();
+      const now = inLists();
+      expect(now - before).toBeLessThanOrEqual(20);
+      before = now;
     }
+    expect(before).toBe(5000);
     expect(rows()).toBe(5000);
     expect(document.querySelector('.word-list')!.classList).not.toContain('loading');
   }, 60_000);

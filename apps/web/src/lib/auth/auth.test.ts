@@ -171,6 +171,7 @@ describe('sign in and sign up', () => {
       pendingLogout: false,
       cleanUps: [],
       waiting: [],
+      moves: [],
     });
     expect(auth.deletionNotice).toBe(true);
     auth.dismissNotice();
@@ -272,7 +273,7 @@ describe('sign in and sign up', () => {
   it('does not clear a user who signed in again', async () => {
     const login = vi.fn().mockResolvedValueOnce(ok(ASHA)).mockResolvedValue(ok(ASHA));
     const { auth } = setup({ login });
-    await writeDevice({ cleanUp: { userId: ASHA.user_id, keepUnsent: false } });
+    await writeDevice({ cleanUp: [{ userId: ASHA.user_id, keepUnsent: false }] });
     await auth.signIn('Asha', 'pw');
     expect((await readDevice()).cleanUps).toEqual([]);
     expect(await userDbs()).toEqual([userDbName(ASHA.user_id)]);
@@ -777,6 +778,7 @@ describe('sign out', () => {
         pendingLogout: false,
         cleanUps: [],
         waiting: [],
+        moves: [],
       }),
     );
     expect(api.logout).toHaveBeenCalledOnce();

@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
+  import PathIcon from '../path/PathIcon.svelte';
   import { plainClick } from '../path/plain-click';
   import { DICTIONARY_PATH } from '../path/routes';
   import { loadDictionary, resolve, type Dictionary, type Word } from './data';
@@ -124,9 +125,9 @@
 <!-- On a phone, the list is hidden, so its status region says nothing. This one does. -->
 {#if !beside}
   <p role="status" class="visually-hidden">{status}</p>
-{/if}
-{#if !beside}
-  <button type="button" class="button link" data-focus="back" onclick={onback}>
+  <!-- The way back (docs/design-standard/components/navigation.md, "Way back"). -->
+  <button type="button" class="button quiet" onclick={onback}>
+    <PathIcon name="back" />
     {fromEntry ? 'Back' : fromResults ? 'Back to results' : 'Back to search'}
   </button>
 {/if}

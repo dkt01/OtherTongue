@@ -54,6 +54,8 @@ Read `Warnings` in the plan. An unknown source is never a pass. The plan shows e
 
 A Codex `app-server` daemon is not a session. The plan marks it `daemon` in `Codex processes`. Where a step names a Codex session, or a Codex process as a sign of one, ignore each daemon. Never ask the human if a daemon works. A daemon is still a process: it keeps a folder that it names, and it can be a rogue process (step 5).
 
+An ended Codex process is not a session. The plan marks it `ended` in `Codex processes`. Ignore it in each place where you ignore a daemon. Never ask the human if it works. It still keeps a folder that it names.
+
 If the text says that lines are cut, run the plan again with `--json`. Read the items from that output. Each item has a `bead` field.
 
 ## 2. Map each merged PR to a bead
@@ -97,7 +99,7 @@ First do "Find rogue processes". A rogue process can hold a folder that you want
 
 ### Find rogue processes
 
-A test run or a server can continue after its session ends. It then uses CPU and holds files. `Stop processes` in the plan lists each rogue process and its children. It searches all processes, because the worktree of a rogue process can be gone already. If it has no `pass` or `judgment` item, continue with "Check each worktree". For a `judgment` item, a Codex process with no bead id that is not a daemon runs. Ask the human in step 3 if that session uses the process. Steps 1 and 2 are the commands that you use to check the processes again in steps 4 and 5.
+A test run or a server can continue after its session ends. It then uses CPU and holds files. `Stop processes` in the plan lists each rogue process and its children. It searches all processes, because the worktree of a rogue process can be gone already. If it has no `pass` or `judgment` item, continue with "Check each worktree". For a `judgment` item, a Codex process with no bead id runs that is not a daemon and has not ended. Ask the human in step 3 if that session uses the process. Steps 1 and 2 are the commands that you use to check the processes again in steps 4 and 5.
 
 1. List the processes that name a folder under the factory root. On Windows, run this command, and the child command of step 2, in PowerShell. Do not use Git Bash: it expands `$_` and `$PID`.
 
@@ -111,12 +113,14 @@ A test run or a server can continue after its session ends. It then uses CPU and
 
    The command excludes only its own PowerShell process. The list can contain a parent of that process, for example your session. To find your parents, start at `$PID` (Linux and macOS: `$$`) and follow `ParentProcessId` (`ppid`) upward.
 
+   Windows can keep an ended process in this list until a restart. `Get-Process -Id <pid>` then gives `HasExited: True`, and a stop changes nothing. The plan lists such a process under `Ended processes`. It is not rogue: never ask about it. Report it. A worktree that it names stays.
 2. A process is rogue only if all of these are true:
    - The folder name after `OtherTongue-wt` identifies its bead, and that bead is closed. For a folder `stack-<bottom-id>`, each bead of the stack is closed and no layer has an open PR (see condition 1 of "Check each worktree"). If the command line names more than one folder, each folder must meet these conditions.
    - No live session uses the folder or belongs to the bead (check 5 of "Check each worktree"). Step 3 tells how to match a session to a bead.
    - It is not your own process or one of your parents.
+   - It has not ended. If you cannot read its state, it runs.
 
-   A child of a rogue process can have a command line that names no folder. Such a child has the bead of its parent. Apply the three conditions to it. Step 1 does not list it. To find it, run this for each rogue PID, and again for each child that you find:
+   A child of a rogue process can have a command line that names no folder. Such a child has the bead of its parent. Apply these conditions to it. Step 1 does not list it. To find it, run this for each rogue PID, and again for each child that you find. Also run it for each ended process that meets the first three conditions, because its live children are still rogue:
 
    ```powershell
    Get-CimInstance Win32_Process -Filter 'ParentProcessId=<pid>' | Select-Object ProcessId, ParentProcessId, Name, CreationDate, @{n='CpuSeconds';e={[int](($_.KernelModeTime + $_.UserModeTime) / 1e7)}}, CommandLine | Format-List
@@ -130,7 +134,7 @@ A test run or a server can continue after its session ends. It then uses CPU and
 
    A session that a bead started often has its `cwd` in the primary checkout. So do not use `cwd` alone. If you cannot ask, stop nothing and report the processes.
 4. After a yes, run `claude stop <id>` for each named session. A stopped session can leave its processes. So run step 1 and the child command of step 2 again. A PID can be used again. Stop a process only if you named it to the human, and its PID and start time are the same as before. The start time is `CreationDate` (Linux and macOS: `lstart`). Use `Stop-Process -Id <pid>` (Linux and macOS: `kill <pid>`).
-5. Run step 1 and the child command of step 2 again. Report each process that stays.
+5. Run step 1 and the child command of step 2 again. For each process that stays, run `(Get-Process -Id <pid>).HasExited` on Windows. `True` means that the process has ended, and that a restart clears its entry. Report each process that stays, one time, with this state. Do not ask about it again.
 
 A process of an open bead, or of an unknown folder, is report-only: never offer to stop it. This is on purpose, also when no session is live, because the work can continue later. A folder is unknown if its name identifies no bead. A process with a path that the plan cannot read is also report-only, and the plan keeps every worktree while it runs. So is a process of a stack folder whose checked-out branch is unknown. Report these processes in each run, with or without arguments.
 
@@ -160,7 +164,7 @@ The plan does these checks, and the script checks them again. Both keep a folder
 5. **No live session.** Ignore your own session and each Claude session with state `done`. For the removal of a worktree, a `done` session that still has a `pid` is live too. All of these must be true:
    - No other Claude session or Codex process names this bead. For a stack, check each bead of the stack.
    - `claude agents --json` shows no other session with a `cwd` in the worktree.
-   - If the bead notes give the worktree to a Codex session, no non-daemon Codex process without a bead id runs.
+   - If the bead notes give the worktree to a Codex session, no non-daemon Codex process without a bead id runs. An ended process does not run.
 
 6. **Pushed.** The tip of the branch is the head of a PR merged into `main`, or is in `origin/main`.
 
@@ -173,7 +177,7 @@ The script also keeps a worktree in these cases:
 
 **Ask the human about Codex.** A Codex process with no bead id can work in any worktree. The script cannot ask the human. So it keeps a worktree in these 2 cases:
 
-- Such a process runs. An `app-server` daemon does not count.
+- Such a process runs. An `app-server` daemon or an ended process does not count.
 - A bead note names a Codex session.
 
 The script gives one of these 2 reasons only if the worktree passed all other checks.
@@ -184,7 +188,7 @@ In the same question, also ask whether a Codex session works now. Do this only i
 
 - The store is larger than the size limit of step 7b (item 1).
 - The plan has no `claude`, `codex processes` or `processes` warning.
-- `Codex processes` lists a process with no bead id that is not a daemon.
+- `Codex processes` lists a process with no bead id that is not marked `daemon` or `ended`.
 
 Remove a worktree by hand only if it is in that list. The human must also say that no session is open in it. First run the plan again. The item must be `pass` or `judgment`. Then do these steps:
 
@@ -316,8 +320,8 @@ Do this step in each run, with or without arguments. It keeps `bd` commands fast
 1. In the primary checkout, run `du -sm .beads/embeddeddolt`. If the size is 250 MB or less, do nothing more in this step.
 2. Make sure that no other session works:
    - Run `claude agents --json`. No session other than yours can have the state `working` or the status `busy`. An interactive session has a `status` and no `state`. A `blocked` or `done` session does not count.
-   - In `Codex processes` of the plan, ignore each daemon. A process with a bead id means that a session works.
-   - For a process with no bead id, ask the human if a Codex session works now. If you asked this in step 5, use that answer. If only daemons run, do not ask.
+   - In `Codex processes` of the plan, ignore each daemon and each ended process. A process with a bead id means that a session works.
+   - For a process with no bead id, ask the human if a Codex session works now. If you asked this in step 5, use that answer. If the list has only daemons and ended processes, do not ask.
 
    Skip this step and report the reason if one of these is true:
 

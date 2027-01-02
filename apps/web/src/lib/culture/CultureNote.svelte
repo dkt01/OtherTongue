@@ -9,6 +9,7 @@
   import type { Playable } from '../dictionary/entry';
   import { entryPath } from '../dictionary/view';
   import { LANGUAGE } from '../packs/id';
+  import PathIcon from '../path/PathIcon.svelte';
   import { plainClick } from '../path/plain-click';
   import { CULTURE_PATH, SETTINGS_PATH } from '../path/routes';
   import Icon from '../player/Icon.svelte';
@@ -81,7 +82,9 @@
 {/snippet}
 
 <div class="entry-page note">
-  <button type="button" class="button link" data-focus="back" onclick={onback}>{back}</button>
+  <button type="button" class="button quiet" onclick={onback}>
+    <PathIcon name="back" />{back}
+  </button>
   <div class="note-head">
     {#if note.drawing}
       <!-- The slot of the drawing `f-motif-tile`. A festival skin gives the drawing and its colors
@@ -184,9 +187,7 @@
     <h2>Read it again</h2>
     <p class="text">{READ_AGAIN}</p>
     <p>
-      <a class="button" href={CULTURE_PATH} data-focus="all-notes" onclick={plainClick(onlist)}>
-        All culture notes
-      </a>
+      <a class="button" href={CULTURE_PATH} onclick={plainClick(onlist)}> All culture notes </a>
     </p>
   </section>
 </div>

@@ -2,7 +2,7 @@
 
 import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const eslint = new ESLint({ cwd: root });
@@ -13,6 +13,10 @@ async function restricted(code: string, file = 'packages/lang-te/src/engine/prob
 }
 
 describe('imports of the engine module', { timeout: 30_000 }, () => {
+  // The first lint loads eslint.config.js with all its plugins. That took 35 s on a loaded computer
+  // (2027-01-01), so it has its own limit and no test pays for it.
+  beforeAll(() => restricted(''), 120_000);
+
   it.each([
     "import { ZWJ } from '../text.ts';",
     "import type { ScriptKind } from '../text.ts';",

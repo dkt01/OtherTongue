@@ -778,8 +778,8 @@ export type StoredEvent = {
     id: string;
     /**
      * The client time as `YYYY-MM-DDTHH:MM:SS.sssZ`, at most 5 minutes after
-     * the server got the event and at least the account creation time minus 1
-     * day.
+     * the server got the event and at least the account creation time minus 365
+     * days.
      */
     occurredAt: string;
     /**

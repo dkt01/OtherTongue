@@ -78,6 +78,12 @@ const inked = async (page: Page, part: Locator | Box, ground: string, ink: strin
  */
 const LABEL_AREA = 80;
 
+/**
+ * The least area of the lines of the sync icon in the place "You", in pixels. The icon of 15 px
+ * has about 50. An icon that is not in view has 0.
+ */
+const ICON_AREA = 20;
+
 /** The box of the text of a control, in the viewport. The edge of the control is not in it. */
 const textBox = (control: Locator): Promise<Box> =>
   control.evaluate((element) => {
@@ -550,6 +556,24 @@ for (const scenario of THEMES) {
   });
 }
 
+// The privacy note is not in the page shell, so its way back does not get the sides of a quiet
+// button from path.css. The rule for `.path .back` of app.css gives them.
+test('the way back of the privacy note has space at its sides', async ({ page }) => {
+  await page.goto('/privacy');
+  await expect(h1(page)).toHaveText('Your data in Alpha 1');
+  // "Back to the app" with a session, "Back to sign in" without one. The note has the link at
+  // its start and at its end.
+  const links = page.getByRole('link', { name: /^Back to (the app|sign in)$/ });
+  await expect(links).toHaveCount(2);
+  // Without forced colors, the link starts at the edge of the text.
+  for (const back of await links.all()) await expect(back).toHaveCSS('padding-left', '0px');
+  await page.emulateMedia({ forcedColors: 'active' });
+  for (const back of await links.all()) {
+    await expect(back).toHaveCSS('padding-left', '14px');
+    await expect(back).toHaveCSS('padding-right', '14px');
+  }
+});
+
 test.describe('the place "You" on a phone', () => {
   // So that `page.route` sees the requests to the API.
   test.use({ serviceWorkers: 'block', viewport: PHONE });
@@ -600,7 +624,9 @@ test.describe('the place "You" on a phone', () => {
     expect(disc[system.Canvas] ?? 0).toBeGreaterThan(onFill);
   });
 
-  test('the place has an edge when the sync needs the learner, also as the current place', async ({
+  // Design standard, "Place bar and rail", rule 2: the place has no look of its own for a sync
+  // state. The icon of the state is the sign, with the words.
+  test('when the sync needs the learner, the icon of the state is in view and the place has no edge, also as the current place', async ({
     page,
   }) => {
     await page.emulateMedia({ forcedColors: 'active' });
@@ -613,22 +639,31 @@ test.describe('the place "You" on a phone', () => {
     const you = place(page, 'You');
     await expect(you).toHaveAccessibleName('You, Sign in');
     const system = await systemColors(page);
+    const icon = you.locator('small .icon');
 
-    // Only this place has an edge. Its label says the state.
-    expect(await painted(page, await leftEdge(you), system.CanvasText)).toBeGreaterThan(10);
-    expect(await painted(page, await leftEdge(place(page, 'Dictionary')), system.CanvasText)).toBe(
-      0,
-    );
+    // The place has no edge and no fill, as each other place. The alert icon of 15 px is before
+    // the words, in the color of the words. Its lines have an area of about 50 pixels.
+    for (const name of ['You', 'Dictionary'] as const)
+      expect(await painted(page, await leftEdge(place(page, name)), system.CanvasText)).toBe(0);
+    expect(await painted(page, you, system.Highlight)).toBe(0);
+    expect(await inked(page, icon, system.Canvas, system.CanvasText)).toBeGreaterThan(ICON_AREA);
     expect(
       await inked(page, await placeLabel(page, 'You'), system.Canvas, system.CanvasText),
     ).toBeGreaterThan(LABEL_AREA);
 
-    // As the current place, it has the fill, and the label is on the fill.
+    // As the current place, it has the fill and the underline of 3 px of the current item. The
+    // label and the icon are on the fill.
     await you.click();
     await expect(h1(page)).toHaveText('You');
     await expect(you).toHaveAttribute('aria-current', 'page');
     const label = await paintedColors(page, await placeLabel(page, 'You'));
     expect(label[system.Highlight] ?? 0).toBeGreaterThan(100);
     expect(inkArea(label, system.Highlight, system.HighlightText)).toBeGreaterThan(LABEL_AREA);
+    expect(await inked(page, icon, system.Highlight, system.HighlightText)).toBeGreaterThan(
+      ICON_AREA,
+    );
+    expect(await painted(page, await leftEdge(you), system.CanvasText)).toBe(0);
+    await expect(you).toHaveCSS('text-decoration-line', 'underline');
+    await expect(you).toHaveCSS('text-decoration-thickness', '3px');
   });
 });

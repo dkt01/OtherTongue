@@ -11,11 +11,11 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
 
 import { takeSlot } from './gate-slots.mjs';
-import { shorten, withoutPassing } from './gate.mjs';
+import { launch, shorten, withoutPassing } from './gate.mjs';
 
 const temp = mkdtempSync(join(tmpdir(), 'ot-gate-'));
 after(() => rmSync(temp, { recursive: true, force: true }));
@@ -366,6 +366,47 @@ test('a command that cannot start fails and says so', () => {
   const run = gate(['ot-no-such-command']);
   assert.equal(run.status, 1);
   assert.match(run.stdout, /cannot start the command/);
+});
+
+test('on Windows, Node starts the script of npm or npx, with no shell', () => {
+  const node = join('node-home', 'node.exe');
+  const bundled = join(dirname(node), 'node_modules', 'npm', 'bin');
+  const running = join('other', 'npm', 'bin', 'npm-cli.js');
+  const args = ['a b', 'x&y', '%PATH%'];
+  const win32 = { node, platform: 'win32', exists: () => true, npm: '' };
+  for (const command of ['npm', 'npx']) {
+    const cli = join(bundled, `${command}-cli.js`);
+    assert.deepEqual(launch([command, ...args], win32), [node, [cli, ...args]]);
+    const own = join(dirname(running), `${command}-cli.js`);
+    assert.deepEqual(launch([command, ...args], { ...win32, npm: running }), [
+      node,
+      [own, ...args],
+    ]);
+  }
+  // No npm next to node.exe, as with a tool manager that has its own npm.exe.
+  assert.deepEqual(launch(['npx', ...args], { ...win32, exists: () => false }), ['npx', args]);
+  assert.deepEqual(launch(['npx', ...args], { ...win32, platform: 'linux' }), ['npx', args]);
+  assert.deepEqual(launch(['cargo', ...args], win32), ['cargo', args]);
+});
+
+// env() removes npm_execpath, as in a shell that npm did not start.
+test('npm and npx start when npm did not start the gate', () => {
+  for (const command of ['npm', 'npx']) {
+    const run = gate([command, '--version']);
+    assert.equal(run.status, 0, run.stdout);
+    assert.match(run.stdout, /^\d+\.\d+\.\d+/m);
+  }
+});
+
+test('arguments reach npm unchanged when npm did not start the gate', () => {
+  const project = mkdtempSync(join(temp, 'exec-'));
+  writeFileSync(join(project, 'echo.cjs'), 'console.log(JSON.stringify(process.argv.slice(2)))');
+  const args = ['-g', 'home screen (phone)', 'a|b', 'x&y', '%PATH%', 'say "hi"'];
+  const run = gate(['npm', 'exec', '--offline', '--', 'node', 'echo.cjs', ...args], {
+    cwd: project,
+  });
+  assert.equal(run.status, 0, run.stdout);
+  assert.ok(run.stdout.includes(JSON.stringify(args)), run.stdout);
 });
 
 /**

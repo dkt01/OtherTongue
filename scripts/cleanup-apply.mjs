@@ -26,7 +26,7 @@ const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 
 /** These warnings are from sources that prove nothing about a worktree. */
 const NOT_A_PROOF =
-  /^(?:(?:docker|docker images|codex|gh runs on main|git ls-remote): |gh merged PRs: only the newest )/;
+  /^(?:(?:docker|docker images|codex|gh runs on main|git ls-remote|ended processes): |gh merged PRs: only the newest )/;
 
 /** The first warning that concerns the worktree of this folder, or undefined. */
 export function blockingWarning(warnings, folder) {

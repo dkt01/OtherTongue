@@ -9,7 +9,6 @@
  * With no user, the device can have a guest (docs/specs/guest-mode.md). A guest has no session.
  */
 import { setEventLogUser, withTimeout } from '../events/log';
-import { uuidv4 } from '../events/uuid';
 import type {
   RecoverRequest,
   ResetConfirmRequest,
@@ -17,8 +16,10 @@ import type {
   SignupRequest,
 } from '../api/client';
 import { authApi, failed, type AuthApi, type Failure, type Result } from './api';
-import { readDevice, tooOld, utcNow, writeDevice, type DeviceStore } from './device';
+import { readDevice, tooOld, utcNow, writeDevice, type DeviceStore, type Move } from './device';
+import type * as GuestData from './guest-data';
 import { withGuestLock } from './guest-lock';
+import type { GuestHost, GuestQuestion, SignOutChange } from './guest-move';
 import { heldReview } from './review-unsent';
 import { userData, type UserData } from './user-data';
 
@@ -40,24 +41,30 @@ export interface NewAccount {
 
 export type Status = 'loading' | 'error' | 'signedOut' | 'guest' | 'signedIn';
 
-/** What another tab must learn: the user of the device changed, or only the session. */
-export type Change = 'user' | 'session';
+/**
+ * What another tab must learn: the user of the device changed, only the session, or only the
+ * guest that waits for the signed-in user.
+ */
+export type Change = 'user' | 'session' | 'guest';
 
 export interface AuthDeps {
   api: AuthApi;
   device: DeviceStore;
-  users: UserData;
+  /** A test can also replace a function of the guest databases (guest-data.ts). */
+  users: UserData & Partial<typeof GuestData>;
   /** Tells the other tabs. */
   announce: (change: Change) => void;
   /** Loads the page again, after another tab changed the user. */
   reload: () => void;
+  /** Guest progress went into the account of this user. With none, the app tells the sync. */
+  moved?: (userId: string) => void;
 }
 
 /** Wait before the next try of a sign-out that the server did not get. It doubles each time. */
 export const RETRY_MS = 30_000;
 const RETRY_MAX_MS = 10 * 60_000;
 
-export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
+export function createAuth({ api, device, users, announce, reload, moved }: AuthDeps) {
   let status = $state<Status>('loading');
   let user = $state.raw<CurrentUser | null>(null);
   /** `currentGuestId` of the device. With a user, this guest waits for an answer. */
@@ -84,12 +91,17 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
   let wait = RETRY_MS;
   /** One clean-up of earlier users at a time. */
   let cleaning = Promise.resolve();
-  /** The start and the discard of a guest that run now. A second press gets the same answer. */
-  let starting: Promise<boolean> | undefined;
-  let discarding: Promise<boolean> | undefined;
+  /** The question about guest progress, for a signed-in user. */
+  let question = $state.raw<GuestQuestion | null>(null);
+  /** The number of checks of the guest that run. */
+  let checking = $state(0);
+  let checks = Promise.resolve();
 
   /** The user and the guest that this tab knows. */
   const known = () => ({ userId: user?.userId ?? null, guestId });
+  /** True if the check of the guest has work for this user (guest-mode.md section 3). */
+  const guestWaits = (userId: string, moves: Move[] = []) =>
+    guestId !== null || moves.some((move) => move.accountId === userId);
   const useGuestLog = (id: string) => setEventLogUser(id, { guest: true });
 
   const isReviewer = (session: SessionInfo) => session.roles?.includes('reviewer') === true;
@@ -161,14 +173,20 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
 
   /** One pass of `cleanUp`, for a caller that holds `withGuestLock`. */
   async function cleanNow(warn: (error: unknown) => void) {
-    const { userId, guestId: deviceGuestId, cleanUps, waiting } = await device.read();
+    let state = await device.read();
+    if (state.moves.length) {
+      // With no code of the guest, the other clean-ups run all the same.
+      await withActions((guest) => guest.endOldMoves(state, warn), undefined);
+      state = await device.read();
+    }
+    const { userId, guestId: deviceGuestId, cleanUps, waiting } = state;
     // A write that does not match leaves its row for the next pass: the tab that changed the user
     // or the guest tells this one to load again.
     const expect = { userId, guestId: deviceGuestId };
     for (const due of cleanUps) {
       try {
         let left = 0;
-        // The data of the current user and guest stays: the user signed in again.
+        // Keep the data of the current user and guest. A listed user can have signed in again.
         if (due.userId !== userId && due.userId !== deviceGuestId) {
           if (due.keepUnsent) left = await withTimeout(users.keepOnlyUnsent(due.userId));
           else await withTimeout(users.removeUser(due.userId));
@@ -239,6 +257,7 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
       const { userId } = found;
       guestId = found.guestId;
       if (userId === null) {
+        await finishEndedGuest();
         if (guestId) await useGuestLog(guestId);
         status = guestId ? 'guest' : 'signedOut';
         // The one request of a guest that needs a session: a sign-out that the server did not get.
@@ -247,6 +266,8 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
         const username = await withTimeout(users.readUsername(userId)).catch(() => '');
         await setEventLogUser(userId);
         user = { userId, username };
+        // Before the status, so that no page shows before the question.
+        if (guestWaits(userId, found.moves)) void checkGuest();
         status = 'signedIn';
         void refresh();
         dropAlpha0();
@@ -288,7 +309,7 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
         pendingLogout: false,
         cleaned: userId,
         waiting: { userId, since: null },
-        cleanUp: other ? { userId: other, keepUnsent: true } : undefined,
+        cleanUp: other ? [{ userId: other, keepUnsent: true }] : undefined,
       });
     } catch (error) {
       console.warn('auth: cannot save the current user', error);
@@ -296,10 +317,9 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
       return failed('storage');
     }
     // Another tab can have made a guest since the read.
-    guestId = await withTimeout(device.read()).then(
-      (after) => after.guestId,
-      () => guest,
-    );
+    const after = await withTimeout(device.read()).catch(() => undefined);
+    guestId = after ? after.guestId : guest;
+    question = null;
     await cleanUp();
     await setEventLogUser(userId);
     if (user?.userId !== userId) renewFailure = undefined;
@@ -310,9 +330,11 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     reviewer = isReviewer(session);
     // With the status, so that no other page shows first.
     newAccount = made;
+    const checked = guestWaits(userId, after?.moves) ? checkGuest() : undefined;
     status = 'signedIn';
     announce(previous === userId ? 'session' : 'user');
     dropAlpha0();
+    await checked;
     return { ok: true, value: true };
   }
 
@@ -387,98 +409,94 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
   }
 
   /**
-   * The press on "use without an account" (guest-mode.md section 1). The new ID waits on the
-   * clean-up list while the database has no `currentGuestId`, so a failure or a close between the
-   * two steps leaves a database that the app deletes. False: there is no new guest.
+   * The press on "use without an account" (guest-mode.md section 1). Until the app stores
+   * `currentGuestId`, the new ID is on the clean-up list. Thus the app deletes the database after a
+   * failure or a close between the two steps. False: there is no new guest.
    */
-  function startGuest(): Promise<boolean> {
-    starting ??= makeGuest().finally(() => (starting = undefined));
-    return starting;
-  }
+  const startGuest = () => withActions((guest) => guest.start(), false);
 
-  async function makeGuest(): Promise<boolean> {
-    if (status !== 'signedOut') return false;
-    const expect = { userId: null, guestId: null };
-    const id = uuidv4();
-    const started = await withGuestLock(async () => {
-      try {
-        const now = await withTimeout(device.read());
-        if (now.userId !== null || now.guestId !== null) return 'outdated';
-        const due = { userId: id, keepUnsent: false };
-        if (!(await device.write({ cleanUp: due, expect }))) return 'outdated';
-        await withTimeout(users.createGuest(id));
-        const stored = await device.write({ guestId: id, cleaned: id, expect });
-        return stored ? 'done' : 'outdated';
-      } catch (error) {
-        console.warn('auth: cannot start a guest', error);
-        return 'failed';
-      }
-    });
-    if (started !== 'done') {
-      await cleanUp();
-      if (started === 'outdated') outdated();
-      return false;
-    }
-    await useGuestLog(id);
-    guestId = id;
-    status = 'guest';
-    announce('user');
-    return true;
+  /** What the lazy module of the guest reads and changes here. */
+  const host: GuestHost = {
+    device,
+    users,
+    known,
+    get user() {
+      return user;
+    },
+    get status() {
+      return status;
+    },
+    set status(value) {
+      status = value;
+    },
+    get guestId() {
+      return guestId;
+    },
+    set guestId(value) {
+      guestId = value;
+    },
+    get question() {
+      return question;
+    },
+    set question(value) {
+      question = value;
+    },
+    announce,
+    moved,
+    outdated,
+    cleanUp,
+    saveSignOut,
+    leave,
+    checkGuest,
+  };
+  // The code of the guest is not in the initial load, which has a size limit.
+  const actions = async () => (await import('./guest-move')).guestActions(host);
+  type Actions = Awaited<ReturnType<typeof actions>>;
+
+  /**
+   * `failure`: the code of the guest did not load, or the action threw. After an `answer`, the
+   * question then shows with an error.
+   */
+  const withActions = <T>(work: (guest: Actions) => Promise<T>, failure: T, answer = false) =>
+    actions()
+      .then(work)
+      .catch((error: unknown) => {
+        console.warn('auth: guest failed', error);
+        if (answer) question &&= { ...question, failed: true };
+        return failure;
+      });
+
+  /** Completes a discard that did not end, before a start with no user and before a sign-out. */
+  const finishEndedGuest = async () => {
+    if (guestId) await withActions((guest) => guest.finishEndedGuest(), undefined);
+  };
+
+  /**
+   * Completes each "add" of the signed-in user, and finds the question about guest progress
+   * (guest-mode.md section 3). The app calls it at each start and sign-in.
+   */
+  function checkGuest(skip?: string): Promise<void> {
+    checking += 1;
+    checks = checks
+      .then(() => withActions((guest) => guest.check(skip), undefined))
+      .finally(() => (checking -= 1));
+    return checks;
   }
 
   /**
-   * The discard, for a caller that holds `withGuestLock`, which is not re-entrant. `expect`: the
-   * user and the guest that the tab knew when the caller decided. The caller runs `cleanUp` after
-   * it releases the lock. False: nothing changed.
+   * The answer "add". `'added'`: the account has the progress. `'failed'`: the question shows with
+   * an error. `'outdated'`: nothing changed, and the state loads again.
    */
-  async function discardLocked(expect: { userId: string | null; guestId: string }) {
-    const id = expect.guestId;
-    let closed = false;
-    try {
-      // A sign-in can end during the wait for the lock. Then the log is that of the user.
-      const now = await withTimeout(device.read());
-      if (now.userId !== expect.userId || now.guestId !== id) {
-        outdated();
-        return false;
-      }
-      if (status === 'guest') {
-        closed = true;
-        // No write of this tab goes to the database after this. A slow close must not keep the lock.
-        await withTimeout(setEventLogUser(null)).catch((error: unknown) =>
-          console.warn('auth: cannot close the guest log', error),
-        );
-      }
-      const due = { userId: id, keepUnsent: false };
-      if (await device.write({ guestId: null, cleanUp: due, expect })) return true;
-      outdated();
-    } catch (error) {
-      console.warn('auth: cannot discard the guest', error);
-    }
-    if (closed) await useGuestLog(id);
-    return false;
-  }
-
-  async function removeGuest(): Promise<boolean> {
-    const id = guestId;
-    if (!id) return false;
-    const expect = { ...known(), guestId: id };
-    if (!(await withGuestLock(() => discardLocked(expect)))) return false;
-    await cleanUp();
-    guestId = null;
-    if (status === 'guest') status = 'signedOut';
-    announce('user');
-    return true;
-  }
+  const addGuest = (asked: GuestQuestion) =>
+    withActions((guest) => guest.add(asked), 'failed' as const, true);
 
   /**
-   * Discards the current guest and its data (guest-mode.md sections 3 and 4): the answer "discard",
-   * and "Delete my progress". The database goes on the clean-up list, so a failed delete is tried
+   * Discards a guest and its data (guest-mode.md sections 3 and 4): the answer "discard", and
+   * "Delete my progress". The database goes on the clean-up list, so a failed delete is tried
    * again. False: nothing changed.
    */
-  function discardGuest(): Promise<boolean> {
-    discarding ??= removeGuest().finally(() => (discarding = undefined));
-    return discarding;
-  }
+  const discardGuest = (asked: GuestQuestion | null = question) =>
+    withActions((guest) => guest.discard(asked), false, true);
 
   /** The number of unsynced changes, or `null` if the app cannot read it. */
   async function unsynced(): Promise<number | null> {
@@ -490,6 +508,50 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
   }
 
   /**
+   * Saves the sign-out of `current`, with the other changes of `change`. The log of the user
+   * closes first, and opens again if nothing is saved.
+   */
+  async function saveSignOut(current: CurrentUser, change: SignOutChange): Promise<boolean> {
+    try {
+      // The caller can hold the lock of the guest, which a slow close must not keep.
+      await withTimeout(setEventLogUser(null)).catch(() => undefined);
+      const saved = await device.write({
+        ...change,
+        userId: null,
+        pendingLogout: true,
+        cleanUp: [{ userId: current.userId, keepUnsent: false }, ...(change.cleanUp ?? [])],
+      });
+      if (saved) return true;
+      await setEventLogUser(current.userId);
+      outdated();
+    } catch (error) {
+      console.warn('auth: cannot sign out', error);
+      await setEventLogUser(current.userId);
+    }
+    return false;
+  }
+
+  /** The state after a saved sign-out. */
+  async function leave(): Promise<void> {
+    heldReview()?.clear();
+    await cleanUp();
+    user = null;
+    question = null;
+    expired = false;
+    deletionNotice = false;
+    reviewer = false;
+    newAccount = null;
+    signedUpHere = false;
+    renewFailure = undefined;
+    // A guest that waited for an answer is the guest of the device again. Its log is in place
+    // before the status says so.
+    if (guestId) void useGuestLog(guestId);
+    status = guestId ? 'guest' : 'signedOut';
+    announce('user');
+    void flushLogout();
+  }
+
+  /**
    * Signs out and deletes the data of the user on this device. The caller asks first if the
    * outbox is not empty. The sign-out is saved before the delete, so a failure or a closed tab
    * cannot leave a signed-in app with no data: the delete then runs later. False if the sign-out
@@ -498,49 +560,29 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
   async function signOut(): Promise<boolean> {
     const current = user;
     if (!current) return true;
-    try {
-      const expect = known();
-      await setEventLogUser(null);
-      const saved = await device.write({
-        userId: null,
-        pendingLogout: true,
-        cleanUp: { userId: current.userId, keepUnsent: false },
-        expect,
-      });
-      if (!saved) {
-        await setEventLogUser(current.userId);
-        outdated();
-        return false;
-      }
-    } catch (error) {
-      console.warn('auth: cannot sign out', error);
-      await setEventLogUser(current.userId);
-      return false;
-    }
-    heldReview()?.clear();
-    await cleanUp();
-    user = null;
-    expired = false;
-    deletionNotice = false;
-    reviewer = false;
-    newAccount = null;
-    signedUpHere = false;
-    renewFailure = undefined;
-    // A guest that waited for an answer is the guest of the device again.
-    // No wait before the status: the new log is in place at once.
-    if (guestId) void useGuestLog(guestId);
-    status = guestId ? 'guest' : 'signedOut';
-    announce('user');
-    void flushLogout();
+    await finishEndedGuest();
+    if (!(await saveSignOut(current, { expect: known() }))) return false;
+    await leave();
     return true;
   }
 
   /**
+   * "Sign out" on the question (guest-mode.md section 3, "Sign out"). It gives the guest back and
+   * sends nothing of it. After a failed copy, it cancels the "add". False: the person stays signed
+   * in.
+   */
+  const signOutFromQuestion = (asked: GuestQuestion) =>
+    withActions((guest) => guest.signOut(asked), false, true);
+
+  /**
    * The server deleted the account (HTTP 410): the data of this user goes away (ADR-0002,
-   * "Account deletion"). The unsent events go too: no server can take them.
+   * "Account deletion"). The unsent events go too: no server can take them. A guest that waits for
+   * this account goes too. A guest with no answer is the guest of the device again.
    */
   async function accountDeleted(userId: string): Promise<void> {
-    if (user?.userId === userId) await signOut();
+    if (user?.userId !== userId) return;
+    // After a failure, the account stays as it is: the next `410` tries again.
+    await withActions((guest) => guest.deleteAccount(userId), undefined);
   }
 
   /**
@@ -555,6 +597,8 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
   /** A change in another tab. A new session of the same user needs no new load. */
   function hear(change: Change) {
     if (change === 'session') return void refresh();
+    // A signed-in tab reads the guest again with no new load, so new recovery codes stay.
+    if (change === 'guest' && user) return void checkGuest();
     stale = true;
     // A load now would lose the codes, or the answer of a sign-up or sign-in that runs.
     if (!newAccount && !entering) loadAgain();
@@ -577,6 +621,9 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     signUp,
     startGuest,
     discardGuest,
+    addGuest,
+    signOutFromQuestion,
+    checkGuest,
     renewCodes,
     /** A form showed the failure of the request for new codes. */
     renewalShown: () => (renewFailure = undefined),
@@ -614,6 +661,14 @@ export function createAuth({ api, device, users, announce, reload }: AuthDeps) {
     /** `currentGuestId`. With a signed-in user, this guest waits for an answer. */
     get guestId() {
       return guestId;
+    },
+    /** The question about guest progress, or `null`: no question (guest-mode.md section 3). */
+    get guestQuestion() {
+      return question;
+    },
+    /** True while the app completes a move or finds the question. No other page shows yet. */
+    get checkingGuest() {
+      return checking > 0;
     },
     /** Whose data the app shows: the user, or the guest. A key for what is in memory. */
     get ownerId(): string | undefined {

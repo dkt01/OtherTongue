@@ -153,7 +153,7 @@ describe('the start of a guest', () => {
 
   it('deletes the empty database after a close between the two steps (case 3)', async () => {
     // The state of a press that stopped before it stored `currentGuestId`.
-    await writeDevice({ cleanUp: { userId: 'half', keepUnsent: false } });
+    await writeDevice({ cleanUp: [{ userId: 'half', keepUnsent: false }] });
     await userData.createGuest('half');
     const { auth } = await started();
     expect(auth.status).toBe('signedOut');
@@ -262,7 +262,7 @@ describe('a guest', () => {
     const fetch = vi.fn(async () => new Response('{}', { status: 500 }));
     vi.stubGlobal('fetch', fetch);
     const { auth, api } = await guest();
-    // A sync loop opens the database of the log at once, in the effect that makes it.
+    // A sync loop opens the database as soon as it starts. So no open means no sync loop.
     const opened = vi.spyOn(getEventLog(), 'database');
     startSync(auth);
     flushSync();
@@ -411,6 +411,7 @@ describe('the discard of a guest', () => {
 
   it('removes a waiting guest, and the user stays signed in', async () => {
     const { auth, id } = await guest({ login: async () => ok(ASHA) });
+    await getEventLog().appendEvent(lesson);
     await auth.signIn('Asha', 'pw');
     expect(await auth.discardGuest()).toBe(true);
     expect([auth.status, auth.guestId, auth.ownerId]).toEqual(['signedIn', null, ASHA.user_id]);
@@ -422,6 +423,7 @@ describe('the discard of a guest', () => {
 
   it('keeps the guest and the log of a user who signs in during the wait for the lock', async () => {
     const { auth, id, reload } = await guest({ login: async () => ok(ASHA) });
+    await getEventLog().appendEvent(lesson);
     const held = gate();
     const holder = withGuestLock(() => held.opened);
     const signIn = auth.signIn('Asha', 'pw');
@@ -439,6 +441,27 @@ describe('the discard of a guest', () => {
       userId: ASHA.user_id,
     });
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets a sign-out run during the delete of a waiting guest', async () => {
+    const held = gate();
+    const deleting = gate();
+    const removeUser = async (id: string) => {
+      deleting.open();
+      await held.opened;
+      return userData.removeUser(id);
+    };
+    const { auth } = await guest({ login: async () => ok(ASHA) }, { users: { removeUser } });
+    await getEventLog().appendEvent(lesson);
+    await auth.signIn('Asha', 'pw');
+    const discard = auth.discardGuest();
+    await deleting.opened;
+    // The tab knows that the guest is gone, before the delete ends.
+    expect(auth.guestId).toBeNull();
+    const out = auth.signOut();
+    held.open();
+    expect(await out).toBe(true);
+    expect(await discard).toBe(true);
   });
 
   it('keeps the guest when the change cannot be saved', async () => {

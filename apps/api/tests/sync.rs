@@ -55,7 +55,7 @@ struct User {
 }
 
 async fn user(pool: &PgPool, name: &str) -> User {
-    // The account is 30 days old, so a time in the last weeks is not limited.
+    // The account is from 2026-01-01, so TIME is inside the limits.
     let id: Uuid = sqlx::query_scalar(
         "INSERT INTO users (username_display, username_canonical, username_skeleton, created_at)
          VALUES ($1, $1, $1, '2026-01-01T00:00:00Z') RETURNING id",
@@ -864,9 +864,43 @@ async fn the_time_of_an_event_is_limited_and_the_sent_time_is_compared(pool: PgP
     // The account was made on 2026-01-01.
     assert_eq!(
         reply.body["events"][1]["occurredAt"],
-        "2025-12-31T00:00:00.000Z"
+        "2025-01-01T00:00:00.000Z"
     );
     assert_eq!(reply.body["events"][2]["occurredAt"], TIME);
+}
+
+/// guest-mode.md case 33: guest progress keeps times up to 365 days before the
+/// account creation.
+#[sqlx::test]
+async fn a_time_up_to_365_days_before_the_account_creation_is_kept(pool: PgPool) {
+    let app = app(&pool);
+    // The account was made on 2026-01-01.
+    let ravi = user(&pool, "ravi").await;
+    let events = [
+        // 364 days before.
+        with(
+            event(&ravi, 1),
+            "occurredAt",
+            json!("2025-01-02T00:00:00.000Z"),
+        ),
+        // 366 days before.
+        with(
+            event(&ravi, 2),
+            "occurredAt",
+            json!("2024-12-31T00:00:00.000Z"),
+        ),
+    ];
+    assert_pushed(&push(&app, &ravi, &events).await, &[1, 2], &[], &[]);
+
+    let reply = pull(&app, &ravi, "").await;
+    assert_eq!(
+        reply.body["events"][0]["occurredAt"],
+        "2025-01-02T00:00:00.000Z"
+    );
+    assert_eq!(
+        reply.body["events"][1]["occurredAt"],
+        "2025-01-01T00:00:00.000Z"
+    );
 }
 
 #[sqlx::test]

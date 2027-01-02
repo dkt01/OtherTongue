@@ -56,6 +56,7 @@ if (import.meta.env.PROD) {
         import('./lib/privacy/PrivacyPage.svelte'),
         import('./lib/auth/EmailScreen.svelte'),
         import('./lib/auth/NewCodesScreen.svelte'),
+        import('./lib/auth/guest-move'),
         import('./lib/dictionary/screen'),
       ]).catch((error: unknown) => console.warn('update: cannot load the app code', error));
     });
@@ -72,6 +73,8 @@ if (import.meta.env.MODE === 'e2e') {
   window.otPathHarness = () => import('./lib/path/e2e-harness').then((m) => m.mountPathHarness());
   // The log of the signed-in user, so a test sees what the app uses. It throws with no user.
   Object.defineProperty(window, 'otEventLog', { get: getEventLog, configurable: true });
+  // The sign-in state, for the test of the guest move against the real API. No screen calls it yet.
+  window.otAuth = auth;
   // The full rebuild of docs/specs/progress.md section 7, for the CI time guard.
   // Async so that the fold and the scheduler load on demand: the call site awaits the import and
   // then times only the fold, not the module load.

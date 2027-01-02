@@ -74,24 +74,20 @@ body {
   }
 
   /*
-   * An inner edge that path.css draws with `box-shadow`: the Help button on the Help page, and
-   * the place "You" when the sync state needs the learner. A browser removes each shadow with
-   * forced colors, so an outline draws the edge. The focus ring is an outline also: it stays.
+   * An inner edge that path.css draws with `box-shadow`: the Help button on the Help page. A
+   * browser removes each shadow with forced colors, so an outline draws the edge. The focus ring
+   * is an outline also: it stays.
    */
   html .path .help[aria-current='page']:not(:focus-visible) {
     outline: var(--c-shape-line) solid Highlight;
     outline-offset: calc(-1 * var(--c-shape-line));
   }
 
-  html .path .place.warn:not(:focus-visible) {
-    outline: var(--c-shape-line) solid CanvasText;
-    outline-offset: calc(-1 * var(--c-shape-line));
-  }
-
   /*
-   * The way back ("Back to You", path.css) has no space at its sides, and a browser shows the
-   * edge of a quiet button with forced colors. The round ends of that edge then go through the
-   * first and the last letter. Thus the way back has the sides of each other quiet button.
+   * The way back of the privacy note (`.back`, path.css) has no space at its sides, and a browser
+   * shows the edge of a quiet button with forced colors. The round ends of that edge then go
+   * through the first and the last letter. Thus that way back has the sides of each other quiet
+   * button. A way back in the page shell gets these sides from path.css.
    */
   html .path .back > .button.link {
     padding-inline: 0.875rem;

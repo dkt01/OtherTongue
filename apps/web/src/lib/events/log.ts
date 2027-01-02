@@ -1,4 +1,4 @@
-import { getDeviceId, openUserDb, type UserDb } from './db';
+import { ENDED_KEY, getDeviceId, openUserDb, type UserDb } from './db';
 import { isValidPayload, payloadVersion } from './payload';
 import { requestPersistenceIfNeeded } from './persist';
 import { rebuildProgress, type Progress } from './progress';
@@ -29,6 +29,11 @@ const appended = new Set<(userId: string) => void>();
 export function onEventAppended(listener: (userId: string) => void): () => void {
   appended.add(listener);
   return () => void appended.delete(listener);
+}
+
+/** Tells the listeners that events of this user went into the log, for example by a move. */
+export function notifyAppended(userId: string): void {
+  appended.forEach((listener) => listener(userId));
 }
 
 /**
@@ -103,6 +108,8 @@ export function createEventLog(userId: string, { create = true } = {}) {
       payload: input.payload,
     };
     const written = await db.transaction('rw', db.events, db.outbox, db.kv, async () => {
+      // An ended guest database takes no write (docs/specs/guest-mode.md section 3).
+      if (await db.kv.get(ENDED_KEY)) throw new Error('event log: the log has ended');
       if (timeOf) {
         const stored = await db.events.where('type').equals(input.type).toArray();
         const time = await timeOf(stored, occurredAt, db);
@@ -115,7 +122,7 @@ export function createEventLog(userId: string, { create = true } = {}) {
     });
     if (!written) return null;
     if (input.type === 'lesson.completed') persistInBackground(db);
-    appended.forEach((listener) => listener(userId));
+    notifyAppended(userId);
     return event;
   }
 

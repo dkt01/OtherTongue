@@ -447,6 +447,13 @@ test('with forced colors, the edge and the focus ring show', async ({ page, site
 
 const row = (page: Page) => page.getByRole('button', { name: "Show what's new" });
 
+/**
+ * Waits until the popup of the row is not in the page. A closed dialog has no role at once, and the
+ * focus is back on the row. But the row ignores a press until the `close` event removes the
+ * dialog, and Chromium sends that event with the next frame.
+ */
+const popupGone = (page: Page) => expect(page.locator('dialog.whats-new')).toHaveCount(0);
+
 /** Opens Settings on the build with the texts, as an old account that saw `events`. */
 async function openSettings(page: Page, site: Site, ...events: SeedEvent[]) {
   await oldAccount(page, site, ...events);
@@ -500,7 +507,7 @@ test(`the row in Settings works with the keys ${BOTH}`, async ({ page, site }) =
     await expect(title(page)).toBeFocused();
     if (close === 'Enter') await page.keyboard.press('Tab');
     await page.keyboard.press(close);
-    await expect(popup(page)).toHaveCount(0);
+    await popupGone(page);
     await expect(row(page)).toBeFocused();
   }
   // A held Enter on "Close" gives repeated keys to the row: they do not open the popup again.
@@ -508,8 +515,7 @@ test(`the row in Settings works with the keys ${BOTH}`, async ({ page, site }) =
   await expect(title(page)).toBeFocused();
   await page.keyboard.press('Tab');
   await page.keyboard.down('Enter');
-  // The focus comes back first, and the popup leaves the page one task later.
-  await expect(popup(page)).toHaveCount(0);
+  await popupGone(page);
   await expect(row(page)).toBeFocused();
   await page.keyboard.down('Enter');
   // A fixed wait is deliberate: no event shows that a popup will not open.

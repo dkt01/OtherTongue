@@ -16,7 +16,7 @@ This guide works on Windows, macOS and Linux.
 | GitHub CLI (`gh`) | optional; needed for the [audio render](building.md#audio-render) and the [audio import](building.md#audio-import) | <https://cli.github.com/> |
 | `gh stack` extension | optional; needed for stacked PRs (`docs/stacked-prs.md`) | `gh extension install github/gh-stack` |
 | `cargo-deny` | optional; needed to run the Rust dependency check on your machine | `cargo install cargo-deny --locked` ([building.md](building.md)) |
-| oasdiff | optional; needed to run the [API contract check](building.md#api-contract-check) on your machine | [building.md, "API contract check"](building.md#api-contract-check) |
+| oasdiff | optional; needed to run the [API contract check](building.md#api-contract-check) on your machine | `node scripts/oasdiff.mjs`, in step 3 ([building.md, "API contract check"](building.md#api-contract-check)) |
 | `adb` (Android platform tools) | optional; needed for the [TalkBack tests](building.md#talkback) | <https://developer.android.com/tools/releases/platform-tools> |
 | `asd-ste100` skill | optional. Claude Code preloads it when the `docs-proofreader` agent runs as a subagent. The agent always reads [writing-guide.md](writing-guide.md). | `git clone https://github.com/danyuchn/asd-ste100-skill "$HOME/.claude/skills/asd-ste100"`. Then check out the tested commit: `git -C "$HOME/.claude/skills/asd-ste100" checkout b390edb3521d5bc53f9cba0d4f2abfd7311464c7` |
 | beads (`bd`) | optional; needed for the [factory queue commands](building.md#factory-queue-commands) | <https://github.com/gastownhall/beads> |
@@ -53,7 +53,10 @@ If you have a Claude Code settings folder, the last line is `Dispatch`. It compa
 ```sh
 npm install
 pre-commit install
+node scripts/oasdiff.mjs
 ```
+
+The last command installs the pinned [oasdiff](building.md#api-contract-check). It is optional. Run it again after a change of the pinned version.
 
 ## 4. Build, run and test
 

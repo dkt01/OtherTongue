@@ -7,13 +7,13 @@
 -->
 <script lang="ts">
   import { onMount, tick } from 'svelte';
-  import PageLink from '../auth/PageLink.svelte';
   import '../auth/auth.css';
   import { getAuth } from '../auth/auth.svelte';
   import { heldReview, unsentCount } from '../auth/review-unsent';
   import { signOutQuestion, syncBlock } from '../auth/sign-out-text';
   import SignOutDialog from '../auth/SignOutDialog.svelte';
   import PageShell from '../path/PageShell.svelte';
+  import PathIcon from '../path/PathIcon.svelte';
   import type { ShellNav } from '../path/places';
   import { plainClick } from '../path/plain-click';
   import { EMAIL_PATH, NEW_CODES_PATH, REVIEW_PATH, YOU_PATH } from '../path/routes';
@@ -111,7 +111,10 @@
 <!-- Settings is below "You", so that place is the current one. -->
 <PageShell place="you" {nav}>
   <div class="page cards">
-    <p class="back"><PageLink href={YOU_PATH} {onnavigate}>Back to You</PageLink></p>
+    <!-- The way back (docs/design-standard/components/navigation.md, "Way back"). -->
+    <a class="button quiet" href={YOU_PATH} onclick={plainClick(() => onnavigate(YOU_PATH))}>
+      <PathIcon name="back" />Back to You
+    </a>
     <h1 tabindex="-1" bind:this={heading}>Settings</h1>
     <SyncPanel {onnavigate} />
     <MotivationGroup renewed={failures} />
