@@ -9,6 +9,7 @@ import { FIRST_RELEASE } from './lib/releases';
 import { teluguWords } from './lib/script-words';
 import { waitForServiceWorker } from './lib/service-worker';
 import { festivalFiles, festivalRows } from './lib/festival-data';
+import { expectWayBack } from './lib/way-back';
 
 const word = (id: string, script: string, roman: string, gloss: string[], extra = {}): Row => ({
   id,
@@ -241,7 +242,10 @@ test('with no network, each kind of query finds the word, and "Back" returns to 
   await expect(h1(page)).toBeFocused();
   await expect(page.getByRole('listitem').filter({ hasText: 'mother' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Back to results' }).click();
+  // The way back is the first item of the entry: a quiet button with the back icon.
+  const back = page.getByRole('button', { name: 'Back to results' });
+  await expectWayBack(page, back);
+  await back.click();
   await expect(field(page)).toHaveValue('అమ్మ');
   await expect(result(page, 'అమ్మ')).toBeFocused();
 

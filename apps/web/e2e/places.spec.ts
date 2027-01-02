@@ -17,6 +17,7 @@ import {
   settleHome,
 } from './lib/course';
 import { waitForServiceWorker } from './lib/service-worker';
+import { expectWayBack } from './lib/way-back';
 
 type Name = Parameters<typeof place>[1];
 
@@ -142,11 +143,10 @@ for (const [layout, viewport] of [
       await expect(h1(page)).toBeFocused();
       await expect(place(page, 'You')).toHaveAttribute('aria-current', 'page');
       await expect(page.getByRole('region', { name: 'About' })).toContainText(DATE_ORDERS_SENTENCE);
-      // The way back is the first item of the page.
+      // The way back is the first item of the page: a quiet button with the back icon.
       const back = link(page, 'Back to You');
-      expect(await back.evaluate((a) => a === document.querySelector('main a, main button'))).toBe(
-        true,
-      );
+      await expectWayBack(page, back);
+      await expect(back).toHaveAttribute('href', '/you');
       await back.click();
       await expect(page).toHaveURL('/you');
       await expect(h1(page)).toBeFocused();
