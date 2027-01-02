@@ -3,113 +3,56 @@
 // card' and "States of the day counts"; docs/specs/practice-days.md, sections 3 and 5). A real
 // browser checks the layout and the motion (e2e/practice-days.spec.ts).
 import 'fake-indexeddb/auto';
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync, mount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createEventLog, type EventLog } from '../events/log';
-import type { UserEvent } from '../events/types';
-import { LAST_SUCCESS_KEY } from '../sync/engine';
-import { answers, jan, janDay, lesson, NOW, setting, UTC } from '../../test/practice-fixtures';
+import { answers, jan, janDay, lesson, setting } from '../../test/practice-fixtures';
+import {
+  clear,
+  device,
+  endPage,
+  inPage,
+  pulled,
+  saw,
+  seenOn,
+  showChips,
+  sixInARow,
+  startPage,
+  stored,
+  twelveDays,
+  words,
+} from '../../test/practice-page.svelte';
 import { pageView } from './bar.svelte';
-import { createPracticeStore, type PracticeStore } from './store.svelte';
+import type { PracticeStore } from './store.svelte';
 import TodayCard from './TodayCard.svelte';
-import TopChips from './TopChips.svelte';
 
-const page = vi.hoisted(() => ({ store: undefined as unknown, reduced: false }));
+const page = vi.hoisted(() => ({ store: undefined as unknown }));
 vi.mock('./store.svelte', async (original) => ({
   ...(await original<typeof import('./store.svelte')>()),
   getPractice: () => page.store,
 }));
 
-let run = 0;
-let log: EventLog;
 let store: PracticeStore;
-const cleanups: (() => void)[] = [];
 
 beforeEach(() => {
-  run++;
-  log = createEventLog(`card-${run}`);
-  store = createPracticeStore({
-    userId: () => `card-${run}`,
-    dataHere: () => false,
-    log: () => log,
-    now: () => NOW,
-    dayOf: UTC,
-    offsetOf: () => 0,
-  });
-  page.store = store;
-  page.reduced = false;
-  vi.stubGlobal('matchMedia', () => ({ matches: page.reduced }));
+  page.store = store = startPage('card');
 });
 
-afterEach(async () => {
-  for (const cleanup of cleanups.splice(0).reverse()) cleanup();
-  vi.unstubAllGlobals();
-  await store.saved();
-  await log.close();
-});
-
-/** Events that a pull stored, on a device that synced before. */
-async function pulled(events: UserEvent[]) {
-  const db = await log.database();
-  await db.events.bulkPut(events);
-  await db.kv.put({ key: LAST_SUCCESS_KEY, value: '2027-01-01T00:00:00.000Z' });
-}
-
-const seenOn = async (place: 'card' | 'bar') =>
-  (await (await log.database()).kv.get(`streakSeen:${place}`))?.value as object | undefined;
+afterEach(endPage);
 
 /** The card showed 5 in a row from 5 January. */
-const sawFive = async (start = janDay(5)) =>
-  (await log.database()).kv.put({ key: 'streakSeen:card', value: { count: 5, start } });
-
-/** 7 practice days in December, then 6 to 10 January: 12 days, and 5 in a row. */
-const twelveDays = () => [
-  ...[-20, -18, -16, -14, -12, -10, -8].map((date) => lesson(jan(date))),
-  ...[6, 7, 8, 9, 10].map((date) => lesson(jan(date))),
-];
-const sixInARow = () => [5, 6, 7, 8, 9, 10].map((date) => lesson(jan(date)));
-
-function attach(remove: () => void, target: Element) {
-  cleanups.push(() => {
-    remove();
-    target.remove();
-  });
-}
-
-/** The top bar of Learn: its page view starts now, and it is at its start until a microtask runs. */
-function renderBar() {
-  const target = document.body.appendChild(document.createElement('header'));
-  const state = $state({ place: 'learn', content: true, loads: false, waited: false });
-  const app = mount(TopChips, { target, props: state });
-  flushSync();
-  attach(() => void unmount(app), target);
-  return { target, state };
-}
+const sawFive = (start?: number) => saw('card', 5, start);
 
 /** The card, in the side column of Learn. */
-function renderCard(props = { inReview: 44, done: 21, total: 127 }) {
-  const target = document.body.appendChild(document.createElement('div'));
-  const app = mount(TodayCard, { target, props });
-  flushSync();
-  attach(() => void unmount(app), target);
-  return target;
-}
+const renderCard = (props = { inReview: 44, done: 21, total: 127 }) =>
+  inPage('div', (target) => mount(TodayCard, { target, props }));
 
 /**
  * The top bar and the card come into the page with no microtask between them, as a page view of
  * Learn starts.
  */
 function renderLearn(props?: Parameters<typeof renderCard>[0]) {
-  const bar = renderBar();
+  const bar = showChips();
   return { bar: bar.target, state: bar.state, card: renderCard(props) };
-}
-
-/** What a screen reader reads: the text with no hidden part. */
-function words(element: Element | null): string | null {
-  if (!element) return null;
-  const copy = element.cloneNode(true) as Element;
-  for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
-  return copy.textContent!.replace(/\s+/g, ' ').trim();
 }
 
 const day = (target: Element) => target.querySelector('.row.day');
@@ -118,7 +61,7 @@ const last = (target: Element) => target.querySelector('.last');
 
 /** The end of the motion: the new number moves longest. */
 function endMotion(target: Element) {
-  target.querySelector('.in')!.dispatchEvent(new Event('animationend', { bubbles: true }));
+  target.querySelector('.new')!.dispatchEvent(new Event('animationend', { bubbles: true }));
   flushSync();
 }
 
@@ -289,10 +232,9 @@ describe('the last line', () => {
 
 describe('the page view of the top bar', () => {
   it('is live with ready counts, and not live before the first sync ends (row 96)', async () => {
-    const db = await log.database();
-    await db.events.bulkPut([lesson(jan(10))]);
+    await stored([lesson(jan(10))]);
     await store.read();
-    renderBar();
+    showChips();
     // Home.svelte shows no card in a page view that is not live (`todayCardNow` of load.ts).
     expect(pageView.live).toBe(false);
     expect(store.view.card).toBe(false);
@@ -301,13 +243,7 @@ describe('the page view of the top bar', () => {
   it('is not live if the code of the chips came after the content, so that page view has no card', async () => {
     await pulled(twelveDays());
     await store.read();
-    const target = document.body.appendChild(document.createElement('header'));
-    const app = mount(TopChips, {
-      target,
-      props: { place: 'learn', content: true, loads: true, waited: true },
-    });
-    flushSync();
-    attach(() => void unmount(app), target);
+    showChips({ loads: true, waited: true });
     expect(pageView.live).toBe(false);
     expect(store.view.card).toBe(true);
   });
@@ -319,10 +255,10 @@ describe('the motion of the streak on the card', () => {
     await sawFive();
     await store.read();
     const { card } = renderLearn();
-    const old = card.querySelector('.out')!;
+    const old = card.querySelector('.old')!;
     expect(old.textContent).toBe('5');
     expect(old.getAttribute('aria-hidden')).toBe('true');
-    expect(card.querySelector('.in')!.textContent).toBe('6');
+    expect(card.querySelector('.new')!.textContent).toBe('6');
     expect(day(card)!.classList.contains('rise')).toBe(true);
     // The text for a screen reader has the new count from the first paint.
     expect(words(day(card))).toBe('6 days practiced, 6 in a row');
@@ -331,7 +267,7 @@ describe('the motion of the streak on the card', () => {
     expect(await seenOn('card')).toEqual({ count: 6, start: janDay(5) });
 
     endMotion(card);
-    expect(card.querySelector('.out, .in, .box')).toBeNull();
+    expect(card.querySelector('.old, .new, .box')).toBeNull();
     expect(card.textContent).not.toContain('5');
     expect(day(card)!.classList.contains('rise')).toBe(false);
     expect(words(day(card))).toBe('6 days practiced, 6 in a row');
@@ -340,21 +276,19 @@ describe('the motion of the streak on the card', () => {
   it('takes the old number away when the browser cancels the motion, on the card and in the top bar', async () => {
     await pulled(sixInARow());
     await sawFive();
-    await (
-      await log.database()
-    ).kv.put({ key: 'streakSeen:bar', value: { count: 5, start: janDay(5) } });
+    await saw('bar', 5);
     await store.read();
     const { bar, card } = renderLearn();
-    expect(card.querySelector('.out')!.textContent).toBe('5');
+    expect(card.querySelector('.old')!.textContent).toBe('5');
     expect(bar.querySelector('.old')!.textContent).toBe('5');
 
     // The device starts to ask for reduced motion while the numbers move. The browser then
     // cancels each motion, and no motion gets its end.
-    for (const part of [card.querySelector('.in')!, bar.querySelector('.small-flower')!]) {
+    for (const part of [card.querySelector('.new')!, bar.querySelector('.small-flower')!]) {
       part.dispatchEvent(new Event('animationcancel', { bubbles: true }));
     }
     flushSync();
-    expect(card.querySelector('.out, .in, .box')).toBeNull();
+    expect(card.querySelector('.old, .new, .box')).toBeNull();
     expect(bar.querySelector('.old, .new, .box')).toBeNull();
     expect(card.textContent).not.toContain('5');
     expect(bar.textContent).not.toContain('5');
@@ -365,9 +299,7 @@ describe('the motion of the streak on the card', () => {
   it('plays in its own place: the top bar showed this count before, and the card did not', async () => {
     await pulled(sixInARow());
     await sawFive();
-    await (
-      await log.database()
-    ).kv.put({ key: 'streakSeen:bar', value: { count: 6, start: janDay(5) } });
+    await saw('bar', 6);
     await store.read();
     const { bar, card } = renderLearn();
     expect(bar.querySelector('.old, .box')).toBeNull();
@@ -375,12 +307,12 @@ describe('the motion of the streak on the card', () => {
   });
 
   it('with reduced motion, never has the old number in the markup (rows 62 and 88)', async () => {
-    page.reduced = true;
+    device.reduced = true;
     await pulled(sixInARow());
     await sawFive();
     await store.read();
     const { card } = renderLearn();
-    expect(card.querySelector('.out, .in, .box')).toBeNull();
+    expect(card.querySelector('.old, .new, .box')).toBeNull();
     expect(card.textContent).not.toContain('5');
     expect(day(card)!.className).not.toMatch(/rise|enter/);
     expect(words(day(card))).toBe('6 days practiced, 6 in a row');
@@ -396,8 +328,8 @@ describe('the motion of the streak on the card', () => {
     await store.read();
     const { card } = renderLearn({ inReview: 0, done: 0, total: 127 });
     expect(day(card)!.classList.contains('enter')).toBe(true);
-    expect(card.querySelector('.out')).toBeNull();
-    expect(card.querySelector('.in')!.textContent).toBe('1');
+    expect(card.querySelector('.old')).toBeNull();
+    expect(card.querySelector('.new')!.textContent).toBe('1');
     expect(words(day(card))).toBe('6 days practiced, 1 in a row');
     // Not in view, not in the markup, not in a name and not in a live region.
     expect(card.textContent).not.toContain('5');
@@ -416,9 +348,9 @@ describe('the motion of the streak on the card', () => {
     await sawFive();
     await store.read();
     renderLearn();
-    for (const cleanup of cleanups.splice(0).reverse()) cleanup();
+    clear();
     const { card } = renderLearn();
-    expect(card.querySelector('.out, .in, .box')).toBeNull();
+    expect(card.querySelector('.old, .new, .box')).toBeNull();
     expect(day(card)!.className).not.toMatch(/rise|enter/);
     expect(words(day(card))).toBe('6 days practiced, 6 in a row');
   });
@@ -427,12 +359,12 @@ describe('the motion of the streak on the card', () => {
     await pulled(sixInARow());
     await sawFive();
     await store.read();
-    renderBar();
+    showChips();
     // A later microtask: the window got wide, so the side column is new in this page view.
     await Promise.resolve();
     const card = renderCard();
     expect(words(day(card))).toBe('6 days practiced, 6 in a row');
-    expect(card.querySelector('.out, .in, .box')).toBeNull();
+    expect(card.querySelector('.old, .new, .box')).toBeNull();
     expect(day(card)!.className).not.toMatch(/rise|enter/);
     await store.saved();
     expect(await seenOn('card')).toEqual({ count: 6, start: janDay(5) });
@@ -450,7 +382,7 @@ describe('the motion of the streak on the card', () => {
     await store.read();
     flushSync();
     expect(words(day(card))).toBe('4 days practiced, 4 in a row');
-    expect(card.querySelector('.out, .in, .box')).toBeNull();
+    expect(card.querySelector('.old, .new, .box')).toBeNull();
     expect(day(card)!.className).not.toMatch(/rise|enter/);
     await store.saved();
     expect(await seenOn('card')).toEqual({ count: 4, start: janDay(7) });

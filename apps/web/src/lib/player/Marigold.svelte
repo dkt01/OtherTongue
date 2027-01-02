@@ -3,17 +3,10 @@
   small pieces around it (docs/design-standard/motifs.md, "The lesson-end drawing"). It is a
   decoration: it has no name and takes no pointer input. It opens one time (motion.md, named
   motion 10). With reduced motion, it shows open at once. Each part is one SVG element with a
-  class, because the app has no `style` attribute.
+  class, because the app has no `style` attribute. ../practice/MarigoldFlower.svelte has the shape
+  of the flower: its 3 rings of petals and its center. This file gives their colors.
 -->
 <script lang="ts" module>
-  /** One `rotate()` for each petal of a ring. `first` is the angle of the first petal. */
-  const turns = (count: number, first = 0) =>
-    Array.from({ length: count }, (_, i) => `rotate(${first + (i * 360) / count})`);
-
-  const OUTER = turns(16);
-  const SECOND = turns(12, 15);
-  const INNER = turns(8);
-
   /** A small piece: x, y, the number of its color, and its shape. */
   type Piece = [x: number, y: number, color: 1 | 2 | 3, shape: 'square' | 'dot'];
 
@@ -36,6 +29,10 @@
   ];
 </script>
 
+<script lang="ts">
+  import MarigoldFlower from '../practice/MarigoldFlower.svelte';
+</script>
+
 <!-- The point 0,0 is the center of the flower, so each part grows and turns around it. -->
 <svg class="marigold" viewBox="-164 -96 328 192" aria-hidden="true">
   {#each PIECES as [x, y, color, shape], i (i)}
@@ -45,16 +42,7 @@
       <circle class="piece c{color}" cx={x} cy={y} r="5.5" />
     {/if}
   {/each}
-  <g class="ring outer">
-    {#each OUTER as turn (turn)}<ellipse cy="-44" rx="9" ry="16" transform={turn} />{/each}
-  </g>
-  <g class="ring second">
-    {#each SECOND as turn (turn)}<ellipse cy="-29" rx="8" ry="14" transform={turn} />{/each}
-  </g>
-  <g class="ring inner">
-    {#each INNER as turn (turn)}<ellipse cy="-15" rx="7" ry="11" transform={turn} />{/each}
-  </g>
-  <circle class="center" r="8" />
+  <MarigoldFlower />
 </svg>
 
 <style>
@@ -66,17 +54,17 @@
     pointer-events: none;
   }
 
-  .outer,
-  .inner {
+  /* The rings, the petals and the center are the parts of MarigoldFlower.svelte. */
+  .marigold :global(:is(.outer, .inner)) {
     fill: var(--s-color-deco);
   }
 
-  .second,
+  .marigold :global(.second),
   .c3 {
     fill: var(--s-color-deco-2);
   }
 
-  .center,
+  .marigold :global(.center),
   .c1 {
     fill: var(--s-color-accent);
   }
@@ -85,7 +73,7 @@
     fill: var(--s-color-second);
   }
 
-  ellipse {
+  .marigold :global(ellipse) {
     stroke: var(--s-color-deco-line);
     stroke-width: 0.8;
   }
@@ -100,25 +88,26 @@
 
   /*
    * The center, then the rings from the inner one to the outer one, then the pieces. A piece grows
-   * around the center of the flower, so it moves out to its place.
+   * around the center of the flower, so it moves out to its place. A ring is a `g` element of
+   * MarigoldFlower.svelte.
    */
   @media (prefers-reduced-motion: no-preference) {
-    .center {
+    .marigold :global(.center) {
       --_from: scale(0);
       animation: open var(--c-motion-pop) var(--c-ease-pop) both;
     }
-    .ring {
+    .marigold :global(g) {
       animation: open var(--c-motion-end) var(--c-ease-pop) both;
     }
-    .inner {
+    .marigold :global(.inner) {
       --_from: scale(0) rotate(-60deg);
       animation-delay: var(--c-motion-end-gap);
     }
-    .second {
+    .marigold :global(.second) {
       --_from: scale(0.2) rotate(-40deg);
       animation-delay: calc(var(--c-motion-end-gap) * 4);
     }
-    .outer {
+    .marigold :global(.outer) {
       --_from: scale(0.3) rotate(-30deg);
       animation-delay: calc(var(--c-motion-end-gap) * 7);
     }
@@ -174,13 +163,11 @@
 
   /* The fills do not show, so the drawing is an outline (motifs.md, "Slots", rule 8). */
   @media (forced-colors: active) {
-    .ring,
-    .center,
+    .marigold :global(:is(g, .center)),
     .piece {
       fill: Canvas;
     }
-    ellipse,
-    .center,
+    .marigold :global(:is(ellipse, .center)),
     .piece {
       stroke: CanvasText;
       stroke-width: 0.8;

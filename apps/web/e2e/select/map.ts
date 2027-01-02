@@ -126,6 +126,8 @@ export const MAP: Record<string, string[] | typeof ALL> = {
   // The frame of each main page uses the helper for pinned parts.
   'apps/web/src/lib/layout/': ALL,
   'apps/web/src/test/PinnedHarness.svelte': ['pinned-parts.spec.ts'],
+  // Only Vitest tests import this file, so it selects no spec.
+  'apps/web/src/test/practice-page.svelte.ts': [],
   'apps/web/src/lib/lesson/': union(
     ...QUIZ,
     'due-reviews.spec.ts',

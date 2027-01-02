@@ -21,6 +21,8 @@
  *   module: a page view that is not live has no card
  *   (docs/design-standard/components/learning.md, '"Today" card', rule 2). card.svelte.ts decides
  *   the motion of the card.
+ * - **The motion of the streak** has its state in streak-motion.svelte.ts, for the chips and for
+ *   the card.
  * - **The group "Motivation" of Settings** needs the settings of the store, also when the code of
  *   the chips did not load. It reads with `readSettings` and `settingsSync`. They share the reads
  *   of this module, so the top bar and the group do not read the log 2 times for one cause.
@@ -30,9 +32,7 @@
  */
 import { getPractice, type PracticeStore } from './store.svelte';
 import type { Streak } from './counts';
-import type { StreakChange } from './streak';
-
-const NONE: StreakChange = { kind: 'none' };
+import { createStreakMotion } from './streak-motion.svelte';
 
 /** The places that show the note "New: days practiced" (section 6, rule 1). */
 const NOTE_PLACES: readonly string[] = ['learn', 'script'];
@@ -147,13 +147,6 @@ export function settingsSync(version: number, store: PracticeStore) {
   if (readVersions.get(store) !== version) read(store);
 }
 
-/** The device asks for reduced motion now. */
-export const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-/** The 2 streaks are the same: the count and the start. */
-export const same = (one: Streak | null, other: Streak | null) =>
-  one?.count === other?.count && one?.start === other?.start;
-
 export interface BarOptions {
   store?: PracticeStore;
   /** The page has a load step that gives its events to the store before its content shows. */
@@ -164,17 +157,15 @@ export interface BarOptions {
 }
 
 export function createBar(options: BarOptions = {}) {
-  const { store = getPractice(), loads = false, reducedMotion = reduced } = options;
+  const { store = getPractice(), loads = false } = options;
   let late = options.late ?? false;
 
   /** This page view shows the chips. */
   let live = $state(false);
-  /** The motion of the streak in this page view (motion 15). `none` after it ended. */
-  let change = $state.raw<StreakChange>(NONE);
+  /** The motion of the streak in this page view (motion 15). */
+  const motion = createStreakMotion(store, 'bar', options.reducedMotion);
   /** The place of the page view. Null: the content is not ready. Undefined: before the first call. */
   let at: string | null | undefined;
-  /** The streak that the bar showed last in this page view. */
-  let shown: Streak | null = null;
   let wasSyncing = false;
 
   // The counts can be ready when the content is ready, also after a cold start (section 10, row 90).
@@ -202,7 +193,7 @@ export function createBar(options: BarOptions = {}) {
   function start(place: string, direct: boolean) {
     const tooLate = late;
     late = false;
-    change = NONE;
+    motion.rest();
     setNote(false);
     if (tooLate || store.needsRead()) {
       setLive(false);
@@ -213,9 +204,7 @@ export function createBar(options: BarOptions = {}) {
     // `view.note` is true only with a day count, so this page view has the day chip.
     setNote(NOTE_PLACES.includes(place) && store.view.note);
     // It saves the streak as seen at once, also with reduced motion (section 5, rules 3 and 5).
-    const kind = store.showStreak('bar');
-    shown = store.view.streak;
-    change = reducedMotion() ? NONE : kind;
+    motion.show(true);
   }
 
   const bar = {
@@ -225,7 +214,7 @@ export function createBar(options: BarOptions = {}) {
     },
     /** Reactive. Only `rise` has an old number, and only until `rest`. */
     get change() {
-      return change;
+      return motion.change;
     },
     /**
      * The page shows the content of `place` now, or its content is not ready (null). A new place,
@@ -237,7 +226,7 @@ export function createBar(options: BarOptions = {}) {
       at = place;
       if (place === null) {
         setLive(false);
-        change = NONE;
+        motion.rest();
         setNote(false);
       } else start(place, typeof before === 'string');
     },
@@ -251,17 +240,14 @@ export function createBar(options: BarOptions = {}) {
     },
     /** The motion ended: the old number goes out of the markup. */
     rest() {
-      change = NONE;
+      motion.rest();
     },
     /**
      * The streak in view, after each change. A new count in a live page view shows with no motion,
      * and the store saves it as seen (section 5, rule 4).
      */
     inView(streak: Streak | null) {
-      if (!live || same(streak, shown)) return;
-      shown = streak;
-      change = NONE;
-      store.showStreak('bar');
+      if (live) motion.inView(streak);
     },
     /**
      * The sync state, at the start and after each change. A sync that changed the events needs a
