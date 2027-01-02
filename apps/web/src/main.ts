@@ -3,6 +3,8 @@ import App from './App.svelte';
 // The token values first: app.css and each component read them.
 import './tokens/core.css';
 import './tokens/skin-te.css';
+// The colors of each festival skin. They have a value only on a festival day.
+import './tokens/festival-te.css';
 import './app.css';
 import { getAuth } from './lib/auth/auth.svelte';
 import { getEventLog } from './lib/events/log';

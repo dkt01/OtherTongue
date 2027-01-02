@@ -1,11 +1,29 @@
 // The pretend sync API of the end-to-end tests.
 import type { Page } from '@playwright/test';
+import { SESSION } from './account';
 
 /** An event of the sync API, with the parts that the pretend API reads. */
 export interface Sent {
   id: string;
   type?: string;
 }
+
+/**
+ * Lesson 1, done on another device. `serverSeq` is after the `onboarding.done` that `openHome`
+ * pushed. A test adds it to the list of `serveSync`: the next pull brings it, and a Home page that
+ * is in view reads its data again.
+ */
+export const doneOnOtherDevice = (serverSeq: number) =>
+  ({
+    id: '01890a5d-ac96-774b-bcce-b302099a8057',
+    userId: SESSION.user_id,
+    deviceId: '00000000-0000-4000-8000-0000000000dd',
+    type: 'lesson.completed',
+    v: 1,
+    occurredAt: '2026-12-13T10:00:00.000Z',
+    payload: { lessonId: 'te-lesson-1' },
+    serverSeq,
+  }) as Sent & { serverSeq: number };
 
 /** The 2 sync routes. `reason` rejects each pushed event. */
 export async function serveSync(page: Page, reason?: string) {

@@ -1,0 +1,55 @@
+/*
+ * The colors of a festival drawing (docs/design-standard/motifs.md, "Drawing rules"). A shape of
+ * a badge or of a tile drawing gets its color from a class: f1 to f3 are flat fills, and l1 to l3
+ * are thin lines. A shape of a card drawing has no class: its slot gives the one color. These
+ * rules are the one place that reads an `--f-*` token (docs/specs/festivals.md section 10, rule
+ * 1). The tokens have a value only with `data-festival`.
+ *
+ * Each selector is one class, because a slot shows a symbol with `<use>`, and a browser matches
+ * the shapes of a symbol where the symbol is.
+ */
+.f1 {
+  fill: var(--f-color-1);
+}
+
+.f2 {
+  fill: var(--f-color-2);
+}
+
+.f3 {
+  fill: var(--f-color-3);
+}
+
+.l1,
+.l2,
+.l3 {
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.l1 {
+  stroke: var(--f-color-1);
+}
+
+.l2 {
+  stroke: var(--f-color-2);
+}
+
+.l3 {
+  stroke: var(--f-color-3);
+}
+
+/* The soft light of a lamp. */
+.glow {
+  opacity: 0.22;
+}
+
+/* The symbols of the festival of the day. A slot draws them: the holder takes no room. */
+.f-sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}

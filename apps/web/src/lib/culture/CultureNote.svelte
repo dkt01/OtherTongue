@@ -7,13 +7,16 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { Playable } from '../dictionary/entry';
-  import { entryPath } from '../dictionary/view';
+  import { entryPath, notePath } from '../dictionary/view';
+  import { draw } from '../festival/drawing';
+  import { loadSkin } from '../festival/skins';
   import { LANGUAGE } from '../packs/id';
   import PathIcon from '../path/PathIcon.svelte';
   import { plainClick } from '../path/plain-click';
   import { CULTURE_PATH, SETTINGS_PATH } from '../path/routes';
   import Icon from '../player/Icon.svelte';
   import {
+    aboutOther,
     AUDIO_FAILED,
     NO_AUDIO,
     READ_AGAIN,
@@ -29,6 +32,7 @@
     onback,
     onlist,
     onword,
+    onnote,
     onsettings,
   }: {
     note: NoteView;
@@ -39,6 +43,8 @@
     onlist: () => void;
     /** A word for the festival opens its page in the dictionary. */
     onword: (lexemeId: string) => void;
+    /** The culture note of the festival of the day. */
+    onnote: (festivalId: string) => void;
     onsettings: () => void;
   } = $props();
 
@@ -52,8 +58,18 @@
   } | null>(null);
   /** True if the audio code did not load: each greeting then says that it has no audio here. */
   let audioLost = $state(false);
+  /**
+   * The drawing file of the skin of this festival. Its slot is in the page from the start, so no
+   * part moves when the file comes. If the file does not load, the slot stays empty.
+   */
+  let drawing = $state<string>();
 
   onMount(() => {
+    if (note.drawing)
+      loadSkin(LANGUAGE, note.drawing).then(
+        (file) => (drawing = file),
+        (error: unknown) => console.warn('culture: cannot load the drawing', error),
+      );
     if (!note.hasClip) return;
     Promise.all([
       import('../dictionary/ClipButton.svelte'),
@@ -89,7 +105,9 @@
     {#if note.drawing}
       <!-- The slot of the drawing `f-motif-tile`. A festival skin gives the drawing and its colors
            to this box (spec section 10). It is a decoration: it has no name and takes no input. -->
-      <span class="drawing" data-festival={note.drawing} aria-hidden="true"></span>
+      <span class="drawing" data-festival={note.drawing} aria-hidden="true">
+        {#if drawing}<svg focusable="false" {@attach draw(drawing, 'tile')}></svg>{/if}
+      </span>
     {/if}
     <div class="note-name">
       <p class="kicker">Culture note · Festival · {note.when}</p>
@@ -170,6 +188,19 @@
     <section>
       <h2>Why the app looks different</h2>
       <p class="text">{note.why.text}</p>
+      {#if note.why.other}
+        {@const other = note.why.other}
+        <p>
+          <a
+            class="button link"
+            href={notePath(other.id)}
+            data-focus="other-{other.id}"
+            onclick={plainClick(() => onnote(other.id))}
+          >
+            {aboutOther(other.nameEn)}
+          </a>
+        </p>
+      {/if}
       <p>
         <a
           class="button link"

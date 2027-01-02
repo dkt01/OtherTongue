@@ -145,10 +145,3 @@ export function dueText(due: number, hasNext: boolean, notDone: number) {
  * test compares it with the text of the lesson player, so this file does not load the player.
  */
 export const DRAFT_LESSON = 'Draft lesson, not yet checked by a native speaker';
-
-/** The card "Good to know" of a new learner on desktop ("The first run", rule 7). */
-export const GOOD_TO_KNOW = [
-  { icon: 'path', text: 'Each lesson is open. Start where you want.' },
-  { icon: 'review', text: 'Words that you answer come back for review. Your reviews show here.' },
-  { icon: 'offline', text: 'The app works offline.' },
-] as const;

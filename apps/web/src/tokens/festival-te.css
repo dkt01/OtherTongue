@@ -1,0 +1,18 @@
+/*
+ * The festival skins of the Telugu skin: the 3 decoration colors of each festival
+ * (docs/specs/festivals.md section 10; docs/design-standard/skins/telugu.md, "Festival skins").
+ * This file declares only `--f-*` tokens. scripts/check-token-names.mjs checks these rules:
+ *
+ * - A skin has 3 blocks: the light values, and the 2 dark blocks of ADR-0021 section 3.
+ * - Each selector has `[data-skin='te']` and `[data-festival='<skin>']`, so a token has no value
+ *   on a day with no festival. The 2 selectors of a light block are
+ *   `:root[data-skin='te'][data-festival='<skin>']` (a decorated page, and a page with only the
+ *   badge) and `:root[data-skin='te'] [data-festival='<skin>']` (the drawing box of a culture
+ *   note).
+ * - No block for forced colors: each festival drawing is hidden there.
+ * - `<skin>` is the `skin` of a festival record in content/te/festivals/, and the skin has a
+ *   drawing file in ../lib/festival/skins/te/ (apps/web/src/lib/festival/skins.test.ts).
+ *
+ * This release has no festival skin. A festival skin ships only after a native speaker confirms
+ * its drawings and its colors (spec section 5, rule 2), so this file has no block yet.
+ */

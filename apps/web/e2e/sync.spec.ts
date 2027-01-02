@@ -4,7 +4,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { answer, expectNoViolations, SESSION } from './lib/account';
 import { addEvents, h1, openHome, place, settleHome } from './lib/course';
 import { E2E_USER_DB } from './lib/signed-in';
-import { serveSync, type Sent } from './lib/sync';
+import { doneOnOtherDevice, serveSync } from './lib/sync';
 
 // So that `page.route` sees the requests to the API.
 test.use({ serviceWorkers: 'block' });
@@ -45,22 +45,6 @@ async function expectStateIcon(page: Page, short: string) {
   // Thus the bar keeps its height when the state changes.
   expect((await line.boundingBox())!.height).toBeLessThan(icon.height);
 }
-
-/**
- * Lesson 1, done on another device. `serverSeq` is after the `onboarding.done` that `openHome`
- * pushed.
- */
-const doneOnOtherDevice = (serverSeq: number) =>
-  ({
-    id: '01890a5d-ac96-774b-bcce-b302099a8057',
-    userId: SESSION.user_id,
-    deviceId: '00000000-0000-4000-8000-0000000000dd',
-    type: 'lesson.completed',
-    v: 1,
-    occurredAt: '2026-12-13T10:00:00.000Z',
-    payload: { lessonId: 'te-lesson-1' },
-    serverSeq,
-  }) as Sent & { serverSeq: number };
 
 async function openSettings(page: Page) {
   await you(page).click();

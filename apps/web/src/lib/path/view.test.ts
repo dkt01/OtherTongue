@@ -4,12 +4,12 @@ import { courseRows } from '../../test/course-fixtures';
 import { DRAFT_LESSON as PLAYER_DRAFT_LESSON } from '../player/messages';
 import { MAX_DUE_IN_LESSON } from '../srs/scheduler';
 import { buildCourse } from './course';
+import { GOOD_TO_KNOW } from './GoodToKnow.svelte';
 import {
   cardText,
   cardWord,
   DRAFT_LESSON,
   dueNote,
-  GOOD_TO_KNOW,
   isNewLearner,
   kicker,
   lessonsInTab,

@@ -18,6 +18,9 @@ const SLOW = 'src/lib/dictionary/SlowSwitch.svelte';
 const SCREEN = 'src/lib/dictionary/screen.ts';
 const WORD_LIST = 'src/lib/dictionary/WordList.svelte';
 const CULTURE = 'src/lib/culture/Culture.svelte';
+const FESTIVAL_RULE = 'src/lib/festival/page.svelte.ts';
+const FESTIVAL = 'src/lib/festival/chunk.ts';
+const skinKey = (skin) => `src/lib/festival/skins/te/${skin}.svg?raw`;
 const TOP_CHIPS = 'src/lib/practice/TopChips.svelte';
 const HOME_DATA = 'src/lib/path/load.ts';
 const WHATS_NEW = 'src/lib/whats-new/WhatsNewSheet.svelte';
@@ -68,6 +71,20 @@ function build({
   culturePrecache = true,
   whatsNewJs = 2,
   whatsNewPrecache = true,
+  // The festival rule chunk, with the rule that the culture notes share (`ruleJs`).
+  pageJs = 1,
+  ruleJs = 0.5,
+  ruleLazy = true,
+  festivalJs = 2,
+  festivalCss = 0.5,
+  festivalLazy = true,
+  // The drawing file of each festival skin, with its size in KiB.
+  skins = { kite: 1, lamp: 2 },
+  skinLazy = true,
+  festivalPrecache = true,
+  // A key of the manifest and a module of a file, for a festival skin of the end-to-end tests.
+  testSkinKey = null,
+  testSkinModule = null,
   // The modules of the practice code in each file. A file with no key has none.
   practice = { 'assets/LessonPlayer.js': PRACTICE_MODULES },
   practicePrecache = true,
@@ -97,6 +114,14 @@ function build({
     'assets/Culture.js': bytes(cultureJs),
     'assets/Culture.css': bytes(cultureCss),
     'assets/note.js': bytes(0.5),
+    'assets/page.js': bytes(pageJs),
+    'assets/rule.js': bytes(ruleJs),
+    'assets/chunk.js': bytes(festivalJs),
+    'assets/chunk.css': bytes(festivalCss),
+    'assets/drawing.js': bytes(0.25),
+    ...Object.fromEntries(
+      Object.entries(skins).map(([skin, kib]) => [`assets/${skin}.js`, bytes(kib)]),
+    ),
     'assets/TopChips.js': bytes(1),
     'assets/TopChips.css': bytes(0.5),
     'assets/counts.js': bytes(1),
@@ -130,9 +155,32 @@ function build({
     [CULTURE]: {
       file: 'assets/Culture.js',
       ...(cultureLazy ? { isDynamicEntry: true } : {}),
-      imports: [SCREEN, '_note.js'],
+      // The rule for the day does not count: the festival rule chunk has it.
+      imports: [SCREEN, '_note.js', '_rule.js'],
       css: ['assets/Culture.css'],
     },
+    [FESTIVAL_RULE]: {
+      file: 'assets/page.js',
+      ...(ruleLazy ? { isDynamicEntry: true } : {}),
+      imports: ['index.html', '_rule.js'],
+      dynamicImports: [FESTIVAL, ...Object.keys(skins).map(skinKey)],
+    },
+    '_rule.js': { file: 'assets/rule.js' },
+    // The chunk counts with its CSS and the drawing code, and without the rule chunk.
+    [FESTIVAL]: {
+      file: 'assets/chunk.js',
+      ...(festivalLazy ? { isDynamicEntry: true } : {}),
+      imports: ['index.html', FESTIVAL_RULE, '_drawing.js'],
+      css: ['assets/chunk.css'],
+    },
+    '_drawing.js': { file: 'assets/drawing.js' },
+    ...Object.fromEntries(
+      Object.keys(skins).map((skin) => [
+        skinKey(skin),
+        { file: `assets/${skin}.js`, ...(skinLazy ? { isDynamicEntry: true } : {}) },
+      ]),
+    ),
+    ...(testSkinKey ? { [testSkinKey]: { file: 'assets/note.js' } } : {}),
     '_note.js': { file: 'assets/note.js' },
     [HOME_DATA]: {
       file: 'assets/load.js',
@@ -177,6 +225,7 @@ function build({
           [
             `src/lib/${name.slice('assets/'.length, -'.js'.length)}.ts`,
             ...(practice[name] ?? []).map((module) => `src/lib/practice/${module}`),
+            ...(testSkinModule && name === 'assets/note.js' ? [testSkinModule] : []),
           ],
         ]),
     );
@@ -200,6 +249,11 @@ function build({
   if (culturePrecache) {
     for (const f of ['Culture.js', 'Culture.css', 'note.js'])
       cached.push(`{url:"assets/${f}",revision:null}`);
+  }
+  if (festivalPrecache) {
+    for (const f of ['page.js', 'rule.js', 'chunk.js', 'chunk.css', 'drawing.js'])
+      cached.push(`{url:"assets/${f}",revision:null}`);
+    for (const skin of Object.keys(skins)) cached.push(`{url:"assets/${skin}.js",revision:null}`);
   }
   if (whatsNewPrecache) {
     for (const f of ['WhatsNew.js', 'WhatsNew.css'])
@@ -350,6 +404,121 @@ test('a culture notes chunk that is not in the precache fails', () => {
     assert.equal(status, 1);
     assert.match(err, /culture notes chunk is not in the service worker precache/);
     assert.match(err, /Culture\.css/);
+  });
+});
+
+// The festivals spec, section 10, rules 5 and 7, and section 14, the row "Bundle check".
+test('festival chunks within their budgets pass and print their sizes', () => {
+  check({}, ({ status, out, err }) => {
+    assert.equal(status, 0, err);
+    // The page views and the rule. The initial load is not in it.
+    assert.match(
+      out,
+      /OK {3}festival rule chunk, lazy JS and CSS \(gzip\): 1\.5 KiB of 3 KiB \(2 files\)/,
+    );
+    // The chunk, its CSS and the drawing code. The rule chunk is not in it.
+    assert.match(
+      out,
+      /OK {3}festival chunk, lazy JS and CSS \(gzip\): 2\.[78] KiB of 4 KiB \(3 files\)/,
+    );
+    assert.match(
+      out,
+      /OK {3}festival skin drawing files, lazy JS \(gzip\): the largest is 2\.0 KiB of 4 KiB \(2 skins\)/,
+    );
+    assert.match(out, /OK {3}no festival skin of the end-to-end tests is in the build/);
+    assert.match(
+      out,
+      /OK {3}the festival rule chunk, the festival chunk and the drawing files are in the precache \(7 files\)/,
+    );
+  });
+});
+
+test('a build with no festival skin passes', () => {
+  check({ skins: {} }, ({ status, out, err }) => {
+    assert.equal(status, 0, err);
+    assert.match(
+      out,
+      /festival skin drawing files, lazy JS \(gzip\): the largest is 0\.0 KiB of 4 KiB \(0 skins\)/,
+    );
+  });
+});
+
+test('a festival rule chunk over 3 KiB fails, and the rule counts', () => {
+  check({ pageJs: 2, ruleJs: 1.2 }, ({ status, out }) => {
+    assert.equal(status, 1);
+    assert.match(out, /FAIL festival rule chunk/);
+  });
+});
+
+test('a festival chunk over 4 KiB fails, and its CSS counts', () => {
+  check({ festivalJs: 3, festivalCss: 1 }, ({ status, out }) => {
+    assert.equal(status, 1);
+    assert.match(out, /FAIL festival chunk/);
+    assert.match(out, /OK {3}festival rule chunk/);
+  });
+});
+
+test('a drawing file over 4 KiB fails, and the output names its skin', () => {
+  check({ skins: { kite: 1, lamp: 4.2 } }, ({ status, out }) => {
+    assert.equal(status, 1);
+    assert.match(
+      out,
+      /FAIL festival skin drawing file src\/lib\/festival\/skins\/te\/lamp\.svg\?raw/,
+    );
+    assert.doesNotMatch(out, /FAIL festival skin drawing file [^\n]*kite/);
+    // The summary line does not say "OK" after a failure.
+    assert.match(
+      out,
+      /FAIL festival skin drawing files, lazy JS \(gzip\): the largest is 4\.2 KiB/,
+    );
+    assert.doesNotMatch(out, /OK {3}festival skin drawing files/);
+  });
+});
+
+test('festival code that is not a lazy chunk of its own fails', () => {
+  check({ ruleLazy: false }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(err, /page\.svelte\.ts is not a lazy chunk of its own/);
+  });
+  check({ festivalLazy: false }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(err, /chunk\.ts is not a lazy chunk of its own/);
+  });
+  check({ skinLazy: false }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(err, /kite\.svg\?raw is not a lazy chunk of its own/);
+  });
+});
+
+test('festival files that are not in the precache fail', () => {
+  check({ festivalPrecache: false }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(err, /festival files are not in the service worker precache/);
+    for (const file of ['page.js', 'rule.js', 'chunk.js', 'chunk.css', 'drawing.js', 'kite.js'])
+      assert.ok(err.includes(`assets/${file}`), file);
+  });
+});
+
+test('a build that holds a festival skin of the end-to-end tests fails', () => {
+  check({ testSkinKey: 'src/lib/festival/test-skins/te/harvest.svg?raw' }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(err, /FAIL the build holds a festival skin of the end-to-end tests/);
+    assert.match(err, /test-skins\/te\/harvest\.svg/);
+  });
+  check({ testSkinKey: 'src/tokens/festival-te.e2e.css' }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(err, /festival-te\.e2e\.css/);
+  });
+  // A module of a file that has no key of its own in the manifest.
+  check({ testSkinModule: 'src/lib/festival/test-skins/te/river.svg' }, ({ status, err }) => {
+    assert.equal(status, 1);
+    assert.match(
+      err,
+      /FAIL the build holds a festival skin of the end-to-end tests: assets\/note\.js/,
+    );
+  });
+  check({ testSkinModule: 'src/tokens/festival-te.css' }, ({ status, err }) => {
+    assert.equal(status, 0, err);
   });
 });
 

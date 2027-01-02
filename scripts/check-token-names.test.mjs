@@ -213,11 +213,15 @@ test('(b) fails for a token file with a name that gives no owner', () => {
   assertOne(
     problems({ 'src/tokens/festival.css': ':root { --f-color-1: #e9a100; }' }),
     'src/tokens/festival.css: (b)',
-    'core.css or skin-<id>.css',
+    'core.css, skin-<id>.css, festival-<id>.css or festival-<id>.e2e.css',
   );
   assert.equal(tokenFileOwner('src/tokens/core.css'), 'c');
   assert.equal(tokenFileOwner('src/tokens/skin-te.css'), 's');
   assert.equal(tokenFileOwner('src/tokens/skin-hi.css'), 's');
+  assert.equal(tokenFileOwner('src/tokens/festival-te.css'), 'f');
+  assert.equal(tokenFileOwner('src/tokens/festival-te.e2e.css'), 'f');
+  assert.equal(tokenFileOwner('src/tokens/festival-te.test.css'), '?');
+  assert.equal(tokenFileOwner('src/tokens/festival-.css'), '?');
   assert.equal(tokenFileOwner('src/tokens/readme.md'), undefined);
   assert.equal(tokenFileOwner('src/lib/tokens/core.css'), undefined);
 });
@@ -352,6 +356,149 @@ test('(e) does not ask for a dark value of a token that is not a color', () => {
 test('(e) does not read a forced-colors block as a dark block', () => {
   const core = `${CORE}\n@media (forced-colors: active) {\n  :root, :root[data-theme='dark'] {\n    --c-color-ok: CanvasText;\n  }\n}\n`;
   assert.deepEqual(problems({ 'src/tokens/core.css': core }), []);
+});
+
+// A festival file with 2 skins. Each skin has a light block and the 2 dark blocks, and each
+// block has the selector of a page and the selector of the drawing box of a culture note.
+const colors = (one, two, three) =>
+  `--f-color-1: ${one}; --f-color-2: ${two}; --f-color-3: ${three};`;
+const festivalSkin = (skin, light, dark) => `
+:root[data-skin='te'][data-festival='${skin}'],
+:root[data-skin='te'] [data-festival='${skin}'] {
+  ${light}
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-skin='te'][data-festival='${skin}']:not([data-theme='light']),
+  :root[data-skin='te']:not([data-theme='light']) [data-festival='${skin}'] {
+    ${dark}
+  }
+}
+:root[data-skin='te'][data-festival='${skin}'][data-theme='dark'],
+:root[data-skin='te'][data-theme='dark'] [data-festival='${skin}'] {
+  ${dark}
+}
+`;
+const KITE = festivalSkin('kite', colors('#111', '#222', '#333'), colors('#eee', '#ddd', '#ccc'));
+const LAMP = festivalSkin('lamp', colors('#444', '#555', '#666'), colors('#bbb', '#aaa', '#999'));
+const FESTIVAL = 'src/tokens/festival-te.css';
+const DRAWING = {
+  'src/lib/festival/drawing.css':
+    '.f1 { fill: var(--f-color-1); } .l2 { stroke: var(--f-color-2); }',
+};
+const festival = (css, more = {}) => problems({ [FESTIVAL]: css, ...DRAWING, ...more });
+
+test('a festival file with 2 skins passes, and so does a festival file with no skin', () => {
+  assert.deepEqual(festival(KITE + LAMP), []);
+  assert.deepEqual(problems({ [FESTIVAL]: '/* No festival skin yet. */' }), []);
+  // The festival file of the end-to-end tests has the same rules.
+  assert.deepEqual(festival('/* None. */', { 'src/tokens/festival-te.e2e.css': KITE }), []);
+});
+
+test('(b) applies to a festival file: a token of another owner, and a bad name', () => {
+  assertOne(
+    festival(KITE.replace('--f-color-1: #111;', '--f-color-1: #111; --s-color-accent: #111;')),
+    `${FESTIVAL}:`,
+    '(b) --s-color-accent is a token of another owner',
+    '--f-* tokens',
+  );
+  const found = festival(KITE.replace('--f-color-1: #111;', '--f-color-1: #111; --f-glow: 1;'));
+  assertOne(found, '(b) --f-glow does not obey the name rule');
+});
+
+test('(e) applies to each skin of a festival file', () => {
+  // The skin "lamp" has no dark value, and the skin "kite" has its dark values.
+  const lamp = `:root[data-skin='te'][data-festival='lamp'] { ${colors('#444', '#555', '#666')} }`;
+  const found = festival(KITE + lamp);
+  assert.equal(found.length, 3, found.join('\n'));
+  for (const [index, name] of ['--f-color-1', '--f-color-2', '--f-color-3'].entries()) {
+    assert.ok(
+      found[index].includes(`(e) The color token ${name} (festival skin lamp) has no dark value.`),
+      found[index],
+    );
+  }
+});
+
+test('(e) fails if the 2 dark blocks of a festival skin differ', () => {
+  const choice = LAMP.replace(
+    /(\[data-theme='dark'\] \[data-festival='lamp'\] \{\s*)--f-color-1: #bbb;/,
+    '$1--f-color-1: #000;',
+  );
+  assert.notEqual(choice, LAMP);
+  assertOne(
+    festival(KITE + choice),
+    '(e) The 2 dark blocks differ: --f-color-1 (festival skin lamp) is #bbb for a dark device and #000',
+  );
+});
+
+test('(f) fails for a festival token that has a value with no festival skin', () => {
+  for (const [selector, names] of [
+    [':root', 'no skin'],
+    [":root[data-skin='te']", 'no festival'],
+    [":root[data-festival='kite']", 'no language skin'],
+    ["[data-skin='te'][data-festival='kite']", 'not the root element'],
+    [":root[data-skin='hi'][data-festival='kite']", 'another language skin'],
+    [":root[data-skin='te'][data-festival='kite'], :root[data-skin='te']", 'a second selector'],
+    [":root[data-skin='te'][data-festival='kite'] [data-festival='lamp']", '2 skins'],
+  ]) {
+    const found = festival(`${KITE}\n${selector} { --f-color-1: #123; }`);
+    assert.ok(
+      found.some(
+        (problem) =>
+          problem.includes('(f) The selector "') &&
+          problem.includes(
+            "must start with :root[data-skin='te'] and have one [data-festival='<skin>']",
+          ),
+      ),
+      `${names}: ${found.join('\n')}`,
+    );
+  }
+});
+
+test('(f) fails for a rule that sets the tokens of 2 festival skins', () => {
+  const both = `:root[data-skin='te'][data-festival='kite'], :root[data-skin='te'][data-festival='lamp'] { --f-color-1: #123; }`;
+  const found = festival(KITE + LAMP + both);
+  assert.ok(
+    found.some(
+      (problem) =>
+        problem.includes('(f) The rule "') && problem.includes('is for 2 festival skins'),
+    ),
+    found.join('\n'),
+  );
+});
+
+test('(f) fails for a festival token with a value for forced colors', () => {
+  const forced = `@media (forced-colors: active) {
+  :root[data-skin='te'][data-festival='kite'] { --f-color-1: CanvasText; }
+}`;
+  assertOne(festival(KITE + forced), `${FESTIVAL}: (f)`, 'for forced colors');
+});
+
+test('(f) fails for a festival skin that has not its 3 colors', () => {
+  const two = festivalSkin(
+    'lamp',
+    '--f-color-1: #444; --f-color-3: #666;',
+    '--f-color-1: #bbb; --f-color-3: #999;',
+  );
+  assertOne(
+    festival(KITE + two),
+    '(f) The festival skin lamp does not set --f-color-2.',
+    'Each festival skin has 3 colors.',
+  );
+});
+
+test('(f) fails for a read of a festival token outside the folder of the festival drawings', () => {
+  assertOne(
+    festival(KITE, { 'src/lib/path/card.css': '.card {\n  color: var(--f-color-1);\n}' }),
+    'src/lib/path/card.css:2: (f) --f-color-1 is a festival token.',
+    'src/lib/festival/',
+  );
+  // A test can read a festival token: it is not a part of the app.
+  assert.deepEqual(
+    festival(KITE, {
+      'e2e/festival.spec.ts': "const v = style.getPropertyValue('--f-color-1');",
+    }),
+    [],
+  );
 });
 
 test('a comment is not a use', () => {

@@ -238,6 +238,33 @@
   line-height: 1;
 }
 
+/*
+ * The slot `f-motif-badge` (docs/design-standard/motifs.md, "Slots"): the upper right corner of
+ * the logo tile, with an outline in the page color. It is not turned with the tile. It adds no
+ * box, so no part moves when it comes. It shows only on a festival day, when the root element has
+ * `data-festival` (../festival/store.svelte.ts). A task page and the review portal never have
+ * the attribute. With forced colors, each festival drawing is hidden.
+ */
+.path .tile svg {
+  display: none;
+  position: absolute;
+  inset-block-start: -0.5rem;
+  inset-inline-end: -0.75rem;
+  width: 1.0625rem;
+  height: 1.0625rem;
+  transform: rotate(6deg);
+  stroke: var(--s-color-bg);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+@media (forced-colors: none) {
+  :root[data-festival] .path .tile svg {
+    display: block;
+  }
+}
+
 .path .app-name {
   font-size: var(--c-type-size-section);
   font-weight: var(--c-type-weight-title);
