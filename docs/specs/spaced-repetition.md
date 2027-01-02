@@ -277,7 +277,7 @@ Tests of bead OtherTongue-6l7.63 are in `apps/web/src/lib/srs/scheduler.test.ts`
 | An early `correct`, and an early `wrong`, in a session                             | No change of box or due time, and box 1                                  | 6l7.266 |
 | A session with no card that passes steps 2, 4 and 5                                | No session                                                               | 6l7.266 |
 | A session from start to end                                                        | `srs.reviewed` events only, each with the lesson of its step             | 6l7.266 |
-| An alpha pack, a card with only draft-lesson steps, in a session                   | Offered. The step, a start screen and the end screen show the banner                                                 | 6l7.266 |
+| An alpha pack, a card with only draft-lesson steps, in a session                   | Offered. The step, a start screen and the end screen show the banner     | 6l7.266 |
 | "Sound steps" changes before the start                                             | Chosen again with the same events and `now`                              | 6l7.266 |
 | Events rejected or synced while a session runs                                     | The session keeps its steps                                              | 6l7.266 |
 | A skipped item                                                                     | No event. The card is as before                                          | 6l7.266 |

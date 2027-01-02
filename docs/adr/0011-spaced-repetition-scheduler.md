@@ -75,7 +75,12 @@ Amended 2026-12-22 (bead OtherTongue-6l7.263): v1 has a review session outside l
 
 The human's answers of 2026-12-22 were picks of offered options. The question for SRS-H7 was: "6l7.67 (review session screen): you dropped it from v1 on 2026-12-07, but it still blocks three test and audit beads on the G3 path. What should happen?" For SRS-H8, the option "Yes" read "Offer a session even with no due items."
 
-Amended 2027-01-02 (bead OtherTongue-cdta.52): section 5, "Review session", item 10. The end screen shows the draft banner, as the app does on the lesson end. On 2026-12-25 the human picked the offered option "Keep the banner (Recommended)" for the draft banner on the lesson end. The [design standard](../design-standard/layout-navigation.md) puts the banner on the review end too. [ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) section 5, rule 2 changes with this item.
+Amended 2027-01-02 (bead OtherTongue-cdta.52): section 5, "Review session", item 10. The end screen of a review session now shows the draft banner if any step of the session does. This reverses the rule accepted on 2026-12-22: "The end screen shows none."
+
+- **Source.** The rule rests on the [design standard](../design-standard/layout-navigation.md), template "End". That template puts the draft banner on the lesson end and on the review end. The rule does not rest on the human's words.
+- **The human's answer.** On 2026-12-25 the human picked the offered option "Keep the banner (Recommended)". The question was about the lesson end only. It did not cover the end of a review session.
+- **Not built.** The review session screen is not built yet (bead OtherTongue-6l7.67).
+- **Other ADR.** [ADR-0012](0012-alpha-mode-draft-lessons-and-draft-audio.md) section 5, rule 2 changes with this item.
 
 ## 1. Unit of review and enrollment
 
